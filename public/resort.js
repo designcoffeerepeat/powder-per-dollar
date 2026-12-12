@@ -63,7 +63,7 @@ async function main() {
         </table>
         <p class="note">Weights for a trip this far out: now ${s.weights[0]}, forecast ${s.weights[1]}, season ${s.weights[2]}. Updated ${ago(d.generatedAt)}.</p>
       </section>
-      <section class="panel"><h2>Estimated cost: ${best ? usd(best.total) : 'n/a'} per person</h2>
+      <section class="panel"><h2>Estimated cost (not a live quote): ${best ? usd(best.total) : 'n/a'} per person</h2>
         <p class="note">${esc(r.carNote)} Car: ${r.carNeeded === 'no' ? 'not needed' : r.carNeeded}.${best?.peakLabel ? ` ${esc(best.peakLabel)} pricing applied.` : ''}</p>
         <div class="links">${linkGroups.flat().map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>
         <p class="note">Links open the search with your dates filled in. We earn nothing from them.</p>
@@ -72,7 +72,7 @@ async function main() {
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
-      <p class="note">All prices are model estimates. Lifts are zero when your pass covers this resort.</p>
+      <p class="note">All prices are model estimates, not live fares. Flights come from a distance formula with holiday and short-notice markups, replaced by real spot checks on some routes. Use the Google Flights or Kayak link above for the actual price today. Lifts are zero when your pass covers this resort.</p>
     </section>
     <div class="grid2">
       <section class="panel"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>

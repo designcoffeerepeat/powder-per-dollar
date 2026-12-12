@@ -46,3 +46,14 @@ describe('cost model', () => {
     expect(opts.find((o) => o.gateway === 'EGE')!.groundType).toBe('shuttle');
   });
 });
+
+describe('fare calibration', () => {
+  it('uses spot-checked overrides in both directions', () => {
+    expect(estimateFare(A.JFK, A.SLC, '2027-01-08', 4, 27)).toBe(470);
+    expect(estimateFare(A.SLC, A.JFK, '2027-01-08', 4, 27)).toBe(470);
+  });
+  it('keeps transcontinental ski-route fares above $400 off-peak', () => {
+    expect(estimateFare(A.BOS, A.SLC, '2027-01-08', 4, 27)).toBeGreaterThan(400);
+    expect(estimateFare(A.JFK, A.DEN, '2027-01-08', 4, 27)).toBeGreaterThan(380);
+  });
+});

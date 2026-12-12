@@ -56,7 +56,7 @@ function whyLine(snow: SnowParts, cost: CostOption, origin: string): string {
   else if (d.new72hCm >= 10) parts.push(`${cm2in(d.new72hCm)} in. in the last 3 days`);
   if (d.pctOfNormal != null) parts.push(`season at ${d.pctOfNormal}% of normal`);
   if (cost.mode === 'drive') parts.push(`drive from ${origin}, about ${Math.round(cost.transferMin / 60)} h`);
-  else if (cost.flight > 0) parts.push(`flights about $${cost.flight} to ${cost.gateway}`);
+  else if (cost.flight > 0) parts.push(`flight estimate ~$${cost.flight} round trip to ${cost.gateway}`);
   if (d.rainRisk) parts.push('rain risk on some days');
   return parts.join(', ');
 }

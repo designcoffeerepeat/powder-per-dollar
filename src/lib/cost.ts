@@ -33,13 +33,30 @@ const ROAD_FACTOR = 1.3; // straight line to road distance
 const COST_PER_CAR_KM = 0.2; // fuel plus wear, USD
 const RENTAL_SLEEPS = 6;
 
-/** Round-trip economy fare estimate per person. Calibrate against spot checks. */
+/**
+ * Spot-checked off-peak round-trip economy fares (USD per person) for specific routes.
+ * These replace the distance formula. Add a route whenever a real search disagrees with the model.
+ * Keys are sorted airport pairs, so 'JFK-SLC' also covers SLC to JFK.
+ */
+export const FARE_OVERRIDES: Record<string, { usd: number; checked: string }> = {
+  'JFK-SLC': { usd: 470, checked: '2026-12-12, user search: nothing under $450 RT in early January' },
+};
+
+const routeKey = (a: string, b: string) => [a, b].sort().join('-');
+
+/** Off-peak round-trip fare from the distance model (winter ski-route calibration). */
+export function modelFare(from: Airport, to: Airport): number {
+  const miles = haversineKm(from.lat, from.lon, to.lat, to.lon) / KM_PER_MILE;
+  return (150 + 0.16 * miles) * from.fareFactor * to.fareFactor;
+}
+
+/** Round-trip economy fare estimate per person. Not a live price. */
 export function estimateFare(from: Airport, to: Airport, start: string, nights: number, leadDays: number): number {
   if (from.iata === to.iata) return 0;
-  const miles = haversineKm(from.lat, from.lon, to.lat, to.lon) / KM_PER_MILE;
-  const base = 110 + 0.13 * miles;
+  const override = FARE_OVERRIDES[routeKey(from.iata, to.iata)];
+  const base = override ? override.usd : modelFare(from, to);
   const lastMinute = leadDays < 14 ? 1.15 : 1;
-  return round5(base * from.fareFactor * to.fareFactor * peakFor(start, nights).mult * lastMinute);
+  return round5(base * peakFor(start, nights).mult * lastMinute);
 }
 
 /** Lodging per person: cheaper of hotel rooms (2 per room) or a rental for groups of 3+. */
