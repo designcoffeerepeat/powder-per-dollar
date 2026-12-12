@@ -37,7 +37,7 @@ npm test
 ## Deploy (one-time setup, about 15 minutes)
 
 1. **Cloudflare account** (free): sign up at dash.cloudflare.com.
-2. **Create the KV namespace**: `npx wrangler login`, then `npx wrangler kv namespace create SNOW_KV`. Paste the printed `id` into `wrangler.jsonc`, replacing `REPLACE_WITH_KV_NAMESPACE_ID`, and commit.
+2. **KV namespace**: already created (`powder-per-dollar-SNOW_KV`) and set in `wrangler.jsonc`.
 3. **API token**: in the Cloudflare dashboard, My Profile > API Tokens > Create Token > "Edit Cloudflare Workers" template. Also note your Account ID (Workers & Pages overview, right sidebar).
 4. **GitHub secrets**: in this repo, Settings > Secrets and variables > Actions, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 5. **Deploy**: push to `main` (or run the "Test and deploy" workflow). The site appears at `https://powder-per-dollar.<your-subdomain>.workers.dev`.
