@@ -24,7 +24,7 @@ async function init() {
 
   // Restore from URL (shareable searches) or from the last visit.
   const q = new URLSearchParams(location.search);
-  originSel.value = q.get('origin') || localStorage.getItem('origin') || 'DEN';
+  originSel.value = q.get('origin') || localStorage.getItem('origin') || 'JFK';
   start.value = q.get('start') || fri;
   for (const [k, v] of q) {
     if (k === 'regions') v.split(',').forEach((r) => { const el = form.querySelector(`input[name=regions][value="${r}"]`); if (el) el.checked = true; });

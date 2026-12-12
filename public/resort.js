@@ -3,7 +3,7 @@ import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, usd } from './common.js
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
 q.delete('id');
-if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || 'DEN');
+if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || 'JFK');
 const back = new URLSearchParams(q);
 $('#back').href = '/?' + back;
 
