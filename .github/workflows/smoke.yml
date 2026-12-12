@@ -1,0 +1,25 @@
+name: Smoke check live site
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Ingest snow data']
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://powder-per-dollar.design-coffee-repeat.workers.dev
+    steps:
+      - name: Pages load
+        run: |
+          for p in / /resort /about; do code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$p"); echo "$p $code"; [ "$code" = 200 ]; done
+      - name: API returns real data
+        run: |
+          curl -sf "$SITE/api/meta" | jq '{generatedAt, today, climatologyYears}'
+          curl -sf "$SITE/api/now" | jq -c '.snowingNow[:5], .stormsComing[:5]'
+          start=$(date -u -d '+6 days' +%F)
+          curl -sf "$SITE/api/search?origin=DEN&start=$start&nights=4&group=2&pass=ikon" \
+            | jq -r '.results[:10][] | [.value, .resort.name, .snow.score, .snow.details.new72hCm, .snow.details.depthCm, .snow.details.tripSnowCm, .snow.details.pctOfNormal, .cost.total] | @tsv'
+          n=$(curl -sf "$SITE/api/search?origin=JFK&start=$start" | jq '.results | length'); echo "JFK results: $n"; [ "$n" -gt 20 ]
