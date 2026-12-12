@@ -1,0 +1,50 @@
+import { AIRPORT_BY_IATA } from '../data/airports';
+import { REGION_LABELS, type Pass, type Region } from '../data/resorts';
+import { addDays, isIsoDate } from './dates';
+import type { Flex, Priority, SearchParams } from './rank';
+
+const PASSES: Pass[] = ['epic', 'ikon', 'indy', 'mountain_collective'];
+const PRIORITIES: Priority[] = ['powder', 'balanced', 'budget'];
+const FLEX: Flex[] = ['exact', 'plusminus3', 'next3weeks'];
+const SORTS = ['value', 'snow', 'cost'] as const;
+
+export class ParamError extends Error {}
+
+const int = (v: string | null, def: number, min: number, max: number, name: string) => {
+  if (v == null || v === '') return def;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) throw new ParamError(`${name} must be a whole number from ${min} to ${max}`);
+  return n;
+};
+
+/** Parse and validate search params. `today` is used for defaults. */
+export function parseSearch(q: URLSearchParams, today: string): SearchParams {
+  const origin = (q.get('origin') || '').toUpperCase();
+  if (!AIRPORT_BY_IATA[origin]?.origin) throw new ParamError('origin must be a supported home airport code');
+  const start = q.get('start') || nextFriday(today);
+  if (!isIsoDate(start)) throw new ParamError('start must be YYYY-MM-DD');
+  if (start <= today) throw new ParamError('start must be after today');
+  if (start > addDays(today, 180)) throw new ParamError('start must be within 180 days');
+  const nights = int(q.get('nights'), 4, 2, 10, 'nights');
+  const group = int(q.get('group'), 2, 1, 8, 'group');
+  const passRaw = q.get('pass') || '';
+  const pass = passRaw === '' || passRaw === 'none' ? null : (passRaw as Pass);
+  if (pass && !PASSES.includes(pass)) throw new ParamError('unknown pass');
+  const budgetRaw = q.get('budget');
+  const budget = budgetRaw ? int(budgetRaw, 0, 100, 20000, 'budget') : null;
+  const regions = (q.get('regions') || '').split(',').filter(Boolean) as Region[];
+  for (const r of regions) if (!(r in REGION_LABELS)) throw new ParamError(`unknown region ${r}`);
+  const priority = (q.get('priority') || 'balanced') as Priority;
+  if (!PRIORITIES.includes(priority)) throw new ParamError('unknown priority');
+  const flex = (q.get('flex') || 'exact') as Flex;
+  if (!FLEX.includes(flex)) throw new ParamError('unknown flex');
+  const sort = (q.get('sort') || 'value') as SearchParams['sort'];
+  if (!SORTS.includes(sort)) throw new ParamError('unknown sort');
+  return { origin, start, nights, group, pass, budget, regions, noCar: q.get('nocar') === '1', priority, flex, sort };
+}
+
+export function nextFriday(today: string): string {
+  const dow = new Date(today + 'T00:00:00Z').getUTCDay(); // 0 Sun .. 5 Fri
+  const ahead = ((5 - dow + 7) % 7) || 7;
+  return addDays(today, ahead);
+}

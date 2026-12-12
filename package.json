@@ -1,0 +1,28 @@
+{
+  "name": "powder-per-dollar",
+  "version": "1.0.0",
+  "description": "Ski trips ranked by snow quality per dollar",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:seed": "tsx scripts/fixture.ts && wrangler kv key put snow:latest --path=.fixture-snapshot.json --binding SNOW_KV --local && wrangler kv key put climatology:v1 --path=.fixture-climatology.json --binding SNOW_KV --local",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "ingest": "tsx scripts/ingest.ts snapshot.json",
+    "climatology": "tsx scripts/climatology.ts climatology.json",
+    "deploy": "wrangler deploy"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "hono": "^5.0.2"
+  },
+  "private": true,
+  "type": "module"
+}

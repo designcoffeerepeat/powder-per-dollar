@@ -1,0 +1,113 @@
+import { AIRPORT_BY_IATA, type Airport } from '../data/airports';
+import { RESORTS, type Pass, type Region, type Resort } from '../data/resorts';
+import { OUTLOOK } from '../data/outlook';
+import { cheapestOption, costOptions, type CostOption } from './cost';
+import { addDays, daysBetween } from './dates';
+import { snowScore, type SnowParts } from './snow';
+import type { Climatology, Snapshot } from './types';
+
+export type Priority = 'powder' | 'balanced' | 'budget';
+export type Flex = 'exact' | 'plusminus3' | 'next3weeks';
+
+export interface SearchParams {
+  origin: string;
+  start: string;
+  nights: number;
+  group: number;
+  pass: Pass | null;
+  budget: number | null; // max per person
+  regions: Region[];
+  noCar: boolean;
+  priority: Priority;
+  flex: Flex;
+  sort: 'value' | 'snow' | 'cost';
+}
+
+export interface Result {
+  resort: Pick<Resort, 'id' | 'name' | 'region' | 'country' | 'passes' | 'carNeeded' | 'town'>;
+  start: string;
+  snow: SnowParts;
+  cost: CostOption;
+  raw: number;
+  value: number; // 0-100, best eligible result = 100
+  belowFloor: boolean;
+  overBudget: boolean;
+  why: string;
+}
+
+export const EXPONENT: Record<Priority, number> = { powder: 2, balanced: 1.5, budget: 1 };
+export const SNOW_FLOOR = 40;
+
+function candidateStarts(p: SearchParams, today: string): string[] {
+  const earliest = addDays(today, 1);
+  const list: string[] = [];
+  if (p.flex === 'exact') list.push(p.start);
+  else if (p.flex === 'plusminus3') for (let d = -3; d <= 3; d++) list.push(addDays(p.start, d));
+  else for (let d = 1; d + p.nights <= 21; d++) list.push(addDays(today, d));
+  return list.filter((s) => daysBetween(earliest, s) >= 0);
+}
+
+const cm2in = (cm: number) => Math.round(cm / 2.54);
+
+function whyLine(snow: SnowParts, cost: CostOption, origin: string): string {
+  const parts: string[] = [];
+  const d = snow.details;
+  if (d.tripSnowCm != null && d.tripSnowCm >= 10) parts.push(`${cm2in(d.tripSnowCm)} in. forecast around your trip`);
+  else if (d.new72hCm >= 10) parts.push(`${cm2in(d.new72hCm)} in. in the last 3 days`);
+  if (d.pctOfNormal != null) parts.push(`season at ${d.pctOfNormal}% of normal`);
+  if (cost.mode === 'drive') parts.push(`drive from ${origin}, about ${Math.round(cost.transferMin / 60)} h`);
+  else if (cost.flight > 0) parts.push(`flights about $${cost.flight} to ${cost.gateway}`);
+  if (d.rainRisk) parts.push('rain risk on some days');
+  return parts.join(', ');
+}
+
+export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | null, resorts: Resort[] = RESORTS, airports: Record<string, Airport> = AIRPORT_BY_IATA): Result[] {
+  const origin = airports[p.origin];
+  if (!origin) throw new Error(`Unknown origin airport ${p.origin}`);
+  const exp = EXPONENT[p.priority];
+  const results: Result[] = [];
+
+  for (const resort of resorts) {
+    if (p.pass && !resort.passes.includes(p.pass)) continue;
+    if (p.regions.length && !p.regions.includes(resort.region)) continue;
+    if (p.noCar && resort.carNeeded !== 'no') continue;
+    const w = snap.resorts[resort.id];
+    if (!w) continue;
+    const today = w.dates[w.todayIndex];
+    let best: Result | null = null;
+    for (const start of candidateStarts(p, today)) {
+      const snow = snowScore(w, start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
+      const cost = cheapestOption(costOptions(resort, { origin, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start) }, airports));
+      if (!cost || cost.total <= 0) continue;
+      const raw = Math.pow(snow.score, exp) / cost.total;
+      if (!best || raw > best.raw) {
+        best = {
+          resort: { id: resort.id, name: resort.name, region: resort.region, country: resort.country, passes: resort.passes, carNeeded: resort.carNeeded, town: resort.town },
+          start,
+          snow,
+          cost,
+          raw,
+          value: 0,
+          belowFloor: snow.score < SNOW_FLOOR,
+          overBudget: p.budget != null && cost.total > p.budget,
+          why: whyLine(snow, cost, p.origin),
+        };
+      }
+    }
+    if (!best) continue;
+    if (p.budget != null && best.cost.total > p.budget * 1.15) continue; // hide well over budget
+    results.push(best);
+  }
+
+  const eligible = results.filter((r) => !r.belowFloor && !r.overBudget);
+  const maxRaw = Math.max(0, ...(eligible.length ? eligible : results).map((r) => r.raw));
+  for (const r of results) r.value = maxRaw > 0 ? Math.min(100, Math.round((100 * r.raw) / maxRaw)) : 0;
+
+  const tier = (r: Result) => (r.belowFloor || r.overBudget ? 1 : 0);
+  const key: Record<SearchParams['sort'], (r: Result) => number> = {
+    value: (r) => -r.raw,
+    snow: (r) => -r.snow.score,
+    cost: (r) => r.cost.total,
+  };
+  return results.sort((a, b) => tier(a) - tier(b) || key[p.sort](a) - key[p.sort](b));
+}

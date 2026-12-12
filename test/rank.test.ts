@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { makeFixture } from '../scripts/fixture';
+import { RESORTS } from '../src/data/resorts';
+import { parseSearch, ParamError } from '../src/lib/params';
+import { rankTrips } from '../src/lib/rank';
+import { deepLinks } from '../src/lib/links';
+
+const TODAY = '2027-01-10';
+const { snap, climo } = makeFixture(TODAY);
+const q = (s: string) => parseSearch(new URLSearchParams(s), TODAY);
+
+describe('rankTrips', () => {
+  it('ranks all resorts and normalizes the best eligible to 100', () => {
+    const res = rankTrips(q('origin=DEN&start=2027-01-15&nights=4&group=2'), snap, climo);
+    expect(res.length).toBe(RESORTS.length);
+    expect(res[0].value).toBe(100);
+    for (let i = 1; i < res.length; i++) {
+      const tierA = res[i - 1].belowFloor || res[i - 1].overBudget ? 1 : 0;
+      const tierB = res[i].belowFloor || res[i].overBudget ? 1 : 0;
+      if (tierA === tierB) expect(res[i - 1].raw).toBeGreaterThanOrEqual(res[i].raw);
+      else expect(tierA).toBeLessThan(tierB);
+    }
+  });
+
+  it('filters by pass, region and no-car', () => {
+    const ikon = rankTrips(q('origin=BOS&start=2027-01-15&pass=ikon'), snap, climo);
+    expect(ikon.every((r) => r.resort.passes.includes('ikon'))).toBe(true);
+    expect(ikon.every((r) => r.cost.lift === 0)).toBe(true);
+    const utah = rankTrips(q('origin=BOS&start=2027-01-15&regions=utah'), snap, climo);
+    expect(utah.every((r) => r.resort.region === 'utah')).toBe(true);
+    const nocar = rankTrips(q('origin=BOS&start=2027-01-15&nocar=1'), snap, climo);
+    expect(nocar.every((r) => r.resort.carNeeded === 'no')).toBe(true);
+  });
+
+  it('hides trips well over budget and flags slightly over', () => {
+    const res = rankTrips(q('origin=MIA&start=2027-01-15&budget=1200'), snap, climo);
+    expect(res.every((r) => r.cost.total <= 1200 * 1.15)).toBe(true);
+    expect(res.filter((r) => r.cost.total > 1200).every((r) => r.overBudget)).toBe(true);
+  });
+
+  it('flexible dates pick a start within the window', () => {
+    const res = rankTrips(q('origin=DEN&start=2027-01-15&flex=plusminus3'), snap, climo);
+    expect(res.every((r) => r.start >= '2027-01-12' && r.start <= '2027-01-18')).toBe(true);
+  });
+
+  it('sorts by cost when asked', () => {
+    const res = rankTrips(q('origin=DEN&start=2027-01-15&sort=cost'), snap, climo).filter((r) => !r.belowFloor && !r.overBudget);
+    for (let i = 1; i < res.length; i++) expect(res[i - 1].cost.total).toBeLessThanOrEqual(res[i].cost.total);
+  });
+});
+
+describe('parseSearch', () => {
+  it('rejects bad input', () => {
+    expect(() => q('origin=XXX')).toThrow(ParamError);
+    expect(() => q('origin=EGE')).toThrow(ParamError); // gateway only, not an origin
+    expect(() => q('origin=DEN&start=2027-01-01')).toThrow(ParamError);
+    expect(() => q('origin=DEN&nights=40')).toThrow(ParamError);
+    expect(() => q('origin=DEN&pass=gold')).toThrow(ParamError);
+  });
+  it('defaults to next Friday, 4 nights, 2 people', () => {
+    const p = q('origin=den');
+    expect(p).toMatchObject({ origin: 'DEN', start: '2027-01-15', nights: 4, group: 2, pass: null });
+  });
+});
+
+describe('deepLinks', () => {
+  it('builds flight, lodging and car links with dates', () => {
+    const links = deepLinks(RESORTS[0], 'JFK', 'EGE', '2027-01-15', 4, 3);
+    expect(links.map((l) => l.label)).toEqual(['Google Flights', 'Kayak flights', 'Booking.com', 'Airbnb', 'Vrbo', 'Kayak cars']);
+    expect(links[1].url).toBe('https://www.kayak.com/flights/JFK-EGE/2027-01-15/2027-01-19/3adults');
+    expect(links[2].url).toContain('checkin=2027-01-15&checkout=2027-01-19&group_adults=3&no_rooms=2');
+  });
+});

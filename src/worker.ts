@@ -1,0 +1,127 @@
+import { Hono } from 'hono';
+import { AIRPORTS, AIRPORT_BY_IATA } from './data/airports';
+import { REGION_LABELS, RESORT_BY_ID, midElevation } from './data/resorts';
+import { OUTLOOK } from './data/outlook';
+import { costOptions } from './lib/cost';
+import { daysBetween } from './lib/dates';
+import { deepLinks } from './lib/links';
+import { ParamError, parseSearch } from './lib/params';
+import { rankTrips } from './lib/rank';
+import { snowScore } from './lib/snow';
+import type { Climatology, Snapshot } from './lib/types';
+
+export interface Env {
+  SNOW_KV: KVNamespace;
+  ASSETS: Fetcher;
+}
+
+const SNAPSHOT_KEY = 'snow:latest';
+const CLIMO_KEY = 'climatology:v1';
+const EDGE_TTL = 3600;
+
+let memo: { at: number; snap: Snapshot | null; climo: Climatology | null } | null = null;
+
+async function loadData(env: Env) {
+  if (memo && Date.now() - memo.at < 5 * 60_000) return memo;
+  const [snap, climo] = await Promise.all([
+    env.SNOW_KV.get<Snapshot>(SNAPSHOT_KEY, 'json'),
+    env.SNOW_KV.get<Climatology>(CLIMO_KEY, 'json'),
+  ]);
+  memo = { at: Date.now(), snap, climo };
+  return memo;
+}
+
+const todayOf = (snap: Snapshot) => {
+  const any = Object.values(snap.resorts)[0];
+  return any ? any.dates[any.todayIndex] : new Date().toISOString().slice(0, 10);
+};
+
+const app = new Hono<{ Bindings: Env }>();
+
+// Edge cache for GET API responses, keyed by the full URL.
+app.use('/api/*', async (c, next) => {
+  if (c.req.method !== 'GET') return next();
+  const cache = (caches as unknown as { default: Cache }).default;
+  const hit = await cache.match(c.req.raw);
+  if (hit) return hit;
+  await next();
+  if (c.res.status === 200) {
+    c.res.headers.set('Cache-Control', `public, max-age=300, s-maxage=${EDGE_TTL}`);
+    c.executionCtx.waitUntil(cache.put(c.req.raw, c.res.clone()));
+  }
+});
+
+app.get('/api/meta', async (c) => {
+  const { snap, climo } = await loadData(c.env);
+  return c.json({
+    generatedAt: snap?.generatedAt ?? null,
+    today: snap ? todayOf(snap) : null,
+    climatologyYears: climo?.years ?? null,
+    origins: AIRPORTS.filter((a) => a.origin).map((a) => ({ iata: a.iata, name: a.name })).sort((a, b) => a.name.localeCompare(b.name)),
+    regions: Object.entries(REGION_LABELS).map(([id, label]) => ({ id, label })),
+    outlook: { updated: OUTLOOK.updated, phase: OUTLOOK.phase },
+  });
+});
+
+app.get('/api/now', async (c) => {
+  const { snap } = await loadData(c.env);
+  if (!snap) return c.json({ generatedAt: null, resorts: [] });
+  const rows = Object.entries(snap.resorts)
+    .filter(([id]) => RESORT_BY_ID[id])
+    .map(([id, w]) => {
+      let cm = 0;
+      for (let i = Math.max(0, w.todayIndex - 2); i <= w.todayIndex; i++) cm += w.snowCm[i] ?? 0;
+      let next7 = 0;
+      for (let i = w.todayIndex + 1; i <= Math.min(w.todayIndex + 7, w.dates.length - 1); i++) next7 += w.snowCm[i] ?? 0;
+      return { id, name: RESORT_BY_ID[id].name, last72hCm: Math.round(cm), next7Cm: Math.round(next7) };
+    });
+  const top = (k: 'last72hCm' | 'next7Cm') => [...rows].sort((a, b) => b[k] - a[k]).slice(0, 6);
+  return c.json({ generatedAt: snap.generatedAt, snowingNow: top('last72hCm'), stormsComing: top('next7Cm') });
+});
+
+app.get('/api/search', async (c) => {
+  const { snap, climo } = await loadData(c.env);
+  if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
+  try {
+    const params = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
+    const results = rankTrips(params, snap, climo);
+    return c.json({ generatedAt: snap.generatedAt, params, results });
+  } catch (e) {
+    if (e instanceof ParamError) return c.json({ error: e.message }, 400);
+    throw e;
+  }
+});
+
+app.get('/api/resort/:id', async (c) => {
+  const resort = RESORT_BY_ID[c.req.param('id')];
+  if (!resort) return c.json({ error: 'Unknown resort' }, 404);
+  const { snap, climo } = await loadData(c.env);
+  if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
+  const w = snap.resorts[resort.id];
+  if (!w) return c.json({ error: 'No snow data for this resort yet' }, 503);
+  try {
+    const p = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
+    const today = w.dates[w.todayIndex];
+    const snow = snowScore(w, p.start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
+    const options = costOptions(resort, { origin: AIRPORT_BY_IATA[p.origin], start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start) }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
+    return c.json({
+      generatedAt: snap.generatedAt,
+      params: p,
+      resort: { ...resort, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region] },
+      gateways: resort.gateways.map((g) => ({ ...g, name: AIRPORT_BY_IATA[g.iata]?.name ?? g.iata })),
+      weather: w,
+      climatology: climo?.resorts[resort.id] ?? null,
+      snow,
+      options,
+      links: deepLinks(resort, p.origin, options[0]?.gateway ?? resort.gateways[0]?.iata ?? null, p.start, p.nights, p.group),
+      outlook: { phase: OUTLOOK.phase, updated: OUTLOOK.updated, summary: OUTLOOK.summary[resort.region] },
+    });
+  } catch (e) {
+    if (e instanceof ParamError) return c.json({ error: e.message }, 400);
+    throw e;
+  }
+});
+
+app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+
+export default app;
