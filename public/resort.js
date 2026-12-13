@@ -1,11 +1,12 @@
 import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, unitsPicker, usd } from './common.js';
 import { terrainHero } from './terrain.js';
+import { DEFAULT_HOME } from './finder.js';
 
 unitsPicker();
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
 q.delete('id');
-if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || 'JFK');
+if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || DEFAULT_HOME);
 const back = new URLSearchParams(q);
 $('#back').href = '/?' + back;
 
@@ -59,10 +60,10 @@ async function main() {
   document.title = `${r.name} · Powdayz`;
   const passes = r.passes.map((x) => `<span class="badge">${PASS_LABELS[x]}</span>`).join('') || '<span class="note">No multi-resort pass</span>';
   const best = d.options[0];
-  const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from ${esc(p.origin)}` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(p.origin)} to ${esc(o.gateway)}`}</td><td class="num">${usd(o.flight)}${o.flightSource ? `<br><span class="note src-${o.flightSource}">${esc(flightLabel(o))}</span>` : ''}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
+  const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from home` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(o.from)} to ${esc(o.gateway)}`}</td><td class="num">${usd(o.flight)}${o.flightSource ? `<br><span class="note src-${o.flightSource}">${esc(flightLabel(o))}</span>` : ''}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
   const climoMonth = d.climatology ? d.climatology[Number(p.start.slice(5, 7)) - 1] : null;
   const gw = d.gateways.map((g) => `<tr><td>${esc(g.name)} (${g.iata})</td><td class="num">${Math.floor(g.driveMin / 60)}h ${g.driveMin % 60}m</td><td class="num">${Math.floor(g.stormMin / 60)}h ${g.stormMin % 60}m</td></tr>`).join('');
-  const KINDS = { flight: `Flights${best?.gateway && best.mode === 'fly' ? `, ${esc(p.origin)} to ${esc(best.gateway)}` : ''}`, hotel: 'Hotels', home: 'Vacation rentals', car: `Rental cars${best?.gateway ? ` at ${esc(best.gateway)}` : ''}`, transfer: `Trains, buses and transfers${best?.gateway ? ` from ${esc(best.gateway)}` : ''}` };
+  const KINDS = { flight: `Flights${best?.gateway && best.mode === 'fly' ? `, ${esc(best.from)} to ${esc(best.gateway)}` : ''}`, hotel: 'Hotels', home: 'Vacation rentals', car: `Rental cars${best?.gateway ? ` at ${esc(best.gateway)}` : ''}`, transfer: `Trains, buses and transfers${best?.gateway ? ` from ${esc(best.gateway)}` : ''}` };
   const linkGroups = Object.keys(KINDS).map((k) => [k, d.links.filter((l) => l.kind === k)]).filter(([, g]) => g.length);
   const compare = linkGroups.map(([k, g]) => `<div class="compare-row"><h3>${KINDS[k]}</h3><div class="links">${g.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div></div>`).join('');
   $('#main').innerHTML = `

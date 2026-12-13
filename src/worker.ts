@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { AIRPORTS, AIRPORT_BY_IATA } from './data/airports';
+import { AIRPORT_BY_IATA, HOME_CHOICES, originAirports } from './data/airports';
 import { CONTINENT_LABELS, REGION_LABELS, RESORTS, RESORT_BY_ID, continentOf, midElevation, stateOf, type Region } from './data/resorts';
 import { OUTLOOK } from './data/outlook';
 import { conditionLinks } from './lib/conditions';
@@ -11,6 +11,7 @@ import { addDays } from './lib/dates';
 import { bestPick, parseWeeks } from './lib/pick';
 import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
+import { mountainRow } from './lib/mountains';
 import { DEFAULT_ORIGIN, topThisWeek } from './lib/week';
 import type { Climatology, Snapshot } from './lib/types';
 import type { FareStore } from './lib/fares';
@@ -74,19 +75,32 @@ app.get('/api/meta', async (c) => {
     climatologyYears: climo?.years ?? null,
     faresUpdatedAt: fares?.generatedAt ?? null,
     fareRoutes: fares ? Object.keys(fares.routes).length : 0,
-    origins: AIRPORTS.filter((a) => a.origin).map((a) => ({ iata: a.iata, name: a.name })).sort((a, b) => a.name.localeCompare(b.name)),
+    origins: HOME_CHOICES,
     regions: Object.entries(REGION_LABELS).map(([id, label]) => ({ id, label, continent: continentOf(id as Region), continentLabel: CONTINENT_LABELS[continentOf(id as Region)] })),
     outlook: { updated: OUTLOOK.updated, phase: OUTLOOK.phase },
   });
 });
 
-// Every resort, for the header's mountain search. Static data, so no KV read.
+// Every resort and home choice, for the header's mountain search and home city picker. Static data, so no KV read.
 app.get('/api/resorts', (c) =>
   c.json({
+    homes: HOME_CHOICES,
+    defaultHome: DEFAULT_ORIGIN,
     resorts: RESORTS.map((r) => ({ id: r.id, name: r.name, town: r.town, state: stateOf(r), region: r.region, regionLabel: REGION_LABELS[r.region] }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   }),
 );
+
+// Every resort with terrain open, recent and upcoming snow, base and season, for the All mountains page.
+app.get('/api/mountains', async (c) => {
+  const { snap, climo, lifts } = await loadData(c.env);
+  return c.json({
+    generatedAt: snap?.generatedAt ?? null,
+    terrainCheckedAt: lifts?.checkedAt ?? null,
+    regions: Object.entries(REGION_LABELS).map(([id, label]) => ({ id, label })),
+    mountains: RESORTS.map((r) => mountainRow(r, snap?.resorts[r.id], climo?.resorts[r.id], lifts?.resorts[r.id])),
+  });
+});
 
 app.get('/api/now', async (c) => {
   const { snap } = await loadData(c.env);
@@ -122,7 +136,7 @@ app.get('/api/search', async (c) => {
 app.get('/api/week', async (c) => {
   const url = new URL(c.req.url);
   const origin = (url.searchParams.get('origin') || '').toUpperCase();
-  if (!AIRPORT_BY_IATA[origin]?.origin) return c.redirect(`/api/week?origin=${DEFAULT_ORIGIN}`, 302);
+  if (!originAirports(origin)) return c.redirect(`/api/week?origin=${DEFAULT_ORIGIN}`, 302);
   const { snap, climo, fares } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const week = topThisWeek(origin, snap, climo, fares);
@@ -140,7 +154,7 @@ app.get('/api/resort/:id', async (c) => {
     const p = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
     const today = w.dates[w.todayIndex];
     const snow = snowScore(w, p.start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-    const options = costOptions(resort, { origin: AIRPORT_BY_IATA[p.origin], start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, today }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
+    const options = costOptions(resort, { origins: originAirports(p.origin)!, start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, today }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
     return c.json({
       generatedAt: snap.generatedAt,
       faresUpdatedAt: fares?.generatedAt ?? null,
@@ -151,7 +165,7 @@ app.get('/api/resort/:id', async (c) => {
       climatology: climo?.resorts[resort.id] ?? null,
       snow,
       options,
-      links: deepLinks(resort, p.origin, options[0]?.gateway ?? resort.gateways[0]?.iata ?? null, p.start, p.nights, p.group),
+      links: deepLinks(resort, options[0]?.from ?? originAirports(p.origin)![0].iata, options[0]?.gateway ?? resort.gateways[0]?.iata ?? null, p.start, p.nights, p.group),
       outlook: { phase: OUTLOOK.phase, updated: OUTLOOK.updated, summary: OUTLOOK.summary[resort.region] },
       terrain: lifts?.resorts[resort.id] ? { checkedAt: lifts.checkedAt, ...lifts.resorts[resort.id] } : null,
       conditions: conditionLinks(resort),
@@ -162,10 +176,11 @@ app.get('/api/resort/:id', async (c) => {
   }
 });
 
-// Home airport for the phone app's first-run setup: the one named, else the default (JFK).
+// Home airport for the phone app's first-run setup: the one named, else the default (JFK + LaGuardia).
 app.get('/api/where', (c) => {
-  const a = AIRPORT_BY_IATA[(c.req.query('origin') || '').toUpperCase()] ?? AIRPORT_BY_IATA[DEFAULT_ORIGIN];
-  return c.json({ origin: a.iata, name: a.name });
+  const code = (c.req.query('origin') || '').toUpperCase();
+  const home = HOME_CHOICES.find((h) => h.iata === code) ?? HOME_CHOICES.find((h) => h.iata === DEFAULT_ORIGIN)!;
+  return c.json({ origin: home.iata, name: home.name });
 });
 
 // The phone app's one answer: the #1 trip across the chosen weeks (any arrival day in each week).

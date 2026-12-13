@@ -6,6 +6,7 @@ import { realFare, type FareQuote, type FareSource, type FareStore } from './far
 
 export interface CostOption {
   mode: 'fly' | 'drive';
+  from: string | null; // IATA of the home airport flown from, null when driving from home
   gateway: string | null; // IATA of the arrival airport, null when driving from home
   flight: number;
   flightSource: FareSource | null; // null when there is no flight
@@ -22,7 +23,7 @@ export interface CostOption {
 }
 
 export interface TripInput {
-  origin: Airport;
+  origins: Airport[]; // every home airport to price from (one, or a city's airports)
   start: string;
   nights: number;
   group: number;
@@ -91,7 +92,7 @@ export function liftCost(resort: Resort, pass: Pass | null, skiDays: number): nu
 }
 
 export function costOptions(resort: Resort, trip: TripInput, airports: Record<string, Airport>): CostOption[] {
-  const { origin, start, nights, group, pass, leadDays, fares, today } = trip;
+  const { origins, start, nights, group, pass, leadDays, fares, today } = trip;
   const lodging = estimateLodging(resort, start, nights, group);
   const lift = liftCost(resort, pass, Math.max(nights, 1));
   // Label whichever peak costs more: US travel dates (flights) or local holidays (lodging in Europe).
@@ -103,8 +104,6 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
   resort.gateways.forEach((g, idx) => {
     const airport = airports[g.iata];
     if (!airport) return;
-    const fare = quoteFare(origin, airport, start, nights, leadDays, fares, today);
-    const flight = fare.usd;
     const car = (airport.carDailyUsd * (nights + 1) + 30) / group;
     // In Europe trains and coaches run from every gateway, so scale the fare by transfer time.
     const shuttleOneWay = resort.shuttleUsd == null ? null : idx === 0 ? resort.shuttleUsd : inEurope(resort) ? resort.shuttleUsd * (g.driveMin / resort.gateways[0].driveMin) : null;
@@ -122,13 +121,20 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
       groundType = 'rental car';
     }
     ground = round5(ground);
-    out.push({ mode: 'fly', gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType, lift, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
+    // One option per home airport, so a city with several airports shows the price from each.
+    for (const origin of origins) {
+      const fare = quoteFare(origin, airport, start, nights, leadDays, fares, today);
+      const flight = fare.usd;
+      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType, lift, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
+    }
   });
 
+  // Driving from home: measured from the first airport of the city, close enough for a drive estimate.
+  const origin = origins[0];
   const roadKm = haversineKm(origin.lat, origin.lon, resort.lat, resort.lon) * ROAD_FACTOR;
   if (roadKm <= DRIVE_MAX_ROAD_KM) {
     const ground = round5((roadKm * 2 * COST_PER_CAR_KM) / group);
-    out.push({ mode: 'drive', gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType: 'own car', lift, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
+    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType: 'own car', lift, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
   }
   return out;
 }

@@ -69,7 +69,7 @@ describe('European resorts', () => {
   });
 
   it('flies to a European gateway and never offers a drive from North America', () => {
-    const opts = costOptions(RESORT_BY_ID.zermatt, { origin: AIRPORT_BY_IATA.JFK, start: '2027-01-17', nights: 5, group: 1, pass: null, leadDays: 30 }, AIRPORT_BY_IATA);
+    const opts = costOptions(RESORT_BY_ID.zermatt, { origins: [AIRPORT_BY_IATA.JFK], start: '2027-01-17', nights: 5, group: 1, pass: null, leadDays: 30 }, AIRPORT_BY_IATA);
     expect(opts.map((o) => o.gateway)).toEqual(['GVA', 'ZRH', 'MXP']);
     expect(opts.every((o) => o.mode === 'fly' && o.groundType === 'shuttle')).toBe(true);
   });

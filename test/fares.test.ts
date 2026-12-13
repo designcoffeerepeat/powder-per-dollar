@@ -47,7 +47,7 @@ describe('real fares', () => {
   });
 
   it('carries the fare source into cost options', () => {
-    const opts = costOptions(RESORT_BY_ID.alta, { origin: A.JFK, start: '2027-01-08', nights: 4, group: 2, pass: 'ikon', leadDays: 26, fares: store, today: TODAY }, A);
+    const opts = costOptions(RESORT_BY_ID.alta, { origins: [A.JFK], start: '2027-01-08', nights: 4, group: 2, pass: 'ikon', leadDays: 26, fares: store, today: TODAY }, A);
     const slc = opts.find((o) => o.gateway === 'SLC')!;
     expect(slc).toMatchObject({ flight: 510, flightSource: 'live', flightChecked: '2026-12-12' });
   });

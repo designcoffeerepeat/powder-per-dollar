@@ -1,15 +1,33 @@
-// Mountain search in the site header: a type-ahead dropdown of every resort that opens its
-// details page with the visitor's current trip settings. Mounted on every full-site page.
+// Site header tools on every full-site page:
+// - a home city picker ("From"), saved for the next visit, that every page prices trips from;
+// - a mountain search: a type-ahead dropdown of every resort that opens its details page
+//   with the visitor's current trip settings.
 import { api, esc, locTag } from './common.js';
+
+/** New York, flying from JFK or LaGuardia. Matches DEFAULT_ORIGIN in src/lib/week.ts. */
+export const DEFAULT_HOME = 'JFK-LGA';
+
+/** <option>s for a home picker: city groups first, then single airports. */
+export function homeOptions(homes) {
+  const opt = (h) => `<option value="${esc(h.iata)}">${esc(h.label)}</option>`;
+  return `<optgroup label="Cities with several airports">${homes.filter((h) => h.group).map(opt).join('')}</optgroup>`
+    + `<optgroup label="Single airport">${homes.filter((h) => !h.group).map(opt).join('')}</optgroup>`;
+}
+
+/** Show a home choice in the header picker without firing a change. */
+export function setHeaderHome(code) {
+  const sel = document.getElementById('home-city');
+  if (sel) sel.value = code;
+}
 
 const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar'];
 
 /** Trip settings to carry over. The homepage sets window.tripQuery to read its search form. */
-function tripQuery() {
+export function tripQuery() {
   const src = typeof window.tripQuery === 'function' ? window.tripQuery() : new URLSearchParams(location.search);
   const q = new URLSearchParams();
   for (const k of TRIP_KEYS) if (src.get(k)) q.set(k, src.get(k));
-  if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || 'JFK');
+  if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || DEFAULT_HOME);
   return q;
 }
 
@@ -44,7 +62,9 @@ function mount() {
         placeholder="Find a mountain" aria-autocomplete="list" aria-expanded="false" aria-controls="finder-list" />
       <button type="button" class="finder-toggle" tabindex="-1" aria-label="Show all mountains"></button>
       <ul id="finder-list" role="listbox" aria-label="Mountains" hidden></ul>
-    </div>`);
+    </div>
+    <label class="home-pick">From <select id="home-city" aria-label="Home city or airport"></select></label>`);
+  mountHome(header.querySelector('#home-city'));
   const box = header.querySelector('.finder');
   const input = box.querySelector('input');
   const list = box.querySelector('ul');
@@ -54,11 +74,7 @@ function mount() {
 
   async function load() {
     if (resorts) return resorts;
-    try {
-      resorts = (await api('/api/resorts')).resorts;
-    } catch {
-      resorts = [];
-    }
+    resorts = (await resortsData())?.resorts ?? [];
     return resorts;
   }
 
@@ -126,6 +142,32 @@ function mount() {
     if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) {
       e.preventDefault();
       input.focus();
+    }
+  });
+}
+
+let dataPromise = null;
+const resortsData = () => (dataPromise ??= api('/api/resorts').catch(() => null));
+
+/**
+ * The header's home picker. A change is saved and announced as a cancelable 'homechange' event on
+ * window; a page that updates itself in place calls preventDefault(). Otherwise, pages whose URL
+ * carries trip settings (or the resort page) reload with the new home.
+ */
+async function mountHome(sel) {
+  const d = await resortsData();
+  if (!d?.homes) { sel.closest('label').remove(); return; }
+  sel.innerHTML = homeOptions(d.homes);
+  sel.value = new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin') || d.defaultHome;
+  if (!sel.value) sel.value = d.defaultHome;
+  sel.addEventListener('change', () => {
+    localStorage.setItem('origin', sel.value);
+    const ev = new CustomEvent('homechange', { detail: sel.value, cancelable: true });
+    if (!window.dispatchEvent(ev)) return;
+    const q = new URLSearchParams(location.search);
+    if (q.has('origin') || location.pathname.startsWith('/resort')) {
+      q.set('origin', sel.value);
+      location.search = q.toString();
     }
   });
 }
