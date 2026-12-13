@@ -1,0 +1,87 @@
+// Webcam and snow forecast sources for each resort. All free, no API keys.
+// Checked Dec 2026: every URL below loaded with the right resort.
+//   cams: the resort's official webcam page (taken from OpenSnow's cam credits)
+//   openSnow: slug in https://opensnow.com/location/<slug>/ (forecast and cams pages)
+//   snowForecast: slug in https://www.snow-forecast.com/resorts/<slug>/6day/mid
+
+export interface ConditionSources {
+  cams: string;
+  openSnow: string;
+  snowForecast: string;
+}
+
+export const CONDITION_SOURCES: Record<string, ConditionSources> = {
+  // Colorado
+  vail: { cams: 'https://www.vail.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'vail', snowForecast: 'Vail' },
+  'beaver-creek': { cams: 'https://www.beavercreek.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'beavercreek', snowForecast: 'Beaver-Creek' },
+  breckenridge: { cams: 'https://www.breckenridge.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'breckenridge', snowForecast: 'Breckenridge' },
+  keystone: { cams: 'https://www.keystoneresort.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'keystone', snowForecast: 'Keystone-Resort' },
+  copper: { cams: 'https://www.coppercolorado.com/the-mountain/webcams', openSnow: 'copper', snowForecast: 'Copper-Mountain' },
+  'arapahoe-basin': { cams: 'https://www.arapahoebasin.com/mountain-cams/', openSnow: 'arapahoebasin', snowForecast: 'Arapahoe-Basin' },
+  'winter-park': { cams: 'https://www.winterparkresort.com/the-mountain/mountain-cams', openSnow: 'winterpark', snowForecast: 'Winter-Park' },
+  steamboat: { cams: 'https://www.steamboat.com/the-mountain/live-cams', openSnow: 'steamboat', snowForecast: 'Steamboat-Ski' },
+  'aspen-snowmass': { cams: 'https://www.aspensnowmass.com/four-mountains/snowmass/mountain-cams', openSnow: 'snowmass', snowForecast: 'Snowmass' },
+  'crested-butte': { cams: 'https://www.skicb.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'crestedbutte', snowForecast: 'Crested-Butte-Mountain' },
+  telluride: { cams: 'https://tellurideskiresort.com/webcams/', openSnow: 'telluride', snowForecast: 'Telluride' },
+  // Southern Rockies
+  taos: { cams: 'https://www.skitaos.com/weather', openSnow: 'taos', snowForecast: 'Taos' },
+  // Utah
+  alta: { cams: 'https://www.alta.com/weather#mountain-cams', openSnow: 'alta', snowForecast: 'Alta' },
+  snowbird: { cams: 'https://www.snowbird.com/the-mountain/webcams/view-all-webcams/', openSnow: 'snowbird', snowForecast: 'Snowbird' },
+  brighton: { cams: 'https://www.brightonresort.com/conditions#cams', openSnow: 'brighton', snowForecast: 'Brighton-Resort' },
+  solitude: { cams: 'https://www.solitudemountain.com/mountain-and-village/webcams', openSnow: 'solitude', snowForecast: 'Solitude' },
+  'park-city': { cams: 'https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'parkcity', snowForecast: 'Park-City' },
+  'deer-valley': { cams: 'https://www.deervalley.com/explore-the-mountain/webcams', openSnow: 'deervalley', snowForecast: 'Deer-Valley' },
+  snowbasin: { cams: 'https://www.snowbasin.com/the-mountain/web-cams/', openSnow: 'snowbasin', snowForecast: 'Snow-Basin' },
+  // Northern Rockies
+  'jackson-hole': { cams: 'https://www.jacksonhole.com/mountain-report#webcams', openSnow: 'jacksonhole', snowForecast: 'Jackson-Hole' },
+  'big-sky': { cams: 'https://bigskyresort.com/webcams', openSnow: 'bigsky', snowForecast: 'Big-Sky' },
+  'sun-valley': { cams: 'https://www.sunvalley.com/web-cams/', openSnow: 'sunvalley', snowForecast: 'Sun-Valley' },
+  brundage: { cams: 'https://brundage.com/live-cams/', openSnow: 'brundage', snowForecast: 'Brundage-Mountain-Resort' },
+  // California and Nevada
+  'palisades-tahoe': { cams: 'https://www.palisadestahoe.com/mountain-information/webcams', openSnow: 'palisadestahoe', snowForecast: 'Squaw-Valley-USA' },
+  northstar: { cams: 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'northstar', snowForecast: 'Northstar-at-Tahoe' },
+  heavenly: { cams: 'https://www.skiheavenly.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'heavenly', snowForecast: 'Heavenly-Ski' },
+  kirkwood: { cams: 'https://www.kirkwood.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'kirkwood', snowForecast: 'Kirkwood-Mountain' },
+  mammoth: { cams: 'https://www.mammothmountain.com/on-the-mountain/mammoth-webcam', openSnow: 'mammothmountain', snowForecast: 'Mammoth-Mountain' },
+  // Pacific Northwest
+  crystal: { cams: 'https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams', openSnow: 'crystalmountain', snowForecast: 'Crystal-Mountain' },
+  'stevens-pass': { cams: 'https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'stevenspass', snowForecast: 'Stevens-Pass' },
+  'mission-ridge': { cams: 'https://www.missionridge.com/mountain-report/#webcam', openSnow: 'missionridge', snowForecast: 'Mission-Ridge' },
+  'mt-bachelor': { cams: 'https://www.mtbachelor.com/the-mountain/webcams', openSnow: 'mountbachelor', snowForecast: 'Mt-Bachelor' },
+  // Western Canada
+  whistler: { cams: 'https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'cawhistler', snowForecast: 'Whistler-Blackcomb' },
+  revelstoke: { cams: 'https://www.revelstokemountainresort.com/mountain/conditions/webcams/', openSnow: 'carevelstoke', snowForecast: 'Revelstoke' },
+  'banff-sunshine': { cams: 'https://www.skibanff.com/the-mountain/mountain-report/webcams', openSnow: 'casunshine', snowForecast: 'Sunshine' },
+  'lake-louise': { cams: 'https://www.skilouise.com/mountain-cam/', openSnow: 'calouise', snowForecast: 'Lake-Louise' },
+  'big-white': { cams: 'https://www.bigwhite.com/mountain-conditions/webcams', openSnow: 'cabigwhite', snowForecast: 'Big-White' },
+  // Northeast US
+  stowe: { cams: 'https://www.stowe.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'stowe', snowForecast: 'Stowe' },
+  sugarbush: { cams: 'https://www.sugarbush.com/mountain/webcams/', openSnow: 'sugarbush', snowForecast: 'Sugarbush' },
+  killington: { cams: 'https://www.killington.com/the-mountain/webcams/mountain', openSnow: 'killington', snowForecast: 'Killington' },
+  stratton: { cams: 'https://www.stratton.com/the-mountain/webcams', openSnow: 'stratton', snowForecast: 'Stratton-Mountain' },
+  'jay-peak': { cams: 'https://jaypeakresort.com/resort/photo-day', openSnow: 'jaypeak', snowForecast: 'Jay-Peak' },
+  'bolton-valley': { cams: 'https://www.boltonvalley.com/the-resort/web-cams/', openSnow: 'boltonvalley', snowForecast: 'Bolton-Valley-Resort' },
+  'sunday-river': { cams: 'https://www.sundayriver.com/mountain-report', openSnow: 'sundayriver', snowForecast: 'Sunday-River' },
+  sugarloaf: { cams: 'https://www.sugarloaf.com/mountain-report#cam', openSnow: 'sugarloaf', snowForecast: 'Sugarloaf' },
+  // Eastern Canada
+  tremblant: { cams: 'https://www.tremblant.ca/mountain-village/webcams', openSnow: 'catremblant', snowForecast: 'Tremblant' },
+};
+
+// Official road camera pages by state or province (the drive up is often the hard part).
+export const ROAD_CAMS: Record<string, { label: string; url: string }> = {
+  CO: { label: 'COtrip road cams', url: 'https://www.cotrip.org/list/cameras' },
+  NM: { label: 'NMRoads cams', url: 'https://nmroads.com/' },
+  UT: { label: 'UDOT road cams', url: 'https://udottraffic.utah.gov/cctv' },
+  WY: { label: 'WYDOT road cams', url: 'https://www.wyoroad.info/Highway/webcameras/webcameras.html' },
+  MT: { label: 'MDT road cams', url: 'https://www.mdt.mt.gov/travinfo/' },
+  ID: { label: 'Idaho 511 road cams', url: 'https://511.idaho.gov/cctv' },
+  CA: { label: 'Caltrans road cams', url: 'https://cwwp2.dot.ca.gov/vm/iframemap.htm' },
+  WA: { label: 'WSDOT road cams', url: 'https://wsdot.com/travel/real-time/cameras' },
+  OR: { label: 'TripCheck road cams', url: 'https://www.tripcheck.com/Pages/Custom-Cameras' },
+  BC: { label: 'DriveBC road cams', url: 'https://www.drivebc.ca/' },
+  AB: { label: '511 Alberta road cams', url: 'https://511.alberta.ca/cctv' },
+  VT: { label: 'New England 511 cams', url: 'https://newengland511.org/cctv' },
+  ME: { label: 'New England 511 cams', url: 'https://newengland511.org/cctv' },
+  QC: { label: 'Québec 511 cams', url: 'https://www.quebec511.info/en/' },
+};

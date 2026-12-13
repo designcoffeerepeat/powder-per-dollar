@@ -8,6 +8,8 @@ if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || 'JFK');
 const back = new URLSearchParams(q);
 $('#back').href = '/?' + back;
 
+import { conditionsHtml } from './conditions.js';
+
 function chart(w, tripStart, nights) {
   const n = w.dates.length;
   const W = 720, H = 200, padL = 36, padB = 34, padT = 12;
@@ -84,6 +86,7 @@ async function main() {
     </div>
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     ${terrainPanel(d.terrain)}
+    ${conditionsHtml(d)}
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
       <p class="note">All prices are model estimates, not live fares. Flights come from a distance formula with holiday and short-notice markups, replaced by real spot checks on some routes. Use the Google Flights or Kayak link above for the actual price today. Lifts are zero when your pass covers this resort.</p>
