@@ -5,7 +5,7 @@ import { api, esc, locTag } from './common.js';
 const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar'];
 
 /** Trip settings to carry over. The homepage sets window.tripQuery to read its search form. */
-function tripQuery() {
+export function tripQuery() {
   const src = typeof window.tripQuery === 'function' ? window.tripQuery() : new URLSearchParams(location.search);
   const q = new URLSearchParams();
   for (const k of TRIP_KEYS) if (src.get(k)) q.set(k, src.get(k));
