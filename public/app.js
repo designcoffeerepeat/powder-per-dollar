@@ -58,6 +58,9 @@ function addDays(iso, n) {
   return new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 }
 
+// The header's mountain search opens resorts with whatever is in the search form.
+window.tripQuery = () => queryFromForm();
+
 function queryFromForm(sort) {
   const fd = new FormData(form);
   const q = new URLSearchParams();
