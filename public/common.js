@@ -19,3 +19,11 @@ export async function api(path) {
 export function fmtDate(iso) {
   return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
+
+/** Short label for where a flight price came from. */
+export function flightLabel(o) {
+  if (!o || !o.flightSource) return '';
+  if (o.flightSource === 'live') return `Google Flights fare, checked ${fmtDate(o.flightChecked)}`;
+  if (o.flightSource === 'route') return `based on ${o.flightSamples} real fare${o.flightSamples === 1 ? '' : 's'} for this route`;
+  return 'estimate, no real fares for this route yet';
+}

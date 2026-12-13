@@ -1,4 +1,4 @@
-import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate, flightLabel } from './common.js';
 import { terrainLine } from './terrain.js';
 
 const form = $('#search');
@@ -82,7 +82,7 @@ function bar(label, v) {
 }
 
 function render(data, q) {
-  $('#meta').textContent = `${data.results.length} resorts · snow data updated ${ago(data.generatedAt)} · prices are model estimates, not live fares`;
+  $('#meta').textContent = `${data.results.length} resorts · snow data updated ${ago(data.generatedAt)} · ${data.faresUpdatedAt ? `flight prices from Google Flights, updated ${ago(data.faresUpdatedAt)}; lodging, cars and lifts are estimates` : 'prices are estimates, not live fares'}`;
   if (!data.results.length) {
     results.innerHTML = '<div class="empty">No resorts match. Try a higher budget, another pass or more regions.</div>';
     return;
@@ -95,16 +95,19 @@ function render(data, q) {
     const flags = [r.belowFloor ? '<span class="badge warn">Thin snow</span>' : '', r.overBudget ? '<span class="badge warn">Over budget</span>' : '', r.snow.details.rainRisk ? '<span class="badge warn">Rain risk</span>' : '', r.cost.peakLabel ? `<span class="badge warn">${esc(r.cost.peakLabel)} pricing</span>` : ''].join('');
     const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly to ${esc(r.cost.gateway)}`;
     const dateNote = q.get('flex') && q.get('flex') !== 'exact' ? ` · best start ${fmtDate(r.start)}` : '';
-    return `<a class="card ${r.belowFloor || r.overBudget ? 'dim' : ''}" href="/resort?id=${r.resort.id}&${detail}">
+    const BOOK_LABELS = { flight: 'Flights', hotel: 'Hotels', home: 'Rentals', car: 'Car' };
+    const book = (r.book || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${BOOK_LABELS[l.kind]} on ${esc(l.label)}</a>`).join('');
+    return `<article class="card ${r.belowFloor || r.overBudget ? 'dim' : ''}">
       <div class="value"><b>${r.value}</b><span>value</span></div>
       <div>
-        <h3>${esc(r.resort.name)}<span class="badges">${passes}${flags}</span></h3>
+        <h3><a class="stretch" href="/resort?id=${r.resort.id}&${detail}">${esc(r.resort.name)}</a><span class="badges">${passes}${flags}</span></h3>
         <div class="why">${esc(r.why) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
         ${terrainLine(data.terrain?.resorts?.[r.resort.id], data.terrain?.checkedAt)}
       </div>
-      <div class="price"><small>estimated</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>est. ${r.cost.lift === 0 && q.get('pass') ? 'pass covers lifts' : 'incl. lift tickets'}</small></div>
-    </a>`;
+      <div class="price"><small>${r.cost.flightSource === 'live' ? 'real flight + est. stay' : 'estimated'}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') ? 'pass covers lifts' : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
+      <div class="book"><span>Book:</span>${book}<a href="/resort?id=${r.resort.id}&${detail}#compare">Compare more sites</a></div>
+    </article>`;
   }).join('');
 }
 
