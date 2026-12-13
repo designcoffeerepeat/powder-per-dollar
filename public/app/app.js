@@ -326,7 +326,7 @@ function footer(data) {
     const h = Math.round((Date.now() - Date.parse(iso)) / 36e5);
     return h < 1 ? 'just now' : h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
   };
-  return `Snow updated ${age(data.generatedAt)}${data.faresUpdatedAt ? ` · flights ${age(data.faresUpdatedAt)}` : ''}. <a href="/?full=1">Full site</a> · <a href="/about">How it works</a>`;
+  return `Snow updated ${age(data.generatedAt)}${data.faresUpdatedAt ? ` · flights ${age(data.faresUpdatedAt)}` : ''}. <a href="/?full=1">Full site</a> · <a href="/about">How it works</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>`;
 }
 
 // ---------- Install hint (iPhone Safari has no install prompt) ----------
