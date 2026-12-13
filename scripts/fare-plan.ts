@@ -25,7 +25,7 @@ const originRank = (iata: string) => {
 
 /**
  * Home airports that get real fares to European gateways. Reading every origin to every European
- * airport would nearly double the job (1,239 to 2,219 routes). These ten hubs cover most transatlantic
+ * airport would nearly double the job (about 1,000 more routes). These ten hubs cover most transatlantic
  * departures; other home airports use the distance estimate for Europe, labeled as an estimate.
  */
 export const EUROPE_FARE_ORIGINS = ['JFK', 'EWR', 'BOS', 'IAD', 'ORD', 'ATL', 'MIA', 'DFW', 'LAX', 'SFO'];
