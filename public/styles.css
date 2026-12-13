@@ -148,7 +148,7 @@ tr.powder td:nth-child(2) { font-weight: 700; background: var(--yellow-soft); }
 
 /* Footer */
 footer { max-width: 1192px; margin: 0 auto; padding: 48px 56px 56px; min-height: 200px; font-size: 14px; color: #d9d9de; background: var(--ink) url('/img/footer-peaks.svg') right 24px bottom / 380px auto no-repeat; border-radius: 45px 45px 0 0; }
-footer::before { content: 'Powder per Dollar'; display: block; margin-bottom: 18px; color: var(--ink); background: var(--yellow); border-radius: 7px; padding: 0 8px; width: max-content; font-size: 20px; font-weight: 500; }
+footer::before { content: 'Powdayz'; display: block; margin-bottom: 18px; color: var(--ink); background: var(--yellow); border-radius: 7px; padding: 0 8px; width: max-content; font-size: 20px; font-weight: 500; }
 footer a { color: #fff; }
 footer { padding-right: max(56px, 420px); }
 @media (max-width: 1000px) { footer { padding-right: 56px; padding-bottom: 150px; } }

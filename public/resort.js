@@ -55,7 +55,7 @@ async function main() {
     return;
   }
   const r = d.resort, s = d.snow, p = d.params;
-  document.title = `${r.name} · Powder per Dollar`;
+  document.title = `${r.name} · Powdayz`;
   const passes = r.passes.map((x) => `<span class="badge">${PASS_LABELS[x]}</span>`).join('') || '<span class="note">No multi-resort pass</span>';
   const best = d.options[0];
   const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from ${esc(p.origin)}` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(p.origin)} to ${esc(o.gateway)}`}</td><td class="num">${usd(o.flight)}${o.flightSource ? `<br><span class="note src-${o.flightSource}">${esc(flightLabel(o))}</span>` : ''}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
