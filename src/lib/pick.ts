@@ -76,7 +76,7 @@ function enrich(r: Result, week: string, p: SearchParams, snap: Snapshot, lifts:
     depthCm: w.depthCm,
     days,
     gatewayName: r.cost.gateway ? (airports[r.cost.gateway]?.name ?? r.cost.gateway) : null,
-    links: deepLinks(resort, p.origin, r.cost.gateway, r.start, p.nights, p.group),
+    links: deepLinks(resort, r.cost.from ?? p.origin, r.cost.gateway, r.start, p.nights, p.group),
     terrain: t && lifts ? { ...t, checkedAt: lifts.checkedAt } : null,
     beat,
   };

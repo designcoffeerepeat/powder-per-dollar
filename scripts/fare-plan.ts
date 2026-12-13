@@ -16,8 +16,8 @@ export const SAMPLE_NIGHTS = DEFAULT_NIGHTS; // the site's default trip length
 export const SAMPLE_WEEKS = 10;
 const MIN_MILES = 150; // closer than this, the site never offers a flight worth reading
 
-/** Busiest home airports first, so they get real fares soonest. JFK is the site default. */
-const ORIGIN_ORDER = ['JFK', 'EWR', 'BOS', 'ORD', 'LAX', 'SFO', 'DFW', 'ATL', 'IAH', 'DCA', 'IAD', 'PHL', 'MIA', 'SEA', 'DEN', 'MSP', 'DTW', 'PHX', 'LAS', 'SAN', 'AUS', 'YYZ', 'CLT', 'MCO', 'TPA', 'BWI', 'BNA', 'SLC'];
+/** Busiest home airports first, so they get real fares soonest. JFK and LGA are the site default. */
+const ORIGIN_ORDER = ['JFK', 'LGA', 'EWR', 'BOS', 'ORD', 'LAX', 'SFO', 'DFW', 'ATL', 'IAH', 'DCA', 'IAD', 'PHL', 'MIA', 'SEA', 'DEN', 'MSP', 'DTW', 'PHX', 'LAS', 'SAN', 'AUS', 'YYZ', 'CLT', 'MCO', 'TPA', 'BWI', 'BNA', 'SLC'];
 const originRank = (iata: string) => {
   const i = ORIGIN_ORDER.indexOf(iata);
   return i === -1 ? ORIGIN_ORDER.length : i;

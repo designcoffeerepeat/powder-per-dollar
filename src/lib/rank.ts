@@ -1,4 +1,4 @@
-import { AIRPORT_BY_IATA, type Airport } from '../data/airports';
+import { AIRPORT_BY_IATA, originAirports, type Airport } from '../data/airports';
 import { REGION_LABELS, RESORTS, stateOf, type Pass, type Region, type Resort } from '../data/resorts';
 import { OUTLOOK } from '../data/outlook';
 import { cheapestOption, costOptions, type CostOption } from './cost';
@@ -66,14 +66,15 @@ function whyLine(snow: SnowParts, cost: CostOption, origin: string): string {
 }
 
 function flightPhrase(c: CostOption): string {
-  if (c.flightSource === 'live') return `Google Flights fare $${c.flight} round trip to ${c.gateway}`;
-  if (c.flightSource === 'route') return `flight ~$${c.flight} round trip to ${c.gateway}, based on real fares`;
-  return `flight estimate ~$${c.flight} round trip to ${c.gateway}`;
+  const route = `${c.from} to ${c.gateway}`;
+  if (c.flightSource === 'live') return `Google Flights fare $${c.flight} round trip ${route}`;
+  if (c.flightSource === 'route') return `flight ~$${c.flight} round trip ${route}, based on real fares`;
+  return `flight estimate ~$${c.flight} round trip ${route}`;
 }
 
 export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | null, resorts: Resort[] = RESORTS, airports: Record<string, Airport> = AIRPORT_BY_IATA, fares: FareStore | null = null): Result[] {
-  const origin = airports[p.origin];
-  if (!origin) throw new Error(`Unknown origin airport ${p.origin}`);
+  const origins = originAirports(p.origin)?.map((a) => airports[a.iata] ?? a);
+  if (!origins) throw new Error(`Unknown origin airport ${p.origin}`);
   const exp = EXPONENT[p.priority];
   const results: Result[] = [];
 
@@ -87,7 +88,7 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
     let best: Result | null = null;
     for (const start of candidateStarts(p, today)) {
       const snow = snowScore(w, start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-      const cost = cheapestOption(costOptions(resort, { origin, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start), fares, today }, airports));
+      const cost = cheapestOption(costOptions(resort, { origins, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start), fares, today }, airports));
       if (!cost || cost.total <= 0) continue;
       const raw = Math.pow(snow.score, exp) / cost.total;
       if (!best || raw > best.raw) {
@@ -100,13 +101,13 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
           value: 0,
           belowFloor: snow.score < SNOW_FLOOR,
           overBudget: p.budget != null && cost.total > p.budget,
-          why: whyLine(snow, cost, p.origin),
+          why: whyLine(snow, cost, origins.length > 1 ? 'home' : p.origin),
           book: [],
         };
       }
     }
     if (!best) continue;
-    best.book = deepLinks(resort, p.origin, best.cost.gateway, best.start, p.nights, p.group).filter((l) => l.primary);
+    best.book = deepLinks(resort, best.cost.from ?? origins[0].iata, best.cost.gateway, best.start, p.nights, p.group).filter((l) => l.primary);
     if (p.budget != null && best.cost.total > p.budget * 1.15) continue; // hide well over budget
     results.push(best);
   }

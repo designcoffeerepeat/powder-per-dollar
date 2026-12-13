@@ -1,5 +1,6 @@
 import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate, flightLabel, locTag } from './common.js';
 import { terrainHero } from './terrain.js';
+import { DEFAULT_HOME, homeOptions, setHeaderHome } from './finder.js';
 
 const form = $('#search');
 const results = $('#results');
@@ -14,7 +15,7 @@ async function init() {
     return;
   }
   const originSel = $('#origin');
-  originSel.innerHTML = meta.origins.map((o) => `<option value="${o.iata}">${esc(o.name)} (${o.iata})</option>`).join('');
+  originSel.innerHTML = homeOptions(meta.origins);
   $('#regions').insertAdjacentHTML('beforeend', meta.regions.map((r) => `<label><input type="checkbox" name="regions" value="${r.id}" /> ${esc(r.label)}</label>`).join('')
     + '<span class="region-bulk"><button type="button" class="linkbtn" data-regions="all">Select all</button><button type="button" class="linkbtn" data-regions="none">Clear</button></span>');
   $('#regions').addEventListener('click', (e) => {
@@ -32,7 +33,9 @@ async function init() {
 
   // Restore from URL (shareable searches) or from the last visit.
   const q = new URLSearchParams(location.search);
-  originSel.value = q.get('origin') || localStorage.getItem('origin') || 'JFK';
+  originSel.value = q.get('origin') || localStorage.getItem('origin') || DEFAULT_HOME;
+  if (!originSel.value) originSel.value = DEFAULT_HOME;
+  originSel.addEventListener('change', () => setHeaderHome(originSel.value));
   start.value = q.get('start') || defStart;
   // Defaults: all regions. A saved search link with no regions or pass meant all regions and no pass.
   if (!q.get('regions')) form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = true; });
@@ -109,7 +112,7 @@ function render(data, q) {
     detail.delete('sort'); detail.delete('flex');
     const passes = r.resort.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
     const flags = [r.belowFloor ? '<span class="badge warn">Thin snow</span>' : '', r.overBudget ? '<span class="badge warn">Over budget</span>' : '', r.snow.details.rainRisk ? '<span class="badge warn">Rain risk</span>' : '', r.cost.peakLabel ? `<span class="badge warn">${esc(r.cost.peakLabel)} pricing</span>` : ''].join('');
-    const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly to ${esc(r.cost.gateway)}`;
+    const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly ${esc(r.cost.from)} to ${esc(r.cost.gateway)}`;
     const dateNote = q.get('flex') && q.get('flex') !== 'exact' ? ` · best start ${fmtDate(r.start)}` : '';
     const BOOK_LABELS = { flight: 'Flights', hotel: 'Hotels', home: 'Rentals', car: 'Car' };
     const book = (r.book || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${BOOK_LABELS[l.kind]} on ${esc(l.label)}</a>`).join('');
@@ -146,13 +149,22 @@ async function loadStrip() {
 const weekSel = $('#week-origin');
 
 function initWeek(meta) {
-  weekSel.innerHTML = meta.origins.map((o) => `<option value="${o.iata}">${esc(o.name)} (${o.iata})</option>`).join('');
+  weekSel.innerHTML = homeOptions(meta.origins);
   weekSel.addEventListener('change', () => {
     localStorage.setItem('origin', weekSel.value);
     $('#origin').value = weekSel.value;
+    setHeaderHome(weekSel.value);
     loadWeek(weekSel.value);
   });
-  loadWeek(new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin') || 'JFK');
+  // The home city picker in the header updates this page in place.
+  window.addEventListener('homechange', (e) => {
+    e.preventDefault();
+    $('#origin').value = e.detail;
+    weekSel.value = e.detail;
+    loadWeek(e.detail);
+    if (lastQuery) search(lastQuery.get('sort') || 'value');
+  });
+  loadWeek(new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin') || DEFAULT_HOME);
 }
 
 async function loadWeek(origin) {
@@ -173,7 +185,7 @@ async function loadWeek(origin) {
 
 function weekCard(r, w) {
   const q = new URLSearchParams({ origin: w.origin, start: r.start, nights: String(w.nights), group: String(w.group) });
-  const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly ${esc(w.origin)} to ${esc(r.cost.gateway)}`;
+  const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly ${esc(r.cost.from ?? w.origin)} to ${esc(r.cost.gateway)}`;
   const snowNow = r.new72hCm >= 3 ? `${inches(r.new72hCm)} in. last 3 days` : 'no new snow in 3 days';
   const snowNext = r.next7Cm >= 3 ? `${inches(r.next7Cm)} in. next 7 days` : 'little snow forecast';
   const flight = r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : '';

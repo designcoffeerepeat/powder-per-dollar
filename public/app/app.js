@@ -79,11 +79,11 @@ async function showSetup(step) {
       <p class="lede">We'll only show resorts your pass covers, and leave lift tickets out of the price.</p>
       <div class="choices">${PASSES.map((p) => `<button type="button" class="choice${draft.pass === p.id ? ' on' : ''}" data-pass="${p.id}">${esc(p.label)}</button>`).join('')}</div>`;
   } else if (STEPS[step] === 'home') {
-    if (!draft.origin) draft.origin = 'JFK';
+    if (!draft.origin) draft.origin = 'JFK-LGA'; // New York, JFK or LaGuardia
     body = `<h1>Where do you live?</h1>
       <p class="lede">Pick the airport you'd fly from. If a resort is close enough, we'll price a drive instead.</p>
       <label class="field"><span>Home airport</span>
-        <select id="origin">${meta.origins.map((o) => `<option value="${o.iata}"${o.iata === draft.origin ? ' selected' : ''}>${esc(o.name)} (${o.iata})</option>`).join('')}</select>
+        <select id="origin">${meta.origins.map((o) => `<option value="${o.iata}"${o.iata === draft.origin ? ' selected' : ''}>${esc(o.label ?? `${o.name} (${o.iata})`)}</option>`).join('')}</select>
       </label>
       <button type="button" class="primary" data-next>Next</button>`;
   } else if (STEPS[step] === 'group') {
@@ -252,7 +252,7 @@ function reasons(p, data) {
   if (c.mode === 'drive') out.push({ k: 'drive', t: `No flight needed: about a ${hrs(c.transferMin)} drive from home` });
   else if (c.flight > 0) {
     const src = c.flightSource === 'live' ? 'real Google Flights fare' : c.flightSource === 'route' ? 'based on real fares' : 'estimate';
-    out.push({ k: 'travel', t: `Round trip ${esc(state.origin)} to ${esc(c.gateway)} for ${usd(c.flight)} (${src}), then ${hrs(c.transferMin)} to the slopes${c.groundType === 'shuttle' ? ' by shuttle' : ''}` });
+    out.push({ k: 'travel', t: `Round trip ${esc(c.from ?? state.origin)} to ${esc(c.gateway)} for ${usd(c.flight)} (${src}), then ${hrs(c.transferMin)} to the slopes${c.groundType === 'shuttle' ? ' by shuttle' : ''}` });
   }
   out.push({ k: 'stay', t: `${c.lodgingType === 'rental' ? 'Vacation rental' : 'Hotel'} about ${usd(c.lodging)} per person for ${data.nights} nights` });
   if (c.lift === 0 && state.pass !== 'none') out.push({ k: 'pass', t: `Your ${PASS_NAME[state.pass]} pass covers the lift tickets` });
