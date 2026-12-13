@@ -31,6 +31,7 @@ export const AIRPORTS: Airport[] = [
   { iata: 'IAH', name: 'Houston', lat: 29.9902, lon: -95.3368, origin: true, fareFactor: 1.0, carDailyUsd: 70 },
   { iata: 'IND', name: 'Indianapolis', lat: 39.7173, lon: -86.2944, origin: true, fareFactor: 1.05, carDailyUsd: 70 },
   { iata: 'JFK', name: 'New York JFK', lat: 40.6413, lon: -73.7781, origin: true, fareFactor: 1.0, carDailyUsd: 90 },
+  { iata: 'LGA', name: 'New York LaGuardia', lat: 40.7769, lon: -73.874, origin: true, fareFactor: 1.0, carDailyUsd: 90 },
   { iata: 'LAS', name: 'Las Vegas', lat: 36.084, lon: -115.1537, origin: true, fareFactor: 0.95, carDailyUsd: 65 },
   { iata: 'LAX', name: 'Los Angeles', lat: 33.9416, lon: -118.4085, origin: true, fareFactor: 0.95, carDailyUsd: 75 },
   { iata: 'MCI', name: 'Kansas City', lat: 39.2976, lon: -94.7139, origin: true, fareFactor: 1.05, carDailyUsd: 70 },
@@ -81,3 +82,37 @@ export const AIRPORTS: Airport[] = [
 ];
 
 export const AIRPORT_BY_IATA: Record<string, Airport> = Object.fromEntries(AIRPORTS.map((a) => [a.iata, a]));
+
+/**
+ * Home cities with more than one airport. A trip from one of these is priced from every airport
+ * in the group, and the cheapest wins. Codes are used like airport codes in the `origin` param.
+ */
+export interface HomeGroup {
+  code: string;
+  name: string;
+  airports: string[];
+}
+
+export const HOME_GROUPS: HomeGroup[] = [
+  { code: 'JFK-LGA', name: 'New York JFK + LaGuardia', airports: ['JFK', 'LGA'] },
+  { code: 'NYC', name: 'New York area: JFK, LaGuardia, Newark', airports: ['JFK', 'LGA', 'EWR'] },
+  { code: 'WAS', name: 'Washington area: Reagan, Dulles, Baltimore', airports: ['DCA', 'IAD', 'BWI'] },
+  { code: 'BAY', name: 'SF Bay Area: SFO, Oakland, San Jose', airports: ['SFO', 'OAK', 'SJC'] },
+];
+const GROUP_BY_CODE: Record<string, HomeGroup> = Object.fromEntries(HOME_GROUPS.map((g) => [g.code, g]));
+
+/** Airports for a home airport or home city code, or null when the code is not a home choice. */
+export function originAirports(code: string): Airport[] | null {
+  const g = GROUP_BY_CODE[code];
+  if (g) return g.airports.map((i) => AIRPORT_BY_IATA[i]);
+  const a = AIRPORT_BY_IATA[code];
+  return a?.origin ? [a] : null;
+}
+
+/** Choices for the home pickers: city groups first, then single airports A to Z. */
+export const HOME_CHOICES: { iata: string; name: string; label: string; group: boolean }[] = [
+  ...HOME_GROUPS.map((g) => ({ iata: g.code, name: g.name, label: g.name, group: true })),
+  ...AIRPORTS.filter((a) => a.origin)
+    .map((a) => ({ iata: a.iata, name: a.name, label: `${a.name} (${a.iata})`, group: false }))
+    .sort((a, b) => a.name.localeCompare(b.name)),
+];

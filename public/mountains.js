@@ -128,6 +128,8 @@ async function init() {
   form.addEventListener('input', render);
   form.addEventListener('submit', (e) => e.preventDefault());
   $('#reset').addEventListener('click', () => { apply({}); render(); });
+  // Links carry the home city, so redraw them when it changes.
+  window.addEventListener('homechange', (e) => { e.preventDefault(); render(); });
   render();
 }
 init();

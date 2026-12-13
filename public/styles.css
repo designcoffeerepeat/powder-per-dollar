@@ -262,3 +262,19 @@ header.site .finder { position: relative; flex: 0 1 300px; min-width: 200px; }
 @media (max-width: 960px) { .card.mtn, .card.mtn.no-lead { grid-template-columns: 1fr; gap: 12px; } .card.mtn .mtn-lead { width: auto; height: auto; border-radius: var(--radius-sm); flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; padding: 6px 12px; justify-self: start; } .mtn-lead span { margin: 0; } .mtn-stats { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 520px) { .mtn-stats { grid-template-columns: repeat(2, 1fr); } .card.mtn { padding: 18px 20px; } }
 .mtn-filters::after { display: none; }
+
+/* Home city picker in the header */
+header.site .home-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; }
+header.site .home-pick select { font: inherit; font-weight: 400; font-size: 15px; max-width: 230px; padding: 11px 12px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; color: var(--ink); }
+header.site .home-pick select:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
+@media (max-width: 860px) { header.site .home-pick { order: 4; } }
+/* Header with search and home picker: tighter spacing so it stays on one row on laptops. */
+@media (min-width: 861px) {
+  header.site { gap: 12px 24px; }
+  header.site .finder { flex: 0 1 230px; min-width: 180px; }
+  header.site .home-pick select { max-width: 240px; }
+  header.site nav { gap: 8px 24px; }
+  header.site nav a { font-size: 17px; }
+  header.site nav a.cta { padding: 12px 22px; }
+}
+@media (min-width: 861px) and (max-width: 1180px) { header.site nav a.cta { display: none; } }

@@ -1,4 +1,4 @@
-import { AIRPORT_BY_IATA } from '../data/airports';
+import { originAirports } from '../data/airports';
 import { REGION_LABELS, type Pass, type Region } from '../data/resorts';
 import { addDays, isIsoDate } from './dates';
 import type { Flex, Priority, SearchParams } from './rank';
@@ -24,7 +24,7 @@ const int = (v: string | null, def: number, min: number, max: number, name: stri
 /** Parse and validate search params. `today` is used for defaults. */
 export function parseSearch(q: URLSearchParams, today: string): SearchParams {
   const origin = (q.get('origin') || '').toUpperCase();
-  if (!AIRPORT_BY_IATA[origin]?.origin) throw new ParamError('origin must be a supported home airport code');
+  if (!originAirports(origin)) throw new ParamError('origin must be a supported home airport or city code');
   const start = q.get('start') || defaultStart(today);
   if (!isIsoDate(start)) throw new ParamError('start must be YYYY-MM-DD');
   if (start <= today) throw new ParamError('start must be after today');

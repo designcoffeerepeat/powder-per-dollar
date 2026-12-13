@@ -10,7 +10,8 @@ import { nearest } from './geo';
 import { rankTrips, type Result, type SearchParams } from './rank';
 import type { Climatology, Snapshot } from './types';
 
-export const DEFAULT_ORIGIN = 'JFK';
+/** Default home: New York, flying from JFK or LaGuardia. */
+export const DEFAULT_ORIGIN = 'JFK-LGA';
 /** The trip the homepage ranks: the site's default search (4 nights, 2 people, no pass). */
 export const WEEK_TRIP = { nights: 4, group: 2 } as const;
 export const WEEK_TOP_N = 3;

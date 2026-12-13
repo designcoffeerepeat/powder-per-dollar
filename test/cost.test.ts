@@ -34,15 +34,15 @@ describe('cost model', () => {
   });
 
   it('offers a drive option from nearby origins and picks the cheapest', () => {
-    const opts = costOptions(RESORT_BY_ID.alta, { origin: A.SLC, start: '2027-01-26', nights: 4, group: 2, pass: 'ikon', leadDays: 30 }, A);
+    const opts = costOptions(RESORT_BY_ID.alta, { origins: [A.SLC], start: '2027-01-26', nights: 4, group: 2, pass: 'ikon', leadDays: 30 }, A);
     expect(opts.some((o) => o.mode === 'drive')).toBe(true);
     expect(cheapestOption(opts)!.mode).toBe('drive');
-    const far = costOptions(RESORT_BY_ID.alta, { origin: A.MIA, start: '2027-01-26', nights: 4, group: 2, pass: 'ikon', leadDays: 30 }, A);
+    const far = costOptions(RESORT_BY_ID.alta, { origins: [A.MIA], start: '2027-01-26', nights: 4, group: 2, pass: 'ikon', leadDays: 30 }, A);
     expect(far.every((o) => o.mode === 'fly')).toBe(true);
   });
 
   it('uses the shuttle when no car is needed', () => {
-    const opts = costOptions(RESORT_BY_ID.vail, { origin: A.BOS, start: '2027-01-26', nights: 4, group: 2, pass: 'epic', leadDays: 30 }, A);
+    const opts = costOptions(RESORT_BY_ID.vail, { origins: [A.BOS], start: '2027-01-26', nights: 4, group: 2, pass: 'epic', leadDays: 30 }, A);
     expect(opts.find((o) => o.gateway === 'EGE')!.groundType).toBe('shuttle');
   });
 });
