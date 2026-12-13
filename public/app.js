@@ -15,7 +15,14 @@ async function init() {
   }
   const originSel = $('#origin');
   originSel.innerHTML = meta.origins.map((o) => `<option value="${o.iata}">${esc(o.name)} (${o.iata})</option>`).join('');
-  $('#regions').insertAdjacentHTML('beforeend', meta.regions.map((r) => `<label><input type="checkbox" name="regions" value="${r.id}" /> ${esc(r.label)}</label>`).join(''));
+  $('#regions').insertAdjacentHTML('beforeend', meta.regions.map((r) => `<label><input type="checkbox" name="regions" value="${r.id}" /> ${esc(r.label)}</label>`).join('')
+    + '<span class="region-bulk"><button type="button" class="linkbtn" data-regions="all">Select all</button><button type="button" class="linkbtn" data-regions="none">Clear</button></span>');
+  $('#regions').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-regions]');
+    if (!btn) return;
+    const on = btn.dataset.regions === 'all';
+    form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = on; });
+  });
 
   const today = meta.today || new Date().toISOString().slice(0, 10);
   const fri = nextFriday(today);
