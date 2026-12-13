@@ -1,9 +1,10 @@
 // All mountains: every resort with terrain open, recent snow and storms on the way, sortable and filterable.
 // Sort and filters live in the URL so a view can be shared.
-import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, locTag } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, locTag, snow, unitsPicker } from './common.js';
 import { tripQuery } from './finder.js';
 import { terrainHero } from './terrain.js';
 
+unitsPicker();
 const inch = (cm) => (cm == null ? null : inches(cm));
 const ft = (m) => Math.round(m * 3.28084);
 
@@ -27,7 +28,7 @@ const DEFAULT_SORT = 'open';
 const FIELDS = ['sort', 'region', 'pass', 'q', 'open', 'fresh', 'storm', 'norain'];
 
 function inchText(cm) {
-  return cm == null ? 'n/a' : `${inch(cm)} in.`;
+  return cm == null ? 'n/a' : snow(cm);
 }
 
 const form = $('#filters');
@@ -81,7 +82,7 @@ function row(m, i, key, trip) {
   const lead = noLead ? '' : `<div class="value mtn-lead"><b>${esc(SORTS[key].show(m))}</b><span>${esc(SORTS[key].unit)}</span></div>`;
   const passes = m.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
   const flags = [
-    m.storm ? `<span class="badge storm">Storm ${fmtDate(m.storm.date)}: ${inch(m.storm.cm)} in.</span>` : '',
+    m.storm ? `<span class="badge storm">Storm ${fmtDate(m.storm.date)}: ${snow(m.storm.cm)}</span>` : '',
     m.rainNext7d ? '<span class="badge warn">Rain risk</span>' : '',
   ].join('');
   const terrain = terrainHero(m.terrain, data.terrainCheckedAt) || '<div class="note">No lift and trail report yet</div>';

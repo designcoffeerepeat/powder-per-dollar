@@ -39,7 +39,20 @@ describe('rankTrips', () => {
     expect(taos.resort.state).toBe('NM');
     const whistler = res.find((r) => r.resort.id === 'whistler')!;
     expect(whistler.resort.state).toBe('BC');
-    for (const r of res) expect(r.resort.state).toMatch(/^[A-Z]{2}$/);
+    for (const r of res) expect(r.resort.state).toMatch(r.resort.country === 'US' || r.resort.country === 'CA' ? /^[A-Z]{2}$/ : /^[A-Z][a-z]+$/);
+    const zermatt = res.find((r) => r.resort.id === 'zermatt')!;
+    expect(zermatt.resort.regionLabel).toBe('Swiss Alps');
+    expect(zermatt.resort.state).toBe('Switzerland');
+  });
+
+  it('filters to European regions and prices them through a European gateway', () => {
+    const res = rankTrips(q('origin=JFK&start=2027-01-15&regions=french-alps,swiss-alps'), snap, climo);
+    expect(res.length).toBeGreaterThan(10);
+    for (const r of res) {
+      expect(['french-alps', 'swiss-alps']).toContain(r.resort.region);
+      expect(['GVA', 'ZRH', 'LYS', 'MXP', 'TRN']).toContain(r.cost.gateway);
+      expect(r.cost.mode).toBe('fly');
+    }
   });
 
   it('hides trips well over budget and flags slightly over', () => {

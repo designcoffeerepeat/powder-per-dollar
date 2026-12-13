@@ -3,7 +3,7 @@ import { AIRPORT_BY_IATA } from '../src/data/airports';
 import { RESORT_BY_ID } from '../src/data/resorts';
 import { costOptions, quoteFare } from '../src/lib/cost';
 import { pruneStore, realFare, type FareStore } from '../src/lib/fares';
-import { allRoutes, planRun, sampleDates } from '../scripts/fare-plan';
+import { EUROPE_FARE_ORIGINS, allRoutes, planRun, sampleDates } from '../scripts/fare-plan';
 import { mergeSamples } from '../scripts/fare-merge';
 
 const A = AIRPORT_BY_IATA;
@@ -67,6 +67,15 @@ describe('fare job plan', () => {
     expect(routes.length).toBeGreaterThan(1000);
     expect(routes[0][0]).toBe('JFK');
     expect(routes.some(([o, g]) => o === 'DEN' && g === 'EGE')).toBe(false); // drive distance
+  });
+
+  it('reads European gateways only from the big transatlantic hubs', () => {
+    const routes = allRoutes();
+    const toGva = routes.filter(([, g]) => g === 'GVA').map(([o]) => o);
+    expect(toGva.sort()).toEqual([...EUROPE_FARE_ORIGINS].sort());
+    expect(routes.some(([o, g]) => o === 'JFK' && g === 'INN')).toBe(true);
+    expect(routes.some(([o, g]) => o === 'BNA' && g === 'GVA')).toBe(false);
+    expect(routes.length).toBeLessThan(1500); // keep the twice-daily job about where it was
   });
 
   it('reads unread routes first and keeps near dates fresh', () => {

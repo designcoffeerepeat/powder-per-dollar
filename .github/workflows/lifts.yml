@@ -1,8 +1,8 @@
 name: Update lifts and trails open
 on:
   schedule:
-    # Hourly from 5 AM Eastern to 7 PM Pacific (12:00 to 03:00 UTC), when resorts update their reports.
-    - cron: '35 0-3,12-23 * * *'
+    # Hourly from 7 AM in the Alps to 7 PM Pacific (06:00 to 03:00 UTC), when resorts update their reports.
+    - cron: '35 0-3,6-23 * * *'
   workflow_dispatch:
 permissions:
   contents: read

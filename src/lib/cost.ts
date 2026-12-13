@@ -1,5 +1,5 @@
 import type { Airport } from '../data/airports';
-import type { Pass, Resort } from '../data/resorts';
+import { inEurope, type Pass, type Resort } from '../data/resorts';
 import { haversineKm } from './geo';
 import { peakFor } from './dates';
 import { realFare, type FareQuote, type FareSource, type FareStore } from './fares';
@@ -75,7 +75,7 @@ export function quoteFare(from: Airport, to: Airport, start: string, nights: num
 
 /** Lodging per person: cheaper of hotel rooms (2 per room) or a rental for groups of 3+. */
 export function estimateLodging(resort: Resort, start: string, nights: number, group: number) {
-  const peak = peakFor(start, nights).mult;
+  const peak = peakFor(start, nights, inEurope(resort)).mult;
   const rooms = Math.ceil(group / 2);
   const hotel = (resort.hotelNightlyUsd * peak * nights * rooms) / group;
   if (group >= 3) {
@@ -95,14 +95,19 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
   const { origins, start, nights, group, pass, leadDays, fares, today } = trip;
   const lodging = estimateLodging(resort, start, nights, group);
   const lift = liftCost(resort, pass, Math.max(nights, 1));
-  const peakLabel = peakFor(start, nights).label;
+  // Label whichever peak costs more: US travel dates (flights) or local holidays (lodging in Europe).
+  const flightPeak = peakFor(start, nights);
+  const stayPeak = peakFor(start, nights, inEurope(resort));
+  const peakLabel = (stayPeak.mult > flightPeak.mult ? stayPeak : flightPeak).label;
   const out: CostOption[] = [];
 
   resort.gateways.forEach((g, idx) => {
     const airport = airports[g.iata];
     if (!airport) return;
     const car = (airport.carDailyUsd * (nights + 1) + 30) / group;
-    const shuttle = idx === 0 && resort.shuttleUsd != null ? resort.shuttleUsd * 2 : null;
+    // In Europe trains and coaches run from every gateway, so scale the fare by transfer time.
+    const shuttleOneWay = resort.shuttleUsd == null ? null : idx === 0 ? resort.shuttleUsd : inEurope(resort) ? resort.shuttleUsd * (g.driveMin / resort.gateways[0].driveMin) : null;
+    const shuttle = shuttleOneWay != null ? shuttleOneWay * 2 : null;
     let ground: number;
     let groundType: CostOption['groundType'];
     if (resort.carNeeded === 'no' && shuttle != null) {

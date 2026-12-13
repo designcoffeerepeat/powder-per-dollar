@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { AIRPORT_BY_IATA, HOME_CHOICES, originAirports } from './data/airports';
-import { REGION_LABELS, RESORTS, RESORT_BY_ID, midElevation, stateOf } from './data/resorts';
+import { CONTINENT_LABELS, REGION_LABELS, RESORTS, RESORT_BY_ID, continentOf, midElevation, stateOf, type Region } from './data/resorts';
 import { OUTLOOK } from './data/outlook';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
@@ -76,7 +76,7 @@ app.get('/api/meta', async (c) => {
     faresUpdatedAt: fares?.generatedAt ?? null,
     fareRoutes: fares ? Object.keys(fares.routes).length : 0,
     origins: HOME_CHOICES,
-    regions: Object.entries(REGION_LABELS).map(([id, label]) => ({ id, label })),
+    regions: Object.entries(REGION_LABELS).map(([id, label]) => ({ id, label, continent: continentOf(id as Region), continentLabel: CONTINENT_LABELS[continentOf(id as Region)] })),
     outlook: { updated: OUTLOOK.updated, phase: OUTLOOK.phase },
   });
 });

@@ -1,8 +1,50 @@
 export const PASS_LABELS = { epic: 'Epic', ikon: 'Ikon', indy: 'Indy', mountain_collective: 'MC' };
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const usd = (n) => '$' + Math.round(n).toLocaleString('en-US');
 export const inches = (cm) => Math.round(cm / 2.54);
+
+// Display units. All prices are stored and computed in US dollars and all snow in centimeters;
+// these only change how numbers are shown. Saved per browser.
+// EUR_PER_USD is a fixed hand-set rate (Dec 2026); update it with the price data each season.
+export const EUR_PER_USD = 0.86;
+const PREF_KEY = 'ppd-units';
+export const UNIT_OPTIONS = { us: 'US ($, in, °F)', metric: 'Metric ($, cm, °C)', eu: 'Europe (€, cm, °C)' };
+export function units() {
+  try { const u = localStorage.getItem(PREF_KEY); if (u in UNIT_OPTIONS) return u; } catch { /* storage blocked */ }
+  return 'us';
+}
+export const metric = () => units() !== 'us';
+export const euros = () => units() === 'eu';
+/** Price from US dollars in the chosen currency, e.g. '$1,240' or '€1,066'. */
+export const usd = (n) => (euros() ? '€' + Math.round(n * EUR_PER_USD).toLocaleString('en-US') : '$' + Math.round(n).toLocaleString('en-US'));
+export const money = usd;
+export const currencySymbol = () => (euros() ? '€' : '$');
+/** Typed amount in the chosen currency back to US dollars (for the budget filter). */
+export const toUsd = (n) => (euros() ? Math.round(n / EUR_PER_USD) : n);
+export const fromUsd = (n) => (euros() ? Math.round(n * EUR_PER_USD) : n);
+/** Snow amount, e.g. '12 in.' or '30 cm'. */
+export const snow = (cm) => (metric() ? `${Math.round(cm)} cm` : `${inches(cm)} in.`);
+/** Short snow amount for tight spots, e.g. '12"' or '30cm'. */
+export const snowShort = (cm) => (metric() ? `${Math.round(cm)}cm` : `${inches(cm)}"`);
+export const temp = (c) => (c == null ? 'n/a' : metric() ? `${Math.round(c)}°C` : `${Math.round(c * 1.8 + 32)}°F`);
+/** Server text such as '8 in. forecast around your trip' in the chosen units. */
+export const localizeSnow = (text) => (metric() ? String(text ?? '').replace(/(\d+) in\./g, (_, n) => `${Math.round(n * 2.54)} cm`) : text);
+
+/** Adds a units picker to the site header; reloads the page when changed. */
+export function unitsPicker() {
+  const nav = document.querySelector('header.site nav') || document.querySelector('header.site');
+  if (!nav || document.getElementById('units')) return;
+  const sel = document.createElement('select');
+  sel.id = 'units';
+  sel.className = 'units';
+  sel.setAttribute('aria-label', 'Units and currency');
+  sel.innerHTML = Object.entries(UNIT_OPTIONS).map(([k, v]) => `<option value="${k}"${k === units() ? ' selected' : ''}>${v}</option>`).join('');
+  sel.addEventListener('change', () => {
+    try { localStorage.setItem(PREF_KEY, sel.value); } catch { /* ignore */ }
+    location.reload();
+  });
+  nav.prepend(sel);
+}
 export function ago(iso) {
   if (!iso) return 'never';
   const min = Math.round((Date.now() - Date.parse(iso)) / 60000);

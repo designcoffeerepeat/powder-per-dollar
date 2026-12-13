@@ -1,6 +1,6 @@
 # Powdayz
 
-Powdayz (repo name: powder-per-dollar) is a website that ranks North American ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
+Powdayz (repo name: powder-per-dollar) is a website that ranks North American and European ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
 
 **Status:** MVP. Snow data is real (once the ingest job runs). **Flight prices are real Google Flights fares** read twice a day by a scheduled job; lodging, car and lift prices are still estimates. Every price says which kind it is, and every result has booking links, and every resort page links to 11 booking and price comparison sites (Google Flights, Kayak, Skyscanner, Expedia, Momondo, Booking.com, Google Hotels, Hotels.com, Airbnb, Vrbo and Turo) with the route, dates and group size filled in.
 
@@ -12,7 +12,7 @@ GitHub Actions (2x/day) --> Google Flights pages via Agent-Reach / fast-flights 
 Visitor --> Cloudflare Worker (Hono API + static site) --> reads KV, ranks in memory, edge-caches 1 h
 ```
 
-No visitor request ever calls an outside API, so API use depends on the number of resorts (44), not the number of visitors.
+No visitor request ever calls an outside API, so API use depends on the number of resorts (100: 46 in North America, 54 in Europe), not the number of visitors.
 
 | Path | What it is |
 | --- | --- |
@@ -55,15 +55,27 @@ npm test
 
 `scripts/lifts.ts` reads each resort's ski report page on OnTheSnow (resort-reported lifts and trails open, plus when the resort last updated it) and writes `lifts:latest` to Workers KV. The "Update lifts and trails open" workflow runs it hourly from 12:00 to 03:00 UTC, about 16 runs and 16 KV writes a day, roughly 1 minute each. Resort-to-page mapping lives in `src/lib/lifts.ts`; the parser reads the page's embedded Next.js data and falls back to its schema.org block. If OnTheSnow changes its page format the job fails loudly (fewer than half the resorts parsed) and the site keeps showing the last good counts with their age.
 
+## Europe
+
+54 European resorts in 7 regions (French, Swiss, Austrian and Bavarian, and Italian Alps, Pyrenees, Scandinavia and Finland, Eastern Europe), flown into 20 gateway airports such as GVA, ZRH, INN, SZG, MUC, MXP, TRN, LYS, TLS and BCN.
+
+- **Fares:** to keep the fare job about the same size, European gateways are read only from 10 transatlantic hubs (`EUROPE_FARE_ORIGINS` in `scripts/fare-plan.ts`: JFK, EWR, BOS, IAD, ORD, ATL, MIA, DFW, LAX, SFO). That is 200 new routes, 1,264 to 1,464 in total; reading every home airport would have added about 1,000. Other home airports get the distance estimate for Europe, labeled as an estimate.
+- **Lifts and trails:** OnTheSnow keeps European reports on onthesnow.co.uk (paths prefixed `uk:` in `src/lib/lifts.ts`). Many give only a percent of runs open, which the parser turns into a count. The lifts job now also runs 06:00 to 11:00 UTC for Alpine mornings (about 22 runs a day).
+- **Webcams and forecasts:** skiresort.com webcam pages (they collect each resort's official cams), Meteoblue, Snow-Forecast.com and the national avalanche bulletin. OpenSnow and road cams are North America only.
+- **Prices:** lift tickets and hotels are converted to USD at about 1.15 per euro and 1.25 per franc. Lodging uses European peaks (Christmas, February school holidays, Easter); flights keep US peaks. Most resorts are reached by train or coach, so ground cost is a transfer, and result cards link Rome2rio for the route from the airport. Turo is not offered in Europe.
+- **Units:** a picker in the header switches between US units, metric with dollars, and euros with metric (fixed rate `EUR_PER_USD` in `public/common.js`). Prices are still computed in USD.
+- **Seasonal outlook:** ENSO has little skill for European snow, so European regions get no tilt.
+- **After deploying:** run "Build climatology" once (and again the next day if it stops at the Open-Meteo daily limit) so European resorts get their 10-winter averages.
+
 ## Free-tier budget
 
 | Service | Use | Free limit |
 | --- | --- | --- |
-| Open-Meteo forecast | 3 batched calls x 4 runs/day | 10,000/day, non-commercial only |
-| Open-Meteo archive | 3 calls x 4 runs/day + ~5,700 units once for climatology | same |
+| Open-Meteo forecast | 7 batched calls x 4 runs/day | 10,000/day, non-commercial only |
+| Open-Meteo archive | 7 calls x 4 runs/day + ~13,000 units once for climatology (run it on two days; it resumes) | same |
 | Workers | 1 request per page view or search | 100,000/day |
 | Workers KV | 2 reads per request (memoized), 4 writes/day | 100,000 reads, 1,000 writes/day |
-| Google Flights (via Agent-Reach / fast-flights) | up to 450 page reads x 2 runs/day | no API or key; reads public results pages, paced 2.5 to 3.5 s apart |
+| Google Flights (via Agent-Reach / fast-flights) | up to 450 page reads x 2 runs/day over 1,464 routes | no API or key; reads public results pages, paced 2.5 to 3.5 s apart |
 | GitHub Actions | ~2 min x 4 runs/day + up to 60 min x 2 fare runs/day | unlimited on public repos, 2,000 min/month private |
 
 **Licensing:** Open-Meteo's free API is for non-commercial use, and its data is CC BY 4.0 (attribution is in the site footer). Adding ads, subscriptions or affiliate links means moving to a paid Open-Meteo plan or to NWS + MSC forecasts.
@@ -71,7 +83,7 @@ npm test
 ## Maintaining the data
 
 - Prices in `src/data/` are estimates as of Dec 2026. Spot-check 20 popular searches against Google Flights and Kayak and adjust `fareFactor`, `carDailyUsd` and `hotelNightlyUsd`.
-- Pass membership changes every season; verify against the Epic, Ikon, Indy and Mountain Collective resort lists.
+- Pass membership changes every season; verify against the Epic, Ikon, Indy and Mountain Collective resort lists, including their European partners (checked Dec 2026).
 - Peak travel dates live in `src/lib/dates.ts`. The seasonal outlook in `src/data/outlook.ts` should be updated from NOAA CPC monthly.
 - Deep link formats in `src/lib/links.ts` can change without notice. The "Check booking links" workflow opens every link in a browser each Monday and on pull requests that change them; many travel sites show bot checks to cloud browsers, so read its report rather than trusting a green run.
 

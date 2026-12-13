@@ -1,4 +1,4 @@
-import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate, flightLabel, locTag } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd, unitsPicker } from './common.js';
 import { terrainHero } from './terrain.js';
 import { DEFAULT_HOME, homeOptions, setHeaderHome } from './finder.js';
 
@@ -16,13 +16,20 @@ async function init() {
   }
   const originSel = $('#origin');
   originSel.innerHTML = homeOptions(meta.origins);
-  $('#regions').insertAdjacentHTML('beforeend', meta.regions.map((r) => `<label><input type="checkbox" name="regions" value="${r.id}" /> ${esc(r.label)}</label>`).join('')
+  // Regions grouped by continent, each group with its own "only" shortcut; Select all and Clear cover both.
+  const groups = [...new Set(meta.regions.map((r) => r.continent))];
+  $('#regions').insertAdjacentHTML('beforeend', groups.map((g) => {
+    const list = meta.regions.filter((r) => r.continent === g);
+    return `<div class="region-group" data-continent="${esc(g)}"><b>${esc(list[0].continentLabel)}</b>${list.map((r) => `<label><input type="checkbox" name="regions" value="${r.id}" /> ${esc(r.label)}</label>`).join('')}<button type="button" class="linkbtn" data-regions="only" data-continent="${esc(g)}">Only ${esc(list[0].continentLabel)}</button></div>`;
+  }).join('')
     + '<span class="region-bulk"><button type="button" class="linkbtn" data-regions="all">Select all</button><button type="button" class="linkbtn" data-regions="none">Clear</button></span>');
   $('#regions').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-regions]');
     if (!btn) return;
-    const on = btn.dataset.regions === 'all';
-    form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = on; });
+    const mode = btn.dataset.regions;
+    form.querySelectorAll('input[name=regions]').forEach((el) => {
+      el.checked = mode === 'all' || (mode === 'only' && el.closest('.region-group')?.dataset.continent === btn.dataset.continent);
+    });
   });
 
   const today = meta.today || new Date().toISOString().slice(0, 10);
@@ -43,6 +50,7 @@ async function init() {
   for (const [k, v] of q) {
     if (k === 'regions') v.split(',').forEach((r) => { const el = form.querySelector(`input[name=regions][value="${r}"]`); if (el) el.checked = true; });
     else if (k === 'nocar') form.nocar.checked = v === '1';
+    else if (k === 'budget') form.budget.value = fromUsd(Number(v)) || ''; // links always carry dollars
     else if (form[k] && k !== 'origin' && k !== 'start') form[k].value = v;
   }
   if (q.get('origin')) search(q.get('sort') || 'value');
@@ -69,7 +77,7 @@ function queryFromForm(sort) {
   const q = new URLSearchParams();
   for (const k of ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'flex', 'priority']) {
     const v = fd.get(k);
-    if (v) q.set(k, v);
+    if (v) q.set(k, k === 'budget' ? String(toUsd(Number(v))) : v);
   }
   const regions = fd.getAll('regions');
   const allRegions = form.querySelectorAll('input[name=regions]').length;
@@ -114,7 +122,7 @@ function render(data, q) {
     const flags = [r.belowFloor ? '<span class="badge warn">Thin snow</span>' : '', r.overBudget ? '<span class="badge warn">Over budget</span>' : '', r.snow.details.rainRisk ? '<span class="badge warn">Rain risk</span>' : '', r.cost.peakLabel ? `<span class="badge warn">${esc(r.cost.peakLabel)} pricing</span>` : ''].join('');
     const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly ${esc(r.cost.from)} to ${esc(r.cost.gateway)}`;
     const dateNote = q.get('flex') && q.get('flex') !== 'exact' ? ` · best start ${fmtDate(r.start)}` : '';
-    const BOOK_LABELS = { flight: 'Flights', hotel: 'Hotels', home: 'Rentals', car: 'Car' };
+    const BOOK_LABELS = { flight: 'Flights', hotel: 'Hotels', home: 'Rentals', car: 'Car', transfer: 'Transfers' };
     const book = (r.book || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${BOOK_LABELS[l.kind]} on ${esc(l.label)}</a>`).join('');
     return `<article class="card ${r.belowFloor || r.overBudget ? 'dim' : ''}">
       <div class="value"><b>${r.value}</b><span>value</span></div>
@@ -122,7 +130,7 @@ function render(data, q) {
         <h3><a class="stretch" href="/resort?id=${r.resort.id}&${detail}">${esc(r.resort.name)}</a><span class="badges">${passes}${flags}</span></h3>
         ${terrainHero(data.terrain?.resorts?.[r.resort.id], data.terrain?.checkedAt)}
         <div class="loc-row">${locTag(r.resort)}</div>
-        <div class="why">${esc(r.why) || 'No notable snow in the forecast'}${dateNote}</div>
+        <div class="why">${esc(localizeSnow(r.why)) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
       </div>
       <div class="price"><small>${r.cost.flightSource === 'live' ? 'real flight + est. stay' : 'estimated'}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') ? 'pass covers lifts' : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
@@ -137,8 +145,8 @@ async function loadStrip() {
     const items = now.stormsComing.filter((r) => r.next7Cm >= 10).slice(0, 5);
     const fresh = now.snowingNow.filter((r) => r.last72hCm >= 5).slice(0, 5);
     $('#strip').innerHTML =
-      fresh.map((r) => `<a href="/resort?id=${r.id}"><b>${inches(r.last72hCm)} in.</b> last 3 days · ${esc(r.name)}</a>`).join('') +
-      items.map((r) => `<a href="/resort?id=${r.id}"><b>${inches(r.next7Cm)} in.</b> next 7 days · ${esc(r.name)}</a>`).join('');
+      fresh.map((r) => `<a href="/resort?id=${r.id}"><b>${snow(r.last72hCm)}</b> last 3 days · ${esc(r.name)}</a>`).join('') +
+      items.map((r) => `<a href="/resort?id=${r.id}"><b>${snow(r.next7Cm)}</b> next 7 days · ${esc(r.name)}</a>`).join('');
   } catch {
     /* strip is optional */
   }
@@ -186,8 +194,8 @@ async function loadWeek(origin) {
 function weekCard(r, w) {
   const q = new URLSearchParams({ origin: w.origin, start: r.start, nights: String(w.nights), group: String(w.group) });
   const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly ${esc(r.cost.from ?? w.origin)} to ${esc(r.cost.gateway)}`;
-  const snowNow = r.new72hCm >= 3 ? `${inches(r.new72hCm)} in. last 3 days` : 'no new snow in 3 days';
-  const snowNext = r.next7Cm >= 3 ? `${inches(r.next7Cm)} in. next 7 days` : 'little snow forecast';
+  const snowNow = r.new72hCm >= 3 ? `${snow(r.new72hCm)} last 3 days` : 'no new snow in 3 days';
+  const snowNext = r.next7Cm >= 3 ? `${snow(r.next7Cm)} next 7 days` : 'little snow forecast';
   const flight = r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : '';
   return `<article class="week-card">
     <div class="week-rank">#${r.rank}</div>
@@ -210,4 +218,8 @@ form.addEventListener('submit', (e) => {
   search('value');
 });
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => search(b.dataset.sort)));
+unitsPicker();
+// Budget is typed in the chosen currency.
+const budgetLabel = form.budget?.closest('label')?.firstChild;
+if (budgetLabel && currencySymbol() !== '$') budgetLabel.textContent = `Budget per person (${currencySymbol()})`;
 init();

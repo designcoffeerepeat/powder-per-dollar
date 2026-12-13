@@ -18,6 +18,7 @@ export interface LiftsSnapshot {
 }
 
 export const ONTHESNOW_BASE = 'https://www.onthesnow.com';
+export const ONTHESNOW_UK_BASE = 'https://www.onthesnow.co.uk';
 
 /** Our resort id -> OnTheSnow path (region/slug). Verified against the OnTheSnow sitemap, Dec 2026. */
 export const ONTHESNOW_PATHS: Record<string, string> = {
@@ -67,9 +68,67 @@ export const ONTHESNOW_PATHS: Record<string, string> = {
   'sunday-river': 'maine/sunday-river',
   sugarloaf: 'maine/sugarloaf',
   tremblant: 'quebec/tremblant',
+  // Europe: these pages live on OnTheSnow's UK site (the .com redirects there). Verified against its sitemap, Dec 2026.
+  chamonix: 'uk:northern-alps/chamonix-mont-blanc',
+  megeve: 'uk:northern-alps/megeve',
+  'val-disere': 'uk:northern-alps/val-disere',
+  tignes: 'uk:northern-alps/tignes',
+  courchevel: 'uk:northern-alps/courchevel',
+  meribel: 'uk:northern-alps/meribel',
+  'val-thorens': 'uk:northern-alps/val-thorens',
+  'les-arcs': 'uk:northern-alps/les-arcs-bourg-st-maurice',
+  'la-plagne': 'uk:northern-alps/la-plagne',
+  'alpe-dhuez': 'uk:northern-alps/alpe-dhuez',
+  'les-2-alpes': 'uk:northern-alps/les-2-alpes',
+  avoriaz: 'uk:northern-alps/avoriaz',
+  'serre-chevalier': 'uk:southern-alps/serre-chevalier',
+  zermatt: 'uk:valais/zermatt',
+  verbier: 'uk:valais/verbier',
+  'st-moritz': 'uk:graubunden/st-moritz-corviglia',
+  'davos-klosters': 'uk:graubunden/davos-klosters',
+  laax: 'uk:graubunden/laax',
+  andermatt: 'uk:graubunden/andermatt-gotthard-oberalp-arena',
+  'crans-montana': 'uk:valais/crans-montana',
+  'saas-fee': 'uk:valais/saas-fee',
+  engelberg: 'uk:central-switzerland/engelberg',
+  grindelwald: 'uk:bernese-oberland/grindelwald-wengen',
+  'st-anton': 'uk:tyrol/st-anton-am-arlberg',
+  'lech-zurs': 'uk:vorarlberg/lech-zuers-am-arlberg',
+  ischgl: 'uk:tyrol/ischgl',
+  kitzbuhel: 'uk:tyrol/kitzbuehel',
+  solden: 'uk:tyrol/soelden',
+  obergurgl: 'uk:tyrol/obergurgl-hochgurgl',
+  mayrhofen: 'uk:tyrol/mayrhofen',
+  saalbach: 'uk:salzburg/saalbach-hinterglemm-leogang-fieberbrunn',
+  kaprun: 'uk:salzburg/kitzsteinhorn-maiskogel-kaprun',
+  pitztal: 'uk:tyrol/pitztaler-glacier',
+  montafon: 'uk:vorarlberg/silvretta-montafon',
+  garmisch: 'uk:oberbayern/garmisch-partenkirchen',
+  cortina: 'uk:veneto/cortina-dampezzo',
+  'val-gardena': 'uk:suedtirol/val-gardena',
+  'alta-badia': 'uk:suedtirol/alta-badia',
+  'val-di-fassa': 'uk:trentino/canazei-belvedere',
+  'madonna-di-campiglio': 'uk:trentino/madonna-di-campiglio',
+  cervinia: 'uk:aosta-valley/cervinia-breuil',
+  courmayeur: 'uk:aosta-valley/courmayeur',
+  pila: 'uk:aosta-valley/pila',
+  livigno: 'uk:lombardia/livigno',
+  sestriere: 'uk:piemonte/sestriere',
+  grandvalira: 'uk:andorra/grandvalira',
+  baqueira: 'uk:pirineo-catalan/baqueira-beret',
+  are: 'uk:jamtlands-lan/are',
+  hemsedal: 'uk:eastern-norway/hemsedal',
+  trysil: 'uk:eastern-norway/trysil',
+  levi: 'uk:northern-finland/levi',
+  riksgransen: 'uk:norrbottens-lan/riksgransen',
+  bansko: 'uk:pirin/bansko',
+  jasna: 'uk:liptov/jasna-nizke-tatry-chopok-sever',
 };
 
-export const reportUrl = (path: string) => `${ONTHESNOW_BASE}/${path}/skireport`;
+/** Paths prefixed 'uk:' are on onthesnow.co.uk (European resorts). */
+export const reportUrl = (path: string) => (path.startsWith('uk:') ? `${ONTHESNOW_UK_BASE}/${path.slice(3)}/skireport` : `${ONTHESNOW_BASE}/${path}/skireport`);
+/** The resort slug OnTheSnow uses in its page data: the last part of the path. */
+export const slugOf = (path: string) => path.split('/').pop()!;
 
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null);
 
@@ -109,7 +168,8 @@ export function parseReport(html: string, slug: string, url: string): ResortTerr
     const out: ResortTerrain = {
       liftsOpen: num(lifts.open),
       liftsTotal: num(lifts.total) || null,
-      trailsOpen: num(runs.open),
+      // European reports often give only a percent of runs open.
+      trailsOpen: num(runs.open) ?? (num(runs.openPercent) != null && num(runs.total) ? Math.round((num(runs.openPercent)! * runs.total) / 100) : null),
       trailsTotal: num(runs.total) || null,
       open: status.openFlag === 1 ? true : typeof status.openFlag === 'number' ? false : null,
       reportedAt: typeof r.updatedAt === 'string' ? r.updatedAt : null,

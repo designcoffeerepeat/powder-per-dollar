@@ -2,7 +2,7 @@
 // Usage: npx tsx scripts/lifts.ts [outfile]
 import { writeFileSync } from 'node:fs';
 import { RESORTS } from '../src/data/resorts';
-import { ONTHESNOW_PATHS, parseReport, reportUrl, type LiftsSnapshot } from '../src/lib/lifts';
+import { ONTHESNOW_PATHS, parseReport, reportUrl, slugOf, type LiftsSnapshot } from '../src/lib/lifts';
 
 const out = process.argv[2] ?? 'lifts.json';
 const CONCURRENCY = 3;
@@ -34,7 +34,7 @@ async function main() {
       const path = ONTHESNOW_PATHS[r.id];
       const url = reportUrl(path);
       try {
-        const t = parseReport(await fetchHtml(url), path.split('/')[1], url);
+        const t = parseReport(await fetchHtml(url), slugOf(path), url);
         if (t) snap.resorts[r.id] = t;
         else failed.push(`${r.id} (no data on page)`);
       } catch (e) {
