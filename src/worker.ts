@@ -11,7 +11,7 @@ import { addDays } from './lib/dates';
 import { bestPick, parseWeeks } from './lib/pick';
 import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
-import { DEFAULT_ORIGIN, nearestOrigin, topThisWeek } from './lib/week';
+import { DEFAULT_ORIGIN, topThisWeek } from './lib/week';
 import type { Climatology, Snapshot } from './lib/types';
 import type { FareStore } from './lib/fares';
 import type { LiftsSnapshot } from './lib/lifts';
@@ -110,24 +110,15 @@ app.get('/api/search', async (c) => {
   }
 });
 
-// Top 3 trips arriving this week. Without a valid origin, redirect to the home airport nearest
-// the visitor (Cloudflare's IP location; JFK if unknown) so each cached URL is location-free.
+// Top 3 trips arriving this week. Without a valid origin, redirect to the default home airport (JFK).
 app.get('/api/week', async (c) => {
   const url = new URL(c.req.url);
   const origin = (url.searchParams.get('origin') || '').toUpperCase();
-  if (!AIRPORT_BY_IATA[origin]?.origin) {
-    const cf = (c.req.raw as { cf?: { latitude?: string; longitude?: string } }).cf;
-    const lat = Number(cf?.latitude);
-    const lon = Number(cf?.longitude);
-    const guess = (cf?.latitude && cf?.longitude && Number.isFinite(lat) && Number.isFinite(lon) && nearestOrigin(lat, lon)) || DEFAULT_ORIGIN;
-    const res = c.redirect(`/api/week?origin=${guess}&auto=1`, 302);
-    res.headers.set('Cache-Control', 'private, no-store');
-    return res;
-  }
+  if (!AIRPORT_BY_IATA[origin]?.origin) return c.redirect(`/api/week?origin=${DEFAULT_ORIGIN}`, 302);
   const { snap, climo, fares } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const week = topThisWeek(origin, snap, climo, fares);
-  return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, guessedOrigin: url.searchParams.get('auto') === '1', ...week });
+  return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, ...week });
 });
 
 app.get('/api/resort/:id', async (c) => {
@@ -163,19 +154,10 @@ app.get('/api/resort/:id', async (c) => {
   }
 });
 
-// Home airport nearest the visitor (Cloudflare's IP location), for the phone app's first-run setup.
-// Redirects to a URL that names the airport, so the edge cache never shares one person's guess.
+// Home airport for the phone app's first-run setup: the one named, else the default (JFK).
 app.get('/api/where', (c) => {
-  const origin = (c.req.query('origin') || '').toUpperCase();
-  const a = AIRPORT_BY_IATA[origin];
-  if (a?.origin) return c.json({ origin: a.iata, name: a.name });
-  const cf = (c.req.raw as { cf?: { latitude?: string; longitude?: string } }).cf;
-  const lat = Number(cf?.latitude);
-  const lon = Number(cf?.longitude);
-  const guess = (cf?.latitude && cf?.longitude && Number.isFinite(lat) && Number.isFinite(lon) && nearestOrigin(lat, lon)) || DEFAULT_ORIGIN;
-  const res = c.redirect(`/api/where?origin=${guess}`, 302);
-  res.headers.set('Cache-Control', 'private, no-store');
-  return res;
+  const a = AIRPORT_BY_IATA[(c.req.query('origin') || '').toUpperCase()] ?? AIRPORT_BY_IATA[DEFAULT_ORIGIN];
+  return c.json({ origin: a.iata, name: a.name });
 });
 
 // The phone app's one answer: the #1 trip across the chosen weeks (any arrival day in each week).
