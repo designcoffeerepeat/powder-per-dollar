@@ -34,6 +34,7 @@ async function init() {
   if (q.get('origin')) search(q.get('sort') || 'value');
   else results.innerHTML = '<div class="empty">Pick your home airport and dates, then press Find trips.</div>';
   loadStrip();
+  initWeek(meta);
 }
 
 function nextFriday(today) {
@@ -120,6 +121,59 @@ async function loadStrip() {
   } catch {
     /* strip is optional */
   }
+}
+
+// ---- Top 3 this week ----
+// Origin: the airport from the visitor's last search; otherwise the server picks the home airport
+// nearest their approximate location (no permission prompt), falling back to JFK.
+const weekSel = $('#week-origin');
+
+function initWeek(meta) {
+  weekSel.innerHTML = meta.origins.map((o) => `<option value="${o.iata}">${esc(o.name)} (${o.iata})</option>`).join('');
+  weekSel.addEventListener('change', () => {
+    localStorage.setItem('origin', weekSel.value);
+    $('#origin').value = weekSel.value;
+    loadWeek(weekSel.value);
+  });
+  loadWeek(new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin'));
+}
+
+async function loadWeek(origin) {
+  const box = $('#week-cards');
+  try {
+    const w = await api('/api/week' + (origin ? `?origin=${encodeURIComponent(origin)}` : ''));
+    weekSel.value = w.origin;
+    if (w.guessedOrigin && !localStorage.getItem('origin')) $('#origin').value = w.origin;
+    $('#week-note').textContent = `Arriving ${fmtDate(w.from)} to ${fmtDate(w.to)} · ${w.nights} nights, ${w.group} people${w.guessedOrigin ? ' · airport guessed from your location' : ''}`;
+    if (!w.picks.length) {
+      box.innerHTML = '<div class="empty">No resort has enough snow for a good trip this week. Try the full search below.</div>';
+      return;
+    }
+    box.innerHTML = w.picks.map((r) => weekCard(r, w)).join('');
+  } catch (e) {
+    box.innerHTML = `<div class="error">Could not load this week's picks: ${esc(e.message)}</div>`;
+  }
+}
+
+function weekCard(r, w) {
+  const q = new URLSearchParams({ origin: w.origin, start: r.start, nights: String(w.nights), group: String(w.group) });
+  const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly ${esc(w.origin)} to ${esc(r.cost.gateway)}`;
+  const snowNow = r.new72hCm >= 3 ? `${inches(r.new72hCm)} in. last 3 days` : 'no new snow in 3 days';
+  const snowNext = r.next7Cm >= 3 ? `${inches(r.next7Cm)} in. next 7 days` : 'little snow forecast';
+  const flight = r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : '';
+  return `<article class="week-card">
+    <div class="week-rank">#${r.rank}</div>
+    <h3><a class="stretch" href="/resort?id=${r.resort.id}&${q}">${esc(r.resort.name)}</a></h3>
+    <div class="note">${fmtDate(r.start)} to ${fmtDate(r.end)}</div>
+    <div class="week-stats">
+      <div><b>${r.snow.score}</b><span>snow</span></div>
+      <div><b>${usd(r.cost.total)}</b><span>per person</span></div>
+      <div><b>${r.value}</b><span>value</span></div>
+    </div>
+    <div class="why">${esc(snowNow)} · ${esc(snowNext)}</div>
+    <div class="note">${how}${r.snow.details.rainRisk ? ' · rain risk' : ''}${r.cost.peakLabel ? ` · ${esc(r.cost.peakLabel)} pricing` : ''}</div>
+    ${flight}
+  </article>`;
 }
 
 form.addEventListener('submit', (e) => {

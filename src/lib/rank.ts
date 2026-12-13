@@ -9,7 +9,7 @@ import { snowScore, type SnowParts } from './snow';
 import type { Climatology, Snapshot } from './types';
 
 export type Priority = 'powder' | 'balanced' | 'budget';
-export type Flex = 'exact' | 'plusminus3' | 'next3weeks';
+export type Flex = 'exact' | 'plusminus3' | 'next3weeks' | 'thisweek';
 
 export interface SearchParams {
   origin: string;
@@ -46,6 +46,7 @@ function candidateStarts(p: SearchParams, today: string): string[] {
   const list: string[] = [];
   if (p.flex === 'exact') list.push(p.start);
   else if (p.flex === 'plusminus3') for (let d = -3; d <= 3; d++) list.push(addDays(p.start, d));
+  else if (p.flex === 'thisweek') for (let d = 1; d <= 7; d++) list.push(addDays(today, d));
   else for (let d = 1; d + p.nights <= 21; d++) list.push(addDays(today, d));
   return list.filter((s) => daysBetween(earliest, s) >= 0);
 }

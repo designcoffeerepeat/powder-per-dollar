@@ -8,6 +8,7 @@ import { deepLinks } from './lib/links';
 import { ParamError, parseSearch } from './lib/params';
 import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
+import { DEFAULT_ORIGIN, nearestOrigin, topThisWeek } from './lib/week';
 import type { Climatology, Snapshot } from './lib/types';
 import type { FareStore } from './lib/fares';
 
@@ -95,6 +96,26 @@ app.get('/api/search', async (c) => {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
     throw e;
   }
+});
+
+// Top 3 trips arriving this week. Without a valid origin, redirect to the home airport nearest
+// the visitor (Cloudflare's IP location; JFK if unknown) so each cached URL is location-free.
+app.get('/api/week', async (c) => {
+  const url = new URL(c.req.url);
+  const origin = (url.searchParams.get('origin') || '').toUpperCase();
+  if (!AIRPORT_BY_IATA[origin]?.origin) {
+    const cf = (c.req.raw as { cf?: { latitude?: string; longitude?: string } }).cf;
+    const lat = Number(cf?.latitude);
+    const lon = Number(cf?.longitude);
+    const guess = (cf?.latitude && cf?.longitude && Number.isFinite(lat) && Number.isFinite(lon) && nearestOrigin(lat, lon)) || DEFAULT_ORIGIN;
+    const res = c.redirect(`/api/week?origin=${guess}&auto=1`, 302);
+    res.headers.set('Cache-Control', 'private, no-store');
+    return res;
+  }
+  const { snap, climo, fares } = await loadData(c.env);
+  if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
+  const week = topThisWeek(origin, snap, climo, fares);
+  return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, guessedOrigin: url.searchParams.get('auto') === '1', ...week });
 });
 
 app.get('/api/resort/:id', async (c) => {

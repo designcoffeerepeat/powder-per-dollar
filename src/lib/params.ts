@@ -5,7 +5,7 @@ import type { Flex, Priority, SearchParams } from './rank';
 
 const PASSES: Pass[] = ['epic', 'ikon', 'indy', 'mountain_collective'];
 const PRIORITIES: Priority[] = ['powder', 'balanced', 'budget'];
-const FLEX: Flex[] = ['exact', 'plusminus3', 'next3weeks'];
+const FLEX: Flex[] = ['exact', 'plusminus3', 'next3weeks', 'thisweek'];
 const SORTS = ['value', 'snow', 'cost'] as const;
 
 export class ParamError extends Error {}

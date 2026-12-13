@@ -74,3 +74,22 @@ footer { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; font-size: 12p
 .compare-row { display: grid; grid-template-columns: 220px 1fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .compare-row h3 { margin: 0; font-size: 14px; }
 @media (max-width: 760px) { .compare-row { grid-template-columns: 1fr; } }
+
+/* Top 3 this week */
+.week { margin: 0 0 18px; }
+.week-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; }
+.week-head h2 { font-size: 18px; margin: 0; }
+.week-head label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.week-head select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+.week-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.week-cards .empty, .week-cards .error { grid-column: 1 / -1; }
+.week-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.week-card:hover { border-color: var(--accent); }
+.week-card h3 { margin: 0 40px 2px 0; font-size: 17px; }
+.week-card h3 a.stretch { color: inherit; text-decoration: none; }
+.week-card h3 a.stretch::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+.week-rank { position: absolute; top: 12px; right: 14px; font-weight: 700; color: var(--accent); font-size: 18px; }
+.week-stats { display: flex; gap: 16px; margin: 10px 0 6px; }
+.week-stats b { display: block; font-size: 18px; }
+.week-stats span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.week-card small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
