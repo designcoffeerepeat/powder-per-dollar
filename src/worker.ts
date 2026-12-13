@@ -9,6 +9,7 @@ import { ParamError, parseSearch } from './lib/params';
 import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
 import type { Climatology, Snapshot } from './lib/types';
+import type { FareStore } from './lib/fares';
 
 export interface Env {
   SNOW_KV: KVNamespace;
@@ -17,17 +18,19 @@ export interface Env {
 
 const SNAPSHOT_KEY = 'snow:latest';
 const CLIMO_KEY = 'climatology:v1';
+const FARES_KEY = 'fares:v1';
 const EDGE_TTL = 3600;
 
-let memo: { at: number; snap: Snapshot | null; climo: Climatology | null } | null = null;
+let memo: { at: number; snap: Snapshot | null; climo: Climatology | null; fares: FareStore | null } | null = null;
 
 async function loadData(env: Env) {
   if (memo && Date.now() - memo.at < 5 * 60_000) return memo;
-  const [snap, climo] = await Promise.all([
+  const [snap, climo, fares] = await Promise.all([
     env.SNOW_KV.get<Snapshot>(SNAPSHOT_KEY, 'json'),
     env.SNOW_KV.get<Climatology>(CLIMO_KEY, 'json'),
+    env.SNOW_KV.get<FareStore>(FARES_KEY, 'json'),
   ]);
-  memo = { at: Date.now(), snap, climo };
+  memo = { at: Date.now(), snap, climo, fares };
   return memo;
 }
 
@@ -52,11 +55,13 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.get('/api/meta', async (c) => {
-  const { snap, climo } = await loadData(c.env);
+  const { snap, climo, fares } = await loadData(c.env);
   return c.json({
     generatedAt: snap?.generatedAt ?? null,
     today: snap ? todayOf(snap) : null,
     climatologyYears: climo?.years ?? null,
+    faresUpdatedAt: fares?.generatedAt ?? null,
+    fareRoutes: fares ? Object.keys(fares.routes).length : 0,
     origins: AIRPORTS.filter((a) => a.origin).map((a) => ({ iata: a.iata, name: a.name })).sort((a, b) => a.name.localeCompare(b.name)),
     regions: Object.entries(REGION_LABELS).map(([id, label]) => ({ id, label })),
     outlook: { updated: OUTLOOK.updated, phase: OUTLOOK.phase },
@@ -80,12 +85,12 @@ app.get('/api/now', async (c) => {
 });
 
 app.get('/api/search', async (c) => {
-  const { snap, climo } = await loadData(c.env);
+  const { snap, climo, fares } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   try {
     const params = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
-    const results = rankTrips(params, snap, climo);
-    return c.json({ generatedAt: snap.generatedAt, params, results });
+    const results = rankTrips(params, snap, climo, undefined, undefined, fares);
+    return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, params, results });
   } catch (e) {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
     throw e;
@@ -95,7 +100,7 @@ app.get('/api/search', async (c) => {
 app.get('/api/resort/:id', async (c) => {
   const resort = RESORT_BY_ID[c.req.param('id')];
   if (!resort) return c.json({ error: 'Unknown resort' }, 404);
-  const { snap, climo } = await loadData(c.env);
+  const { snap, climo, fares } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const w = snap.resorts[resort.id];
   if (!w) return c.json({ error: 'No snow data for this resort yet' }, 503);
@@ -103,9 +108,10 @@ app.get('/api/resort/:id', async (c) => {
     const p = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
     const today = w.dates[w.todayIndex];
     const snow = snowScore(w, p.start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-    const options = costOptions(resort, { origin: AIRPORT_BY_IATA[p.origin], start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start) }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
+    const options = costOptions(resort, { origin: AIRPORT_BY_IATA[p.origin], start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, today }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
     return c.json({
       generatedAt: snap.generatedAt,
+      faresUpdatedAt: fares?.generatedAt ?? null,
       params: p,
       resort: { ...resort, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region] },
       gateways: resort.gateways.map((g) => ({ ...g, name: AIRPORT_BY_IATA[g.iata]?.name ?? g.iata })),

@@ -2,12 +2,13 @@
 
 A website that ranks North American ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
 
-**Status:** MVP. Snow data is real (once the ingest job runs). Travel prices are **model estimates**, not live quotes; every resort page links to Google Flights, Kayak, Booking.com, Airbnb and Vrbo with your dates filled in.
+**Status:** MVP. Snow data is real (once the ingest job runs). **Flight prices are real Google Flights fares** read twice a day by a scheduled job; lodging, car and lift prices are still estimates. Every price says which kind it is, and every resort page links to Google Flights, Kayak, Booking.com, Airbnb and Vrbo with your dates filled in.
 
 ## How it works
 
 ```
 GitHub Actions (4x/day) --> Open-Meteo forecast + archive --> snapshot.json --> Workers KV (snow:latest)
+GitHub Actions (2x/day) --> Google Flights pages via Agent-Reach / fast-flights --> Workers KV (fares:v1)
 Visitor --> Cloudflare Worker (Hono API + static site) --> reads KV, ranks in memory, edge-caches 1 h
 ```
 
@@ -22,6 +23,10 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now` |
 | `public/` | The website (plain HTML, CSS and JS; no build step) |
 | `scripts/ingest.ts` | Fetches forecasts and season-to-date snowfall |
+| `src/lib/fares.ts` | Turns stored real fares into a price for any date: exact ("checked") or route-based |
+| `scripts/fare-plan.ts` | Picks which routes and dates the fare job reads each run |
+| `scripts/fares/fetch_fares.py` | Reads Google Flights round-trip prices (Agent-Reach first, fast-flights as backup) |
+| `scripts/fare-merge.ts` | Merges new fares into the store and drops stale ones |
 | `scripts/climatology.ts` | One-time job: 10-winter monthly snowfall averages |
 | `scripts/fixture.ts` | Fake data for local development and tests only |
 
@@ -51,7 +56,8 @@ npm test
 | Open-Meteo archive | 3 calls x 4 runs/day + ~5,700 units once for climatology | same |
 | Workers | 1 request per page view or search | 100,000/day |
 | Workers KV | 2 reads per request (memoized), 4 writes/day | 100,000 reads, 1,000 writes/day |
-| GitHub Actions | ~2 min x 4 runs/day | unlimited on public repos, 2,000 min/month private |
+| Google Flights (via Agent-Reach / fast-flights) | up to 450 page reads x 2 runs/day | no API or key; reads public results pages, paced 2.5 to 3.5 s apart |
+| GitHub Actions | ~2 min x 4 runs/day + up to 60 min x 2 fare runs/day | unlimited on public repos, 2,000 min/month private |
 
 **Licensing:** Open-Meteo's free API is for non-commercial use, and its data is CC BY 4.0 (attribution is in the site footer). Adding ads, subscriptions or affiliate links means moving to a paid Open-Meteo plan or to NWS + MSC forecasts.
 
@@ -65,5 +71,6 @@ npm test
 ## Known limits
 
 - Snowfall and depth are model values at mid-mountain elevation, not resort-reported numbers. Archive (ERA5) data is coarse and usually under-counts mountain snow, so "percent of normal" compares like with like but absolute season totals read low.
-- Flight prices use a distance model with airport and holiday multipliers, not live fares.
+- Flight prices are real but sampled: each route is read for one Friday departure with 4 nights per run, rotating over the next 10 weeks. Other dates and trip lengths use the route's recent real fares with holiday and short-notice markups. Routes never read yet fall back to the distance model and are labeled "estimate".
+- The fare job reads Google Flights pages with no official API, so Google can change the page or slow down requests at any time. The job stops after 12 misses in a row and keeps the last good fares (they expire after 10 days). Pull requests that touch the fare reader run a small live probe of both readers.
 - No accounts, alerts or map yet (planned for V2).

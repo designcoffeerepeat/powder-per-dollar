@@ -1,4 +1,4 @@
-import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate, flightLabel } from './common.js';
 
 const form = $('#search');
 const results = $('#results');
@@ -81,7 +81,7 @@ function bar(label, v) {
 }
 
 function render(data, q) {
-  $('#meta').textContent = `${data.results.length} resorts · snow data updated ${ago(data.generatedAt)} · prices are model estimates, not live fares`;
+  $('#meta').textContent = `${data.results.length} resorts · snow data updated ${ago(data.generatedAt)} · ${data.faresUpdatedAt ? `flight prices from Google Flights, updated ${ago(data.faresUpdatedAt)}; lodging, cars and lifts are estimates` : 'prices are estimates, not live fares'}`;
   if (!data.results.length) {
     results.innerHTML = '<div class="empty">No resorts match. Try a higher budget, another pass or more regions.</div>';
     return;
@@ -101,7 +101,7 @@ function render(data, q) {
         <div class="why">${esc(r.why) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
       </div>
-      <div class="price"><small>estimated</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>est. ${r.cost.lift === 0 && q.get('pass') ? 'pass covers lifts' : 'incl. lift tickets'}</small></div>
+      <div class="price"><small>${r.cost.flightSource === 'live' ? 'real flight + est. stay' : 'estimated'}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') ? 'pass covers lifts' : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
     </a>`;
   }).join('');
 }

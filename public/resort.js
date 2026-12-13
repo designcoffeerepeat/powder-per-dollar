@@ -1,4 +1,4 @@
-import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, usd } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, inches, usd } from './common.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
@@ -47,7 +47,7 @@ async function main() {
   document.title = `${r.name} · Powder per Dollar`;
   const passes = r.passes.map((x) => `<span class="badge">${PASS_LABELS[x]}</span>`).join('') || '<span class="note">No multi-resort pass</span>';
   const best = d.options[0];
-  const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from ${esc(p.origin)}` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(p.origin)} to ${esc(o.gateway)}`}</td><td class="num">${usd(o.flight)}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
+  const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from ${esc(p.origin)}` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(p.origin)} to ${esc(o.gateway)}`}</td><td class="num">${usd(o.flight)}${o.flightSource ? `<br><span class="note src-${o.flightSource}">${esc(flightLabel(o))}</span>` : ''}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
   const climoMonth = d.climatology ? d.climatology[Number(p.start.slice(5, 7)) - 1] : null;
   const gw = d.gateways.map((g) => `<tr><td>${esc(g.name)} (${g.iata})</td><td class="num">${Math.floor(g.driveMin / 60)}h ${g.driveMin % 60}m</td><td class="num">${Math.floor(g.stormMin / 60)}h ${g.stormMin % 60}m</td></tr>`).join('');
   const linkGroups = ['flight', 'lodging', 'car'].map((k) => d.links.filter((l) => l.kind === k)).filter((g) => g.length);
@@ -63,7 +63,8 @@ async function main() {
         </table>
         <p class="note">Weights for a trip this far out: now ${s.weights[0]}, forecast ${s.weights[1]}, season ${s.weights[2]}. Updated ${ago(d.generatedAt)}.</p>
       </section>
-      <section class="panel"><h2>Estimated cost (not a live quote): ${best ? usd(best.total) : 'n/a'} per person</h2>
+      <section class="panel"><h2>Trip cost: ${best ? usd(best.total) : 'n/a'} per person</h2>
+        <p class="note">${best?.flightSource === 'live' ? `Flight is a real Google Flights fare checked ${fmtDate(best.flightChecked)}.` : best?.flightSource === 'route' ? `Flight is based on ${best.flightSamples} real Google Flights fares for this route, adjusted for your dates.` : best?.flightSource === 'model' ? 'Flight is an estimate: we have no real fares for this route yet.' : ''} Lodging, car and lift prices are estimates.</p>
         <p class="note">${esc(r.carNote)} Car: ${r.carNeeded === 'no' ? 'not needed' : r.carNeeded}.${best?.peakLabel ? ` ${esc(best.peakLabel)} pricing applied.` : ''}</p>
         <div class="links">${linkGroups.flat().map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>
         <p class="note">Links open the search with your dates filled in. We earn nothing from them.</p>
@@ -72,7 +73,7 @@ async function main() {
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
-      <p class="note">All prices are model estimates, not live fares. Flights come from a distance formula with holiday and short-notice markups, replaced by real spot checks on some routes. Use the Google Flights or Kayak link above for the actual price today. Lifts are zero when your pass covers this resort.</p>
+      <p class="note">Flight prices are the cheapest round-trip economy fare per person on Google Flights. "Checked" means we read that exact fare for your dates; "based on real fares" means your dates were not read yet, so we use this route's recent real fares adjusted for holidays and short notice. Fares change daily, so confirm with the Google Flights or Kayak link above. Lodging, ground and lift prices are estimates. Lifts are zero when your pass covers this resort.</p>
     </section>
     <div class="grid2">
       <section class="panel"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>

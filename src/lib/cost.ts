@@ -2,11 +2,15 @@ import type { Airport } from '../data/airports';
 import type { Pass, Resort } from '../data/resorts';
 import { haversineKm } from './geo';
 import { peakFor } from './dates';
+import { realFare, type FareQuote, type FareSource, type FareStore } from './fares';
 
 export interface CostOption {
   mode: 'fly' | 'drive';
   gateway: string | null; // IATA of the arrival airport, null when driving from home
   flight: number;
+  flightSource: FareSource | null; // null when there is no flight
+  flightChecked: string | null; // date the real fare(s) were read
+  flightSamples: number;
   lodging: number;
   lodgingType: 'hotel' | 'rental';
   ground: number;
@@ -24,6 +28,8 @@ export interface TripInput {
   group: number;
   pass: Pass | null;
   leadDays: number; // days from today until departure
+  fares?: FareStore | null; // real fares from the fare job
+  today?: string; // needed with fares
 }
 
 const round5 = (x: number) => Math.round(x / 5) * 5;
@@ -59,6 +65,13 @@ export function estimateFare(from: Airport, to: Airport, start: string, nights: 
   return round5(base * peakFor(start, nights).mult * lastMinute);
 }
 
+/** Flight price per person: a real fare when the fare job has one, otherwise the model. */
+export function quoteFare(from: Airport, to: Airport, start: string, nights: number, leadDays: number, fares?: FareStore | null, today?: string): FareQuote {
+  if (from.iata === to.iata) return { usd: 0, source: 'model', checked: null, samples: 0 };
+  const real = fares && today ? realFare(fares, from.iata, to.iata, start, nights, today) : null;
+  return real ?? { usd: estimateFare(from, to, start, nights, leadDays), source: 'model', checked: null, samples: 0 };
+}
+
 /** Lodging per person: cheaper of hotel rooms (2 per room) or a rental for groups of 3+. */
 export function estimateLodging(resort: Resort, start: string, nights: number, group: number) {
   const peak = peakFor(start, nights).mult;
@@ -78,7 +91,7 @@ export function liftCost(resort: Resort, pass: Pass | null, skiDays: number): nu
 }
 
 export function costOptions(resort: Resort, trip: TripInput, airports: Record<string, Airport>): CostOption[] {
-  const { origin, start, nights, group, pass, leadDays } = trip;
+  const { origin, start, nights, group, pass, leadDays, fares, today } = trip;
   const lodging = estimateLodging(resort, start, nights, group);
   const lift = liftCost(resort, pass, Math.max(nights, 1));
   const peakLabel = peakFor(start, nights).label;
@@ -87,7 +100,8 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
   resort.gateways.forEach((g, idx) => {
     const airport = airports[g.iata];
     if (!airport) return;
-    const flight = estimateFare(origin, airport, start, nights, leadDays);
+    const fare = quoteFare(origin, airport, start, nights, leadDays, fares, today);
+    const flight = fare.usd;
     const car = (airport.carDailyUsd * (nights + 1) + 30) / group;
     const shuttle = idx === 0 && resort.shuttleUsd != null ? resort.shuttleUsd * 2 : null;
     let ground: number;
@@ -103,13 +117,13 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
       groundType = 'rental car';
     }
     ground = round5(ground);
-    out.push({ mode: 'fly', gateway: g.iata, flight, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType, lift, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
+    out.push({ mode: 'fly', gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType, lift, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
   });
 
   const roadKm = haversineKm(origin.lat, origin.lon, resort.lat, resort.lon) * ROAD_FACTOR;
   if (roadKm <= DRIVE_MAX_ROAD_KM) {
     const ground = round5((roadKm * 2 * COST_PER_CAR_KM) / group);
-    out.push({ mode: 'drive', gateway: null, flight: 0, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType: 'own car', lift, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
+    out.push({ mode: 'drive', gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType: 'own car', lift, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
   }
   return out;
 }

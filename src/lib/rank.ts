@@ -3,6 +3,7 @@ import { RESORTS, type Pass, type Region, type Resort } from '../data/resorts';
 import { OUTLOOK } from '../data/outlook';
 import { cheapestOption, costOptions, type CostOption } from './cost';
 import { addDays, daysBetween } from './dates';
+import type { FareStore } from './fares';
 import { snowScore, type SnowParts } from './snow';
 import type { Climatology, Snapshot } from './types';
 
@@ -56,12 +57,18 @@ function whyLine(snow: SnowParts, cost: CostOption, origin: string): string {
   else if (d.new72hCm >= 10) parts.push(`${cm2in(d.new72hCm)} in. in the last 3 days`);
   if (d.pctOfNormal != null) parts.push(`season at ${d.pctOfNormal}% of normal`);
   if (cost.mode === 'drive') parts.push(`drive from ${origin}, about ${Math.round(cost.transferMin / 60)} h`);
-  else if (cost.flight > 0) parts.push(`flight estimate ~$${cost.flight} round trip to ${cost.gateway}`);
+  else if (cost.flight > 0) parts.push(flightPhrase(cost));
   if (d.rainRisk) parts.push('rain risk on some days');
   return parts.join(', ');
 }
 
-export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | null, resorts: Resort[] = RESORTS, airports: Record<string, Airport> = AIRPORT_BY_IATA): Result[] {
+function flightPhrase(c: CostOption): string {
+  if (c.flightSource === 'live') return `Google Flights fare $${c.flight} round trip to ${c.gateway}`;
+  if (c.flightSource === 'route') return `flight ~$${c.flight} round trip to ${c.gateway}, based on real fares`;
+  return `flight estimate ~$${c.flight} round trip to ${c.gateway}`;
+}
+
+export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | null, resorts: Resort[] = RESORTS, airports: Record<string, Airport> = AIRPORT_BY_IATA, fares: FareStore | null = null): Result[] {
   const origin = airports[p.origin];
   if (!origin) throw new Error(`Unknown origin airport ${p.origin}`);
   const exp = EXPONENT[p.priority];
@@ -77,7 +84,7 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
     let best: Result | null = null;
     for (const start of candidateStarts(p, today)) {
       const snow = snowScore(w, start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-      const cost = cheapestOption(costOptions(resort, { origin, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start) }, airports));
+      const cost = cheapestOption(costOptions(resort, { origin, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start), fares, today }, airports));
       if (!cost || cost.total <= 0) continue;
       const raw = Math.pow(snow.score, exp) / cost.total;
       if (!best || raw > best.raw) {

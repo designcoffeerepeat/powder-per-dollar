@@ -1,0 +1,68 @@
+name: Fetch flight fares
+on:
+  schedule:
+    # Twice a day. Each run reads one date on up to FARE_MAX routes from Google Flights.
+    - cron: '40 5,17 * * *'
+  workflow_dispatch:
+    inputs:
+      max:
+        description: Routes to read this run
+        default: '450'
+  pull_request:
+    paths: ['scripts/fares/**', 'scripts/fare-plan.ts', '.github/workflows/fares.yml']
+permissions:
+  contents: read
+concurrency: fares
+jobs:
+  # On pull requests: read 8 JFK routes with both readers to check they still work. Writes nothing.
+  probe:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+      - run: pip install -r scripts/fares/requirements.txt
+      - name: Install Agent-Reach
+        run: |
+          uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip
+          agent-reach setup || true
+          agent-reach version || true
+      - run: echo '{}' > fares.json && npx tsx scripts/fare-plan.ts fares.json plan.json 0 --probe
+      - run: python scripts/fares/fetch_fares.py plan.json samples.json
+        env: { FARE_COMPARE: '1' }
+      - run: cat samples.json
+
+  fetch:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+      - run: pip install -r scripts/fares/requirements.txt
+      - name: Install Agent-Reach
+        run: |
+          uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip
+          agent-reach setup || true
+      - name: Fetch current fares
+        run: npx wrangler kv key get fares:v1 --binding SNOW_KV --remote > fares.json 2>/dev/null || echo '{}' > fares.json
+      - run: npx tsx scripts/fare-plan.ts fares.json plan.json "${{ github.event.inputs.max || '450' }}"
+      - run: python scripts/fares/fetch_fares.py plan.json samples.json
+        env: { FARE_TIME_BUDGET: '3600' }
+      - run: npx tsx scripts/fare-merge.ts fares.json samples.json fares-out.json
+      - name: Upload to Workers KV
+        run: npx wrangler kv key put fares:v1 --path=fares-out.json --binding SNOW_KV --remote
