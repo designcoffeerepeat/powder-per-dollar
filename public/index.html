@@ -5,22 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Powder per Dollar: best-value ski trips</title>
   <meta name="description" content="Find the ski trips with the best snow for the money, from your home airport." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:wght@600;700&display=swap" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="site"><a class="logo" href="/">Powder per Dollar</a><nav><a href="/">Search</a><a href="/about">About the numbers</a></nav></header>
+  <header class="site"><a class="logo" href="/">Powder per Dollar</a><nav><a href="/" aria-current="page">Search</a><a href="/about">About the numbers</a></nav></header>
+  <section class="home-hero">
+    <svg class="peaks" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true"><path class="far" d="M0 320 L0 210 L120 150 L210 190 L330 90 L430 170 L520 120 L640 200 L760 60 L880 170 L980 110 L1090 180 L1200 130 L1200 320 Z"/><path class="near" d="M0 320 L0 260 L150 200 L260 250 L400 170 L520 240 L660 180 L800 250 L940 190 L1060 240 L1200 210 L1200 320 Z"/><path class="cap" d="M760 60 L812 108 L792 100 L776 116 L758 100 L740 112 L719 108 Z"/></svg>
+    <div class="blob" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="eyebrow">Ski trips ranked by snow per dollar</p>
+      <h1>Where's the best snow for your money?</h1>
+      <p class="sub">Ski resorts across North America ranked by snow now, the 16-day forecast and the season, against an estimated trip cost.</p>
+      <ol class="steps"><li>Pick your home airport</li><li>Choose dates and pass</li><li>Find the deepest snow for the price</li></ol>
+    </div>
+  </section>
   <main>
-    <h1>Where's the best snow for your money?</h1>
-    <p class="sub">Ski resorts across North America ranked by snow now, the 16-day forecast and the season, against an estimated trip cost.</p>
-    <section class="week" id="week" aria-labelledby="week-h">
-      <div class="week-head">
-        <h2 id="week-h">Top 3 this week</h2>
-        <label>From <select id="week-origin" aria-label="Home airport for this week's picks"></select></label>
-        <span class="note" id="week-note"></span>
-      </div>
-      <div class="week-cards" id="week-cards"><div class="empty">Finding this week's best trips...</div></div>
-    </section>
-    <form class="search" id="search">
+    <form class="search" id="search" aria-label="Trip search">
       <label>Home airport<select name="origin" id="origin" required></select></label>
       <label>Arrive<input type="date" name="start" id="start" required /></label>
       <label>Nights<input type="number" name="nights" min="2" max="10" value="5" /></label>
@@ -32,6 +35,14 @@
       <div class="wide" id="regions"><span>Regions:</span></div>
       <div class="wide"><label><input type="checkbox" name="nocar" value="1" /> No car needed</label><button type="submit">Find trips</button></div>
     </form>
+    <section class="week" id="week" aria-labelledby="week-h">
+      <div class="week-head">
+        <h2 id="week-h">Top 3 this week</h2>
+        <label>From <select id="week-origin" aria-label="Home airport for this week's picks"></select></label>
+        <span class="note" id="week-note"></span>
+      </div>
+      <div class="week-cards" id="week-cards"><div class="empty">Finding this week's best trips...</div></div>
+    </section>
     <div class="strip" id="strip" aria-label="Snowing now"></div>
     <div class="tabs" id="tabs" hidden>
       <button type="button" data-sort="value" aria-pressed="true">Best value</button>
@@ -41,7 +52,7 @@
     </div>
     <div class="results" id="results"></div>
   </main>
-  <footer>Flight prices come from Google Flights and change daily; lodging, car and lift prices are estimates. Check the booking links before you buy. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Non-commercial project.</footer>
+  <footer class="site"><div class="wrap"><a class="logo" href="/">Powder per Dollar</a><p>Flight prices come from Google Flights and change daily; lodging, car and lift prices are estimates. Check the booking links before you buy. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Non-commercial project.</p></div></footer>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

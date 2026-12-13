@@ -65,9 +65,11 @@ async function main() {
   const linkGroups = Object.keys(KINDS).map((k) => [k, d.links.filter((l) => l.kind === k)]).filter(([, g]) => g.length);
   const compare = linkGroups.map(([k, g]) => `<div class="compare-row"><h3>${KINDS[k]}</h3><div class="links">${g.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div></div>`).join('');
   $('#main').innerHTML = `
+    <div class="page-hero"><div class="wrap">
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
     <div class="loc-row">${locTag(r)}</div>
     <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} nights, ${p.group} ${p.group === 1 ? 'person' : 'people'}</p>
+    </div></div>
     ${terrainTop(d.terrain)}
     <div class="grid2">
       <section class="panel"><h2>Snow score: ${s.score} / 100</h2>
