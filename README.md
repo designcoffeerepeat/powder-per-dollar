@@ -20,7 +20,8 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `src/lib/snow.ts` | Snow Score: now, forecast and season parts |
 | `src/lib/cost.ts` | Flight, lodging, ground and lift cost model |
 | `src/lib/rank.ts` | Value Score = Snow^1.5 / cost, filters and sorting |
-| `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now` |
+| `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now`, `/api/week` |
+| `src/lib/week.ts` | Homepage "Top 3 this week": best value trips arriving in the next 7 days |
 | `public/` | The website (plain HTML, CSS and JS; no build step) |
 | `scripts/ingest.ts` | Fetches forecasts and season-to-date snowfall |
 | `src/lib/fares.ts` | Turns stored real fares into a price for any date: exact ("checked") or route-based |

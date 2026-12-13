@@ -12,6 +12,14 @@
   <main>
     <h1>Where's the best snow for your money?</h1>
     <p class="sub">Ski resorts across North America ranked by snow now, the 16-day forecast and the season, against an estimated trip cost.</p>
+    <section class="week" id="week" aria-labelledby="week-h">
+      <div class="week-head">
+        <h2 id="week-h">Top 3 this week</h2>
+        <label>From <select id="week-origin" aria-label="Home airport for this week's picks"></select></label>
+        <span class="note" id="week-note"></span>
+      </div>
+      <div class="week-cards" id="week-cards"><div class="empty">Finding this week's best trips...</div></div>
+    </section>
     <form class="search" id="search">
       <label>Home airport<select name="origin" id="origin" required></select></label>
       <label>Arrive<input type="date" name="start" id="start" required /></label>
