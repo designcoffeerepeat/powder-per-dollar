@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500" fill="none" stroke="#191a23" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+  <!-- orbit rings -->
+  <ellipse cx="300" cy="300" rx="270" ry="92" transform="rotate(-12 300 300)"/>
+  <ellipse cx="300" cy="300" rx="232" ry="70" transform="rotate(-12 300 300)" stroke-width="1.5"/>
+  <!-- sun -->
+  <circle cx="470" cy="112" r="46" fill="#ffd93d"/>
+  <g stroke-width="2.5"><path d="M470 46v-16M470 194v-16M404 112h-16M552 112h-16M423 65l-11-11M528 170l-11-11M517 65l11-11"/></g>
+  <!-- back mountain -->
+  <path d="M250 380 L392 170 L540 380 Z" fill="#f3f3f3"/>
+  <path d="M362 214 L392 170 L424 216 L406 206 L392 222 L378 206 Z" fill="#fff"/>
+  <!-- main mountain -->
+  <path d="M70 392 L245 112 L425 392 Z" fill="#fff"/>
+  <path d="M196 190 L245 112 L296 194 L274 180 L256 200 L238 178 L218 198 Z" fill="#ffd93d"/>
+  <!-- ridge shading lines -->
+  <path d="M245 112 L232 210 L250 270 L236 330 L250 392" stroke-width="1.5"/>
+  <path d="M300 250 l18 26 M318 292 l16 22 M150 300 l-14 24" stroke-width="1.5"/>
+  <!-- ski track -->
+  <path d="M258 204 C 300 232, 214 262, 262 292 S 230 350, 290 380" stroke-dasharray="7 9" stroke-width="2"/>
+  <!-- skier -->
+  <g transform="translate(286 368) rotate(-18)">
+    <path d="M-26 14 L30 14" stroke-width="3.5"/>
+    <path d="M-4 12 L4 -4 L-6 -18 M4 -4 L14 10" stroke-width="3"/>
+    <path d="M-6 -18 L12 -28 M-6 -18 L-16 -6 M12 -28 L22 -10" stroke-width="2.5"/>
+    <circle cx="-4" cy="-30" r="6" fill="#ffd93d"/>
+  </g>
+  <!-- pines -->
+  <g fill="#191a23" stroke="none">
+    <path d="M100 400 l16 -40 l16 40z"/><path d="M126 404 l12 -30 l12 30z"/><path d="M448 404 l14 -36 l14 36z"/><path d="M472 406 l10 -26 l10 26z"/>
+  </g>
+  <path d="M20 410 H580" />
+  <!-- gondola -->
+  <path d="M40 120 L330 34" stroke-width="2"/>
+  <path d="M150 88 V112" stroke-width="2"/>
+  <rect x="128" y="112" width="44" height="38" rx="9" fill="#ffd93d"/>
+  <path d="M136 124 h28 M150 124 v14" stroke-width="1.8"/>
+  <!-- floating icon chips -->
+  <circle cx="78" cy="214" r="26" fill="#191a23"/>
+  <g stroke="#fff" stroke-width="2.2"><path d="M78 200v28M66 207l24 14M66 221l24 -14"/></g>
+  <circle cx="540" cy="240" r="24" fill="#ffd93d"/>
+  <path d="M528 252 l24 -24 M534 252 l20 -20" stroke-width="2.6"/>
+  <circle cx="330" cy="72" r="20" fill="#fff"/>
+  <path d="M324 82 v-16 a6 6 0 0 1 12 0 v16 a9 9 0 1 1 -12 0" stroke-width="2"/>
+  <!-- sparkles -->
+  <g fill="#191a23" stroke="none">
+    <path d="M40 330 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z"/>
+    <path d="M560 420 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4z"/>
+    <path d="M200 40 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/>
+  </g>
+  <circle cx="22" cy="150" r="9" fill="#191a23" stroke="none"/>
+  <circle cx="372" cy="128" r="6" fill="#ffd93d"/>
+  <circle cx="520" cy="320" r="6" fill="#ffd93d"/>
+  <circle cx="300" cy="460" r="5" fill="#191a23" stroke="none"/>
+</svg>
