@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { AIRPORTS, AIRPORT_BY_IATA } from './data/airports';
-import { REGION_LABELS, RESORT_BY_ID, midElevation, stateOf } from './data/resorts';
+import { REGION_LABELS, RESORTS, RESORT_BY_ID, midElevation, stateOf } from './data/resorts';
 import { OUTLOOK } from './data/outlook';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
@@ -79,6 +79,14 @@ app.get('/api/meta', async (c) => {
     outlook: { updated: OUTLOOK.updated, phase: OUTLOOK.phase },
   });
 });
+
+// Every resort, for the header's mountain search. Static data, so no KV read.
+app.get('/api/resorts', (c) =>
+  c.json({
+    resorts: RESORTS.map((r) => ({ id: r.id, name: r.name, town: r.town, state: stateOf(r), region: r.region, regionLabel: REGION_LABELS[r.region] }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  }),
+);
 
 app.get('/api/now', async (c) => {
   const { snap } = await loadData(c.env);

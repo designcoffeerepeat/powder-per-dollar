@@ -1,0 +1,133 @@
+// Mountain search in the site header: a type-ahead dropdown of every resort that opens its
+// details page with the visitor's current trip settings. Mounted on every full-site page.
+import { api, esc, locTag } from './common.js';
+
+const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar'];
+
+/** Trip settings to carry over. The homepage sets window.tripQuery to read its search form. */
+function tripQuery() {
+  const src = typeof window.tripQuery === 'function' ? window.tripQuery() : new URLSearchParams(location.search);
+  const q = new URLSearchParams();
+  for (const k of TRIP_KEYS) if (src.get(k)) q.set(k, src.get(k));
+  if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || 'JFK');
+  return q;
+}
+
+const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Resorts matching the text, best first: name starts with it, a word in the name,
+ * then a word in the town, state or region, then anywhere. */
+function match(resorts, text) {
+  const t = norm(text.trim());
+  if (!t) return resorts;
+  const scored = [];
+  for (const r of resorts) {
+    const name = norm(r.name);
+    const rest = norm(`${r.town} ${r.state} ${r.regionLabel}`);
+    let s = -1;
+    if (name.startsWith(t)) s = 0;
+    else if (name.split(/[\s-]+/).some((w) => w.startsWith(t))) s = 1;
+    else if (rest.split(/[\s,]+/).some((w) => w.startsWith(t))) s = 2;
+    else if (name.includes(t) || rest.includes(t)) s = 3;
+    if (s >= 0) scored.push([s, r]);
+  }
+  return scored.sort((a, b) => a[0] - b[0]).map(([, r]) => r);
+}
+
+function mount() {
+  const header = document.querySelector('header.site');
+  if (!header || header.querySelector('.finder')) return;
+  header.querySelector('.logo').insertAdjacentHTML('afterend', `
+    <div class="finder">
+      <label class="sr-only" for="finder-input">Find a mountain</label>
+      <input id="finder-input" type="text" role="combobox" autocomplete="off" spellcheck="false"
+        placeholder="Find a mountain" aria-autocomplete="list" aria-expanded="false" aria-controls="finder-list" />
+      <button type="button" class="finder-toggle" tabindex="-1" aria-label="Show all mountains"></button>
+      <ul id="finder-list" role="listbox" aria-label="Mountains" hidden></ul>
+    </div>`);
+  const box = header.querySelector('.finder');
+  const input = box.querySelector('input');
+  const list = box.querySelector('ul');
+  let resorts = null;
+  let shown = [];
+  let active = -1;
+
+  async function load() {
+    if (resorts) return resorts;
+    try {
+      resorts = (await api('/api/resorts')).resorts;
+    } catch {
+      resorts = [];
+    }
+    return resorts;
+  }
+
+  function go(r) {
+    location.href = `/resort?id=${encodeURIComponent(r.id)}&${tripQuery()}`;
+  }
+
+  function setActive(i) {
+    active = i;
+    list.querySelectorAll('li[role=option]').forEach((li, j) => li.setAttribute('aria-selected', String(j === i)));
+    if (i >= 0) {
+      const li = list.children[i];
+      input.setAttribute('aria-activedescendant', li.id);
+      li.scrollIntoView({ block: 'nearest' });
+    } else input.removeAttribute('aria-activedescendant');
+  }
+
+  async function open() {
+    await load();
+    shown = match(resorts, input.value);
+    list.innerHTML = shown.length
+      ? shown.map((r, i) => `<li role="option" id="finder-${esc(r.id)}" aria-selected="false" data-i="${i}"><span class="finder-name">${esc(r.name)}</span>${locTag(r)}</li>`).join('')
+      : `<li class="finder-none">${resorts.length ? 'No mountain matches' : 'Could not load the mountains'}</li>`;
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    setActive(input.value.trim() && shown.length ? 0 : -1);
+  }
+
+  function close() {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    setActive(-1);
+  }
+
+  input.addEventListener('focus', open);
+  input.addEventListener('input', open);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) return open();
+      if (!shown.length) return;
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setActive((active + step + shown.length) % shown.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const r = shown[active] ?? (input.value.trim() ? shown[0] : null);
+      if (r) go(r);
+    } else if (e.key === 'Escape') {
+      if (!list.hidden) close();
+      else input.value = '';
+    }
+  });
+  // mousedown, not click, so the choice lands before the input loses focus.
+  list.addEventListener('mousedown', (e) => {
+    const li = e.target.closest('li[role=option]');
+    e.preventDefault();
+    if (li) go(shown[Number(li.dataset.i)]);
+  });
+  box.querySelector('.finder-toggle').addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    if (list.hidden) { input.focus(); open(); } else close();
+  });
+  input.addEventListener('blur', close);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) {
+      e.preventDefault();
+      input.focus();
+    }
+  });
+}
+
+mount();
