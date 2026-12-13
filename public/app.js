@@ -1,4 +1,5 @@
 import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate, flightLabel } from './common.js';
+import { terrainLine } from './terrain.js';
 
 const form = $('#search');
 const results = $('#results');
@@ -102,6 +103,7 @@ function render(data, q) {
         <h3><a class="stretch" href="/resort?id=${r.resort.id}&${detail}">${esc(r.resort.name)}</a><span class="badges">${passes}${flags}</span></h3>
         <div class="why">${esc(r.why) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
+        ${terrainLine(data.terrain?.resorts?.[r.resort.id], data.terrain?.checkedAt)}
       </div>
       <div class="price"><small>${r.cost.flightSource === 'live' ? 'real flight + est. stay' : 'estimated'}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') ? 'pass covers lifts' : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
       <div class="book"><span>Book:</span>${book}<a href="/resort?id=${r.resort.id}&${detail}#compare">Compare more sites</a></div>

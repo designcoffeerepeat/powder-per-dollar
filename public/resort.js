@@ -1,4 +1,5 @@
 import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, inches, usd } from './common.js';
+import { terrainAge, terrainSummary } from './terrain.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
@@ -33,6 +34,18 @@ function chart(w, tripStart, nights) {
     if (i % 3 === 0) out += `<text x="${x + (bw - 4) / 2}" y="${H - padB + 14}" font-size="10" text-anchor="middle" fill="var(--muted)">${d.slice(5).replace('-', '/')}</text>`;
   });
   return out + `<text x="${padL}" y="${H - 4}" font-size="10" fill="var(--muted)">Lighter bars are observed model snowfall; darker bars are forecast. Inches per day at mid-mountain.</text></svg>`;
+}
+
+function terrainPanel(t) {
+  const meter = (open, total) => (total ? `<span class="bar"><i style="--w:${Math.round((100 * (open ?? 0)) / total)}%"></i></span>` : '');
+  const row = (label, open, total) => `<tr><td>${label}</td><td class="num">${open ?? '?'} of ${total ?? '?'}</td><td>${meter(open, total)}</td></tr>`;
+  if (!t) return `<section class="panel"><h2>Lifts and trails open today</h2><p class="note">No lift report available for this resort yet.</p></section>`;
+  const reported = t.reportedAt ? new Date(t.reportedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
+  return `<section class="panel"><h2>Lifts and trails open today</h2>
+      <p>${esc(terrainSummary(t) || 'No counts reported')}</p>
+      <table class="terrain-table">${row('Lifts', t.liftsOpen, t.liftsTotal)}${row('Trails', t.trailsOpen, t.trailsTotal)}</table>
+      <p class="note">${reported ? `Resort report updated ${esc(reported)}${/out of date/.test(terrainAge(t)) ? ', so it may be out of date' : ''}. ` : ''}Checked ${ago(t.checkedAt)} from the <a href="${esc(t.url)}" target="_blank" rel="noopener">resort's report on OnTheSnow</a>. Counts are what the resort reports and can lag on busy mornings.</p>
+    </section>`;
 }
 
 async function main() {
@@ -76,6 +89,7 @@ async function main() {
       ${compare}
     </section>
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
+    ${terrainPanel(d.terrain)}
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
       <p class="note">Flight prices are the cheapest round-trip economy fare per person on Google Flights. "Checked" means we read that exact fare for your dates; "based on real fares" means your dates were not read yet, so we use this route's recent real fares adjusted for holidays and short notice. Fares change daily, so confirm with the Google Flights or Kayak link above. Lodging, ground and lift prices are estimates. Lifts are zero when your pass covers this resort.</p>
