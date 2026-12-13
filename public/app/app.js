@@ -79,13 +79,7 @@ async function showSetup(step) {
       <p class="lede">We'll only show resorts your pass covers, and leave lift tickets out of the price.</p>
       <div class="choices">${PASSES.map((p) => `<button type="button" class="choice${draft.pass === p.id ? ' on' : ''}" data-pass="${p.id}">${esc(p.label)}</button>`).join('')}</div>`;
   } else if (STEPS[step] === 'home') {
-    if (!draft.origin) {
-      try {
-        draft.origin = (await api('/api/where')).origin;
-      } catch {
-        draft.origin = 'JFK';
-      }
-    }
+    if (!draft.origin) draft.origin = 'JFK';
     body = `<h1>Where do you live?</h1>
       <p class="lede">Pick the airport you'd fly from. If a resort is close enough, we'll price a drive instead.</p>
       <label class="field"><span>Home airport</span>

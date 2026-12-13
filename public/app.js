@@ -139,8 +139,7 @@ async function loadStrip() {
 }
 
 // ---- Top 3 this week ----
-// Origin: the airport from the visitor's last search; otherwise the server picks the home airport
-// nearest their approximate location (no permission prompt), falling back to JFK.
+// Origin: the airport from the visitor's last search; otherwise JFK.
 const weekSel = $('#week-origin');
 
 function initWeek(meta) {
@@ -150,16 +149,15 @@ function initWeek(meta) {
     $('#origin').value = weekSel.value;
     loadWeek(weekSel.value);
   });
-  loadWeek(new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin'));
+  loadWeek(new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin') || 'JFK');
 }
 
 async function loadWeek(origin) {
   const box = $('#week-cards');
   try {
-    const w = await api('/api/week' + (origin ? `?origin=${encodeURIComponent(origin)}` : ''));
+    const w = await api(`/api/week?origin=${encodeURIComponent(origin)}`);
     weekSel.value = w.origin;
-    if (w.guessedOrigin && !localStorage.getItem('origin')) $('#origin').value = w.origin;
-    $('#week-note').textContent = `Arriving ${fmtDate(w.from)} to ${fmtDate(w.to)} · ${w.nights} nights, ${w.group} people${w.guessedOrigin ? ' · airport guessed from your location' : ''}`;
+    $('#week-note').textContent = `Arriving ${fmtDate(w.from)} to ${fmtDate(w.to)} · ${w.nights} nights, ${w.group} people`;
     if (!w.picks.length) {
       box.innerHTML = '<div class="empty">No resort has enough snow for a good trip this week. Try the full search below.</div>';
       return;
