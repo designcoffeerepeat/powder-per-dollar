@@ -45,7 +45,6 @@ export function deepLinks(resort: Resort, origin: string, gateway: string | null
   links.push(
     { kind: 'hotel', primary: true, label: 'Booking.com', url: `https://www.booking.com/searchresults.html?ss=${enc(town)}&checkin=${start}&checkout=${end}&group_adults=${group}&no_rooms=${rooms}&order=price` },
     { kind: 'hotel', label: 'Google Hotels', url: `https://www.google.com/travel/search?q=${enc(`hotels in ${town} ${start} to ${end} ${group} adults`)}` },
-    { kind: 'hotel', label: 'Kayak', url: `https://www.kayak.com/hotels/${enc(town)}/${start}/${end}/${group}adults/${rooms}rooms?sort=price_a` },
     { kind: 'hotel', label: 'Expedia', url: `https://www.expedia.com/Hotel-Search?destination=${enc(town)}&startDate=${start}&endDate=${end}&adults=${group}&rooms=${rooms}&sort=PRICE_LOW_TO_HIGH` },
     { kind: 'hotel', label: 'Hotels.com', url: `https://www.hotels.com/Hotel-Search?destination=${enc(town)}&startDate=${start}&endDate=${end}&adults=${group}&rooms=${rooms}&sort=PRICE_LOW_TO_HIGH` },
     { kind: 'home', primary: group >= 3, label: 'Airbnb', url: `https://www.airbnb.com/s/${enc(town)}/homes?checkin=${start}&checkout=${end}&adults=${group}` },

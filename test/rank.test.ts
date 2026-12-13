@@ -68,7 +68,7 @@ describe('deepLinks', () => {
     const links = deepLinks(RESORTS[0], 'JFK', 'EGE', '2027-01-15', 4, 3);
     const by = (k: string) => links.filter((l) => l.kind === k).map((l) => l.label);
     expect(by('flight')).toEqual(['Google Flights', 'Kayak', 'Skyscanner', 'Expedia', 'Momondo']);
-    expect(by('hotel')).toEqual(['Booking.com', 'Google Hotels', 'Kayak', 'Expedia', 'Hotels.com']);
+    expect(by('hotel')).toEqual(['Booking.com', 'Google Hotels', 'Expedia', 'Hotels.com']);
     expect(by('home')).toEqual(['Airbnb', 'Vrbo']);
     expect(by('car')).toEqual(['Kayak', 'Expedia', 'Skyscanner', 'Turo']);
     const url = (k: string, label: string) => links.find((l) => l.kind === k && l.label === label)!.url;

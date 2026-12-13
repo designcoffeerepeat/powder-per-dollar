@@ -9,7 +9,7 @@ import { addDays } from '../src/lib/dates';
 
 const start = addDays(new Date().toISOString().slice(0, 10), 30);
 const links = deepLinks(RESORT_BY_ID.alta, 'JFK', 'SLC', start, 4, 3);
-const BLOCK = /captcha|are you a (human|robot)|access denied|unusual traffic|verify you are|press & hold|blocked/i;
+const BLOCK = /captcha|are you a (human|robot)|bot or not|access denied|unusual traffic|verify (that )?you are|press & hold|blocked|security\/check/i;
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ locale: 'en-US', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' });
@@ -23,7 +23,7 @@ for (const l of links) {
     const text = (await page.locator('body').innerText().catch(() => '')).slice(0, 20000);
     const title = await page.title();
     const status = res?.status() ?? 0;
-    const blocked = BLOCK.test(title + ' ' + text.slice(0, 2000));
+    const blocked = status === 429 || BLOCK.test(title + ' ' + page.url() + ' ' + text.slice(0, 2000));
     const notFound = status === 404 || /page (not|can.t be) found|404/i.test(title);
     const keepsPlace = /salt lake|slc|sandy/i.test(text + page.url());
     const verdict = notFound ? 'BROKEN' : blocked ? 'blocked (bot check)' : keepsPlace ? 'ok' : 'check by hand';
