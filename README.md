@@ -76,6 +76,6 @@ npm test
 ## Known limits
 
 - Snowfall and depth are model values at mid-mountain elevation, not resort-reported numbers. Archive (ERA5) data is coarse and usually under-counts mountain snow, so "percent of normal" compares like with like but absolute season totals read low.
-- Flight prices are real but sampled: each route is read for one Friday departure with 4 nights per run, rotating over the next 10 weeks. Other dates and trip lengths use the route's recent real fares with holiday and short-notice markups. Routes never read yet fall back to the distance model and are labeled "estimate".
+- Flight prices are real but sampled: each route is read for one Sunday departure with 5 nights per run, rotating over the next 10 weeks. Other dates and trip lengths use the route's recent real fares with holiday and short-notice markups. Routes never read yet fall back to the distance model and are labeled "estimate".
 - The fare job reads Google Flights pages with no official API, so Google can change the page or slow down requests at any time. The job stops after 12 misses in a row and keeps the last good fares (they expire after 10 days). Pull requests that touch the fare reader run a small live probe of both readers.
 - No accounts, alerts or map yet (planned for V2).

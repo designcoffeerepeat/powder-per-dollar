@@ -25,7 +25,7 @@ async function init() {
   });
 
   const today = meta.today || new Date().toISOString().slice(0, 10);
-  const fri = nextFriday(today);
+  const defStart = defaultStart(today);
   const start = $('#start');
   start.min = addDays(today, 1);
   start.max = addDays(today, 180);
@@ -33,7 +33,10 @@ async function init() {
   // Restore from URL (shareable searches) or from the last visit.
   const q = new URLSearchParams(location.search);
   originSel.value = q.get('origin') || localStorage.getItem('origin') || 'JFK';
-  start.value = q.get('start') || fri;
+  start.value = q.get('start') || defStart;
+  // Defaults: all regions. A saved search link with no regions or pass meant all regions and no pass.
+  if (!q.get('regions')) form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = true; });
+  if (q.get('origin') && !q.get('pass')) form.pass.value = 'none';
   for (const [k, v] of q) {
     if (k === 'regions') v.split(',').forEach((r) => { const el = form.querySelector(`input[name=regions][value="${r}"]`); if (el) el.checked = true; });
     else if (k === 'nocar') form.nocar.checked = v === '1';
@@ -45,10 +48,11 @@ async function init() {
   initWeek(meta);
 }
 
-function nextFriday(today) {
-  const d = new Date(today + 'T00:00:00Z');
-  const ahead = ((5 - d.getUTCDay() + 7) % 7) || 7;
-  return addDays(today, ahead);
+// Default arrival: the Sunday nearest to two weeks out (11 to 17 days ahead). Matches src/lib/params.ts.
+function defaultStart(today) {
+  const target = addDays(today, 14);
+  const dow = new Date(target + 'T00:00:00Z').getUTCDay(); // 0 Sun
+  return addDays(target, dow <= 3 ? -dow : 7 - dow);
 }
 function addDays(iso, n) {
   return new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
@@ -62,7 +66,8 @@ function queryFromForm(sort) {
     if (v) q.set(k, v);
   }
   const regions = fd.getAll('regions');
-  if (regions.length) q.set('regions', regions.join(','));
+  const allRegions = form.querySelectorAll('input[name=regions]').length;
+  if (regions.length && regions.length < allRegions) q.set('regions', regions.join(','));
   if (fd.get('nocar')) q.set('nocar', '1');
   if (sort && sort !== 'value') q.set('sort', sort);
   return q;
