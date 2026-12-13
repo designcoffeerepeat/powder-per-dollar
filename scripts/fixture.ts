@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { RESORTS } from '../src/data/resorts';
 import { addDays } from '../src/lib/dates';
 import type { Climatology, Snapshot } from '../src/lib/types';
+import { ONTHESNOW_PATHS, reportUrl, type LiftsSnapshot } from '../src/lib/lifts';
 
 export function makeFixture(today: string): { snap: Snapshot; climo: Climatology } {
   let seed = 42;
@@ -29,10 +30,34 @@ export function makeFixture(today: string): { snap: Snapshot; climo: Climatology
   return { snap, climo };
 }
 
+/** Fake lift and trail counts, for local development only. */
+export function makeLiftsFixture(today: string): LiftsSnapshot {
+  let seed = 7;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  const out: LiftsSnapshot = { checkedAt: `${today}T12:30:00Z`, source: 'FIXTURE (synthetic, not real data)', resorts: {} };
+  for (const r of RESORTS) {
+    const liftsTotal = 6 + Math.floor(rand() * 30);
+    const trailsTotal = 50 + Math.floor(rand() * 250);
+    const share = rand();
+    const closed = share < 0.08;
+    out.resorts[r.id] = {
+      liftsOpen: closed ? 0 : Math.max(1, Math.round(liftsTotal * share)),
+      liftsTotal,
+      trailsOpen: closed ? 0 : Math.max(1, Math.round(trailsTotal * share * 0.8)),
+      trailsTotal,
+      open: !closed,
+      reportedAt: `${today}T${String(8 + Math.floor(rand() * 4)).padStart(2, '0')}:15:00Z`,
+      url: reportUrl(ONTHESNOW_PATHS[r.id] ?? ''),
+    };
+  }
+  return out;
+}
+
 if (process.argv[1]?.endsWith('fixture.ts')) {
   const today = process.argv[4] ?? new Date().toISOString().slice(0, 10);
   const { snap, climo } = makeFixture(today);
   writeFileSync(process.argv[2] ?? '.fixture-snapshot.json', JSON.stringify(snap));
   writeFileSync(process.argv[3] ?? '.fixture-climatology.json', JSON.stringify(climo));
+  writeFileSync('.fixture-lifts.json', JSON.stringify(makeLiftsFixture(today)));
   console.log(`Wrote fixture data for ${today}`);
 }
