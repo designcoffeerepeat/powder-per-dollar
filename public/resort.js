@@ -1,4 +1,4 @@
-import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, inches, usd } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, inches, locTag, usd } from './common.js';
 import { terrainAge, terrainSummary } from './terrain.js';
 
 const q = new URLSearchParams(location.search);
@@ -70,7 +70,8 @@ async function main() {
   const compare = linkGroups.map(([k, g]) => `<div class="compare-row"><h3>${KINDS[k]}</h3><div class="links">${g.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div></div>`).join('');
   $('#main').innerHTML = `
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
-    <p class="sub">${esc(r.town)} · ${esc(r.regionLabel)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} nights, ${p.group} ${p.group === 1 ? 'person' : 'people'}</p>
+    <div class="loc-row">${locTag(r)}</div>
+    <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} nights, ${p.group} ${p.group === 1 ? 'person' : 'people'}</p>
     <div class="grid2">
       <section class="panel"><h2>Snow score: ${s.score} / 100</h2>
         <table>

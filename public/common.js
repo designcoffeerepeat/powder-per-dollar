@@ -27,3 +27,9 @@ export function flightLabel(o) {
   if (o.flightSource === 'route') return `based on ${o.flightSamples} real fare${o.flightSamples === 1 ? '' : 's'} for this route`;
   return 'estimate, no real fares for this route yet';
 }
+
+/** Color coded tag with the resort's region and state or province, e.g. "Utah · UT". */
+export function locTag(r) {
+  const label = [r.regionLabel, r.state].filter(Boolean).join(' · ');
+  return `<span class="loc loc-${esc(r.region)}" title="${esc(r.town)}">${esc(label)}</span>`;
+}

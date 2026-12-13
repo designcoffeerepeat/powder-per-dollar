@@ -1,4 +1,4 @@
-import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate, flightLabel } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, inches, usd, fmtDate, flightLabel, locTag } from './common.js';
 import { terrainLine } from './terrain.js';
 
 const form = $('#search');
@@ -109,6 +109,7 @@ function render(data, q) {
       <div class="value"><b>${r.value}</b><span>value</span></div>
       <div>
         <h3><a class="stretch" href="/resort?id=${r.resort.id}&${detail}">${esc(r.resort.name)}</a><span class="badges">${passes}${flags}</span></h3>
+        <div class="loc-row">${locTag(r.resort)}</div>
         <div class="why">${esc(r.why) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
         ${terrainLine(data.terrain?.resorts?.[r.resort.id], data.terrain?.checkedAt)}
@@ -173,6 +174,7 @@ function weekCard(r, w) {
   return `<article class="week-card">
     <div class="week-rank">#${r.rank}</div>
     <h3><a class="stretch" href="/resort?id=${r.resort.id}&${q}">${esc(r.resort.name)}</a></h3>
+    <div class="loc-row">${locTag(r.resort)}</div>
     <div class="note">${fmtDate(r.start)} to ${fmtDate(r.end)}</div>
     <div class="week-stats">
       <div><b>${r.snow.score}</b><span>snow</span></div>

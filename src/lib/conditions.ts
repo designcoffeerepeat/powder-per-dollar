@@ -1,5 +1,5 @@
 import { CONDITION_SOURCES, ROAD_CAMS } from '../data/conditions';
-import type { Resort } from '../data/resorts';
+import { stateOf, type Resort } from '../data/resorts';
 
 export interface ConditionLink {
   label: string;
@@ -12,10 +12,7 @@ export interface ConditionLinks {
   forecasts: ConditionLink[];
 }
 
-/** Two-letter state or province from the resort's town, e.g. 'Vail, CO' -> 'CO'. */
-export function stateOf(resort: Resort): string {
-  return resort.town.split(',').pop()!.trim();
-}
+export { stateOf };
 
 /** Webcam and forecast links for a resort page. Plain links: no keys, no API calls. */
 export function conditionLinks(resort: Resort): ConditionLinks {

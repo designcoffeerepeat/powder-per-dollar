@@ -1,5 +1,5 @@
 import { AIRPORT_BY_IATA, type Airport } from '../data/airports';
-import { RESORTS, type Pass, type Region, type Resort } from '../data/resorts';
+import { REGION_LABELS, RESORTS, stateOf, type Pass, type Region, type Resort } from '../data/resorts';
 import { OUTLOOK } from '../data/outlook';
 import { cheapestOption, costOptions, type CostOption } from './cost';
 import { addDays, daysBetween } from './dates';
@@ -26,7 +26,7 @@ export interface SearchParams {
 }
 
 export interface Result {
-  resort: Pick<Resort, 'id' | 'name' | 'region' | 'country' | 'passes' | 'carNeeded' | 'town'>;
+  resort: Pick<Resort, 'id' | 'name' | 'region' | 'country' | 'passes' | 'carNeeded' | 'town'> & { regionLabel: string; state: string };
   start: string;
   snow: SnowParts;
   cost: CostOption;
@@ -92,7 +92,7 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
       const raw = Math.pow(snow.score, exp) / cost.total;
       if (!best || raw > best.raw) {
         best = {
-          resort: { id: resort.id, name: resort.name, region: resort.region, country: resort.country, passes: resort.passes, carNeeded: resort.carNeeded, town: resort.town },
+          resort: { id: resort.id, name: resort.name, region: resort.region, country: resort.country, passes: resort.passes, carNeeded: resort.carNeeded, town: resort.town, regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
           start,
           snow,
           cost,

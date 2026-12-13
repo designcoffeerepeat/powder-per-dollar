@@ -114,4 +114,7 @@ export const RESORTS: Resort[] = [
 
 export const RESORT_BY_ID: Record<string, Resort> = Object.fromEntries(RESORTS.map((x) => [x.id, x]));
 
+/** Two-letter state or province from the resort's town, e.g. 'Vail, CO' -> 'CO'. */
+export const stateOf = (x: Pick<Resort, 'town'>) => x.town.split(',').pop()!.trim();
+
 export const midElevation = (x: Resort) => Math.round((x.baseM + x.summitM) / 2);
