@@ -57,12 +57,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .links { display: flex; flex-wrap: wrap; gap: 8px; }
 .links a { padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-size: 14px; }
 .links a:hover { border-color: var(--accent); }
+.clinks { list-style: none; padding: 0; margin: 8px 0 0; }
+.clinks li { padding: 6px 0; border-top: 1px solid var(--line); }
+.clinks li:first-child { border-top: 0; }
+tr.powder td:nth-child(2) { color: var(--accent); font-weight: 600; }
 .chart svg { width: 100%; height: auto; display: block; }
 footer { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; font-size: 12px; color: var(--muted); }
 .strip { display: flex; gap: 8px; overflow-x: auto; margin: 14px 0 0; }
 .strip a { flex: 0 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13px; text-decoration: none; color: var(--ink); }
 .strip a b { color: var(--accent); }
-.clinks { list-style: none; padding: 0; margin: 8px 0 0; }
-.clinks li { padding: 6px 0; border-top: 1px solid var(--line); }
-.clinks li:first-child { border-top: 0; }
-tr.powder td:nth-child(2) { color: var(--accent); font-weight: 600; }
