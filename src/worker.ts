@@ -11,6 +11,7 @@ import { addDays } from './lib/dates';
 import { bestPick, parseWeeks } from './lib/pick';
 import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
+import { mountainRow } from './lib/mountains';
 import { DEFAULT_ORIGIN, topThisWeek } from './lib/week';
 import type { Climatology, Snapshot } from './lib/types';
 import type { FareStore } from './lib/fares';
@@ -87,6 +88,17 @@ app.get('/api/resorts', (c) =>
       .sort((a, b) => a.name.localeCompare(b.name)),
   }),
 );
+
+// Every resort with terrain open, recent and upcoming snow, base and season, for the All mountains page.
+app.get('/api/mountains', async (c) => {
+  const { snap, climo, lifts } = await loadData(c.env);
+  return c.json({
+    generatedAt: snap?.generatedAt ?? null,
+    terrainCheckedAt: lifts?.checkedAt ?? null,
+    regions: Object.entries(REGION_LABELS).map(([id, label]) => ({ id, label })),
+    mountains: RESORTS.map((r) => mountainRow(r, snap?.resorts[r.id], climo?.resorts[r.id], lifts?.resorts[r.id])),
+  });
+});
 
 app.get('/api/now', async (c) => {
   const { snap } = await loadData(c.env);

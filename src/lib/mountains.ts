@@ -1,0 +1,90 @@
+// One row per resort for the "All mountains" page: terrain open, recent and upcoming snow, base and season.
+import { REGION_LABELS, stateOf, type Resort } from '../data/resorts';
+import type { ResortTerrain } from './lifts';
+import { normalToDate } from './snow';
+import type { ResortWeather } from './types';
+
+/** A forecast day with at least this much snow counts as a storm day (about 4 in.). */
+export const STORM_DAY_CM = 10;
+
+export interface MountainRow {
+  id: string;
+  name: string;
+  town: string;
+  state: string;
+  region: string;
+  regionLabel: string;
+  passes: string[];
+  verticalM: number;
+  summitM: number;
+  pctOpen: number | null; // trails open out of all trails; null when unknown or closed
+  terrain: ResortTerrain | null;
+  last24hCm: number | null;
+  last72hCm: number | null;
+  last7dCm: number | null;
+  next3dCm: number | null;
+  next7dCm: number | null;
+  next16dCm: number | null;
+  /** Biggest single forecast day in the next 7 days, if it reaches STORM_DAY_CM. */
+  storm: { date: string; cm: number } | null;
+  rainNext7d: boolean;
+  depthCm: number | null;
+  seasonCm: number | null;
+  pctOfNormal: number | null;
+}
+
+const round = (x: number | null) => (x == null ? null : Math.round(x));
+
+/** Snow summed over day offsets [from, to] relative to today (inclusive), clipped to the data we have. */
+export function sumDays(w: ResortWeather, from: number, to: number): number {
+  let cm = 0;
+  for (let i = Math.max(0, w.todayIndex + from); i <= Math.min(w.dates.length - 1, w.todayIndex + to); i++) cm += w.snowCm[i] ?? 0;
+  return cm;
+}
+
+export function percentOpen(t: ResortTerrain | null | undefined): number | null {
+  if (!t || t.open === false || !t.trailsTotal || t.trailsOpen == null) return null;
+  return Math.round((100 * t.trailsOpen) / t.trailsTotal);
+}
+
+export function mountainRow(resort: Resort, w: ResortWeather | undefined, climo: number[] | undefined, terrain: ResortTerrain | undefined): MountainRow {
+  let storm: MountainRow['storm'] = null;
+  let rainNext7d = false;
+  let pctOfNormal: number | null = null;
+  if (w) {
+    for (let i = w.todayIndex; i <= Math.min(w.dates.length - 1, w.todayIndex + 7); i++) {
+      const cm = w.snowCm[i] ?? 0;
+      if (cm >= STORM_DAY_CM && (!storm || cm > storm.cm)) storm = { date: w.dates[i], cm: Math.round(cm) };
+      if ((w.rainMm?.[i] ?? 0) >= 2) rainNext7d = true;
+    }
+    if (climo && w.seasonCm != null) {
+      const normal = normalToDate(climo, w.dates[w.todayIndex]);
+      if (normal > 5) pctOfNormal = Math.round((w.seasonCm / normal) * 100);
+    }
+  }
+  const has = (f: () => number) => (w ? Math.round(f()) : null);
+  return {
+    id: resort.id,
+    name: resort.name,
+    town: resort.town,
+    state: stateOf(resort),
+    region: resort.region,
+    regionLabel: REGION_LABELS[resort.region],
+    passes: resort.passes,
+    verticalM: resort.summitM - resort.baseM,
+    summitM: resort.summitM,
+    pctOpen: percentOpen(terrain),
+    terrain: terrain ?? null,
+    last24hCm: has(() => sumDays(w!, 0, 0)),
+    last72hCm: has(() => sumDays(w!, -2, 0)),
+    last7dCm: has(() => sumDays(w!, -6, 0)),
+    next3dCm: has(() => sumDays(w!, 1, 3)),
+    next7dCm: has(() => sumDays(w!, 1, 7)),
+    next16dCm: has(() => sumDays(w!, 1, 16)),
+    storm,
+    rainNext7d,
+    depthCm: round(w?.depthCm ?? null),
+    seasonCm: round(w?.seasonCm ?? null),
+    pctOfNormal,
+  };
+}
