@@ -67,9 +67,9 @@ describe('parseSearch', () => {
     expect(() => q('origin=DEN&nights=40')).toThrow(ParamError);
     expect(() => q('origin=DEN&pass=gold')).toThrow(ParamError);
   });
-  it('defaults to next Friday, 4 nights, 2 people', () => {
+  it('defaults to the Sunday two weeks out, 5 nights, 1 person', () => {
     const p = q('origin=den');
-    expect(p).toMatchObject({ origin: 'DEN', start: '2027-01-15', nights: 4, group: 2, pass: null });
+    expect(p).toMatchObject({ origin: 'DEN', start: '2027-01-24', nights: 5, group: 1, pass: null });
   });
 });
 

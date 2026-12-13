@@ -9,10 +9,10 @@ import { daysBetween } from '../src/lib/dates';
 import { haversineKm } from '../src/lib/geo';
 import { KM_PER_MILE } from '../src/lib/cost';
 import { LIVE_MAX_AGE_DAYS, fareKey, type FareStore } from '../src/lib/fares';
-import { nextFriday } from '../src/lib/params';
+import { DEFAULT_NIGHTS, nextSunday } from '../src/lib/params';
 import { addDays } from '../src/lib/dates';
 
-export const SAMPLE_NIGHTS = 4; // the site's default trip length
+export const SAMPLE_NIGHTS = DEFAULT_NIGHTS; // the site's default trip length
 export const SAMPLE_WEEKS = 10;
 const MIN_MILES = 150; // closer than this, the site never offers a flight worth reading
 
@@ -45,14 +45,14 @@ export function allRoutes(): [string, string][] {
 }
 
 export function sampleDates(today: string): string[] {
-  const first = nextFriday(today);
+  const first = nextSunday(today);
   return Array.from({ length: SAMPLE_WEEKS }, (_, i) => addDays(first, i * 7));
 }
 
 /**
  * Each route gets one date per run. Routes with no data go first, then the stalest.
- * The date is the nearest sample Friday that has no recent reading, so the default search
- * (next Friday, 4 nights) usually has an exact fare.
+ * The date is the nearest sample Sunday that has no recent reading, so the default search
+ * (the Sunday about two weeks out, 5 nights) usually has an exact fare.
  */
 export function planRun(store: FareStore | null, today: string, max: number): PlanItem[] {
   const dates = sampleDates(today);
@@ -64,7 +64,7 @@ export function planRun(store: FareStore | null, today: string, max: number): Pl
     };
     const newest = list.length ? Math.min(...list.map((s) => daysBetween(s.at.slice(0, 10), today))) : Infinity;
     // Near dates must stay current for exact quotes; later dates just need any reading.
-    const d = dates.find((x, i) => (i < 2 ? ageOf(x) > LIVE_MAX_AGE_DAYS - 1 : ageOf(x) === Infinity)) ?? dates.reduce((a, b) => (ageOf(b) > ageOf(a) ? b : a));
+    const d = dates.find((x, i) => (i < 3 ? ageOf(x) > LIVE_MAX_AGE_DAYS - 1 : ageOf(x) === Infinity)) ?? dates.reduce((a, b) => (ageOf(b) > ageOf(a) ? b : a));
     return { from, to, d, n: SAMPLE_NIGHTS, newest, order };
   });
   rows.sort((a, b) => b.newest - a.newest || a.order - b.order);

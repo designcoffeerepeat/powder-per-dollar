@@ -8,6 +8,10 @@ const PRIORITIES: Priority[] = ['powder', 'balanced', 'budget'];
 const FLEX: Flex[] = ['exact', 'plusminus3', 'next3weeks', 'thisweek'];
 const SORTS = ['value', 'snow', 'cost'] as const;
 
+/** Default search trip; public/index.html and public/app.js use the same values. */
+export const DEFAULT_NIGHTS = 5;
+export const DEFAULT_GROUP = 1;
+
 export class ParamError extends Error {}
 
 const int = (v: string | null, def: number, min: number, max: number, name: string) => {
@@ -21,12 +25,12 @@ const int = (v: string | null, def: number, min: number, max: number, name: stri
 export function parseSearch(q: URLSearchParams, today: string): SearchParams {
   const origin = (q.get('origin') || '').toUpperCase();
   if (!AIRPORT_BY_IATA[origin]?.origin) throw new ParamError('origin must be a supported home airport code');
-  const start = q.get('start') || nextFriday(today);
+  const start = q.get('start') || defaultStart(today);
   if (!isIsoDate(start)) throw new ParamError('start must be YYYY-MM-DD');
   if (start <= today) throw new ParamError('start must be after today');
   if (start > addDays(today, 180)) throw new ParamError('start must be within 180 days');
-  const nights = int(q.get('nights'), 4, 2, 10, 'nights');
-  const group = int(q.get('group'), 2, 1, 8, 'group');
+  const nights = int(q.get('nights'), DEFAULT_NIGHTS, 2, 10, 'nights');
+  const group = int(q.get('group'), DEFAULT_GROUP, 1, 8, 'group');
   const passRaw = q.get('pass') || '';
   const pass = passRaw === '' || passRaw === 'none' ? null : (passRaw as Pass);
   if (pass && !PASSES.includes(pass)) throw new ParamError('unknown pass');
@@ -43,8 +47,14 @@ export function parseSearch(q: URLSearchParams, today: string): SearchParams {
   return { origin, start, nights, group, pass, budget, regions, noCar: q.get('nocar') === '1', priority, flex, sort };
 }
 
-export function nextFriday(today: string): string {
-  const dow = new Date(today + 'T00:00:00Z').getUTCDay(); // 0 Sun .. 5 Fri
-  const ahead = ((5 - dow + 7) % 7) || 7;
-  return addDays(today, ahead);
+export function nextSunday(today: string): string {
+  const dow = new Date(today + 'T00:00:00Z').getUTCDay();
+  return addDays(today, (7 - dow) % 7 || 7);
+}
+
+/** Default arrival: the Sunday nearest to two weeks out (11 to 17 days ahead). */
+export function defaultStart(today: string): string {
+  const target = addDays(today, 14);
+  const dow = new Date(target + 'T00:00:00Z').getUTCDay(); // 0 Sun
+  return addDays(target, dow <= 3 ? -dow : 7 - dow);
 }
