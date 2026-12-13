@@ -1,4 +1,5 @@
 import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, usd } from './common.js';
+import { conditionsHtml } from './conditions.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
@@ -70,6 +71,7 @@ async function main() {
       </section>
     </div>
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
+    ${conditionsHtml(d)}
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
       <p class="note">All prices are model estimates, not live fares. Flights come from a distance formula with holiday and short-notice markups, replaced by real spot checks on some routes. Use the Google Flights or Kayak link above for the actual price today. Lifts are zero when your pass covers this resort.</p>

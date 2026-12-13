@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { AIRPORTS, AIRPORT_BY_IATA } from './data/airports';
 import { REGION_LABELS, RESORT_BY_ID, midElevation } from './data/resorts';
 import { OUTLOOK } from './data/outlook';
+import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
 import { daysBetween } from './lib/dates';
 import { deepLinks } from './lib/links';
@@ -115,6 +116,7 @@ app.get('/api/resort/:id', async (c) => {
       options,
       links: deepLinks(resort, p.origin, options[0]?.gateway ?? resort.gateways[0]?.iata ?? null, p.start, p.nights, p.group),
       outlook: { phase: OUTLOOK.phase, updated: OUTLOOK.updated, summary: OUTLOOK.summary[resort.region] },
+      conditions: conditionLinks(resort),
     });
   } catch (e) {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
