@@ -9,10 +9,17 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="site"><a class="logo" href="/">Powder per Dollar</a><nav><a href="/">Search</a><a href="/about">About the numbers</a></nav></header>
+  <header class="site"><a class="logo" href="/">Powder per Dollar</a><nav><a href="#week">This week</a><a href="/about">About the numbers</a><a class="cta" href="#search">Plan a trip</a></nav></header>
   <main>
-    <h1>Where's the best snow for your money?</h1>
-    <p class="sub">Ski resorts across North America ranked by snow now, the 16-day forecast and the season, against an estimated trip cost.</p>
+    <section class="hero">
+      <div>
+        <h1>Where's the best snow for your money?</h1>
+        <p class="sub">Ski resorts across North America ranked by snow now, the 16-day forecast and the season, against an estimated trip cost.</p>
+        <a class="btn-dark" href="#search">Find my trip</a>
+      </div>
+      <img class="art" src="/img/hero.svg" alt="" width="600" height="500" />
+    </section>
+    <div class="passes-row" aria-label="Passes we price"><span>Epic</span><span>Ikon</span><span>Indy</span><span>Mountain Collective</span><span>Lift tickets</span></div>
     <section class="week" id="week" aria-labelledby="week-h">
       <div class="week-head">
         <h2 id="week-h">Top 3 this week</h2>
@@ -21,6 +28,7 @@
       </div>
       <div class="week-cards" id="week-cards"><div class="empty">Finding this week's best trips...</div></div>
     </section>
+    <div class="sec-head"><h2>Plan a trip</h2><p>Pick your home airport, dates and pass. We rank every resort by snow against what the trip really costs.</p></div>
     <form class="search" id="search">
       <label>Home airport<select name="origin" id="origin" required></select></label>
       <label>Arrive<input type="date" name="start" id="start" required /></label>

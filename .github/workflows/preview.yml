@@ -1,0 +1,33 @@
+name: Preview branch
+# Uploads a preview version of the site for a design branch. It does not change the live site.
+on:
+  push:
+    branches: ['claude/**', 'design/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Check for Cloudflare token
+        id: token
+        env: { TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
+        run: |
+          if [ -z "$TOKEN" ]; then echo "CLOUDFLARE_API_TOKEN not set; skipping preview."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Upload preview version
+        if: steps.token.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          alias=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's#[^a-z0-9]#-#g; s#--*#-#g; s#^-##' | cut -c1-40 | sed 's#-$##')
+          npx wrangler versions upload --preview-alias "$alias" --message "Preview of $BRANCH" 2>&1 | tee upload.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' upload.log | grep "^https://$alias-" | head -1)
+          echo "Preview URL: ${url:-see log above}"
+          echo "### Preview: ${url:-see log}" >> "$GITHUB_STEP_SUMMARY"
