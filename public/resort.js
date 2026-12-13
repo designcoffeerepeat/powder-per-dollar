@@ -50,7 +50,9 @@ async function main() {
   const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from ${esc(p.origin)}` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(p.origin)} to ${esc(o.gateway)}`}</td><td class="num">${usd(o.flight)}${o.flightSource ? `<br><span class="note src-${o.flightSource}">${esc(flightLabel(o))}</span>` : ''}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
   const climoMonth = d.climatology ? d.climatology[Number(p.start.slice(5, 7)) - 1] : null;
   const gw = d.gateways.map((g) => `<tr><td>${esc(g.name)} (${g.iata})</td><td class="num">${Math.floor(g.driveMin / 60)}h ${g.driveMin % 60}m</td><td class="num">${Math.floor(g.stormMin / 60)}h ${g.stormMin % 60}m</td></tr>`).join('');
-  const linkGroups = ['flight', 'lodging', 'car'].map((k) => d.links.filter((l) => l.kind === k)).filter((g) => g.length);
+  const KINDS = { flight: `Flights${best?.gateway && best.mode === 'fly' ? `, ${esc(p.origin)} to ${esc(best.gateway)}` : ''}`, hotel: 'Hotels', home: 'Vacation rentals', car: `Rental cars${best?.gateway ? ` at ${esc(best.gateway)}` : ''}` };
+  const linkGroups = Object.keys(KINDS).map((k) => [k, d.links.filter((l) => l.kind === k)]).filter(([, g]) => g.length);
+  const compare = linkGroups.map(([k, g]) => `<div class="compare-row"><h3>${KINDS[k]}</h3><div class="links">${g.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div></div>`).join('');
   $('#main').innerHTML = `
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
     <p class="sub">${esc(r.town)} · ${esc(r.regionLabel)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} nights, ${p.group} ${p.group === 1 ? 'person' : 'people'}</p>
@@ -66,10 +68,13 @@ async function main() {
       <section class="panel"><h2>Trip cost: ${best ? usd(best.total) : 'n/a'} per person</h2>
         <p class="note">${best?.flightSource === 'live' ? `Flight is a real Google Flights fare checked ${fmtDate(best.flightChecked)}.` : best?.flightSource === 'route' ? `Flight is based on ${best.flightSamples} real Google Flights fares for this route, adjusted for your dates.` : best?.flightSource === 'model' ? 'Flight is an estimate: we have no real fares for this route yet.' : ''} Lodging, car and lift prices are estimates.</p>
         <p class="note">${esc(r.carNote)} Car: ${r.carNeeded === 'no' ? 'not needed' : r.carNeeded}.${best?.peakLabel ? ` ${esc(best.peakLabel)} pricing applied.` : ''}</p>
-        <div class="links">${linkGroups.flat().map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>
-        <p class="note">Links open the search with your dates filled in. We earn nothing from them.</p>
+        <p><a href="#compare">Book or compare prices on ${new Set(d.links.map((l) => l.label)).size} sites</a></p>
       </section>
     </div>
+    <section class="panel" id="compare"><h2>Book and compare prices</h2>
+      <p class="note">Each link opens that site's search with your route, dates (${fmtDate(p.start)} to ${fmtDate(new Date(Date.parse(p.start + 'T00:00:00Z') + p.nights * 864e5).toISOString().slice(0, 10))}) and group of ${p.group} filled in, sorted by lowest price where the site allows it. We earn nothing from these links.</p>
+      ${compare}
+    </section>
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>

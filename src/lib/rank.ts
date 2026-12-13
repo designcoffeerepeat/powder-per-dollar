@@ -4,6 +4,7 @@ import { OUTLOOK } from '../data/outlook';
 import { cheapestOption, costOptions, type CostOption } from './cost';
 import { addDays, daysBetween } from './dates';
 import type { FareStore } from './fares';
+import { deepLinks, type DeepLink } from './links';
 import { snowScore, type SnowParts } from './snow';
 import type { Climatology, Snapshot } from './types';
 
@@ -34,6 +35,7 @@ export interface Result {
   belowFloor: boolean;
   overBudget: boolean;
   why: string;
+  book: DeepLink[]; // one booking link each for flight, lodging and car
 }
 
 export const EXPONENT: Record<Priority, number> = { powder: 2, balanced: 1.5, budget: 1 };
@@ -98,10 +100,12 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
           belowFloor: snow.score < SNOW_FLOOR,
           overBudget: p.budget != null && cost.total > p.budget,
           why: whyLine(snow, cost, p.origin),
+          book: [],
         };
       }
     }
     if (!best) continue;
+    best.book = deepLinks(resort, p.origin, best.cost.gateway, best.start, p.nights, p.group).filter((l) => l.primary);
     if (p.budget != null && best.cost.total > p.budget * 1.15) continue; // hide well over budget
     results.push(best);
   }

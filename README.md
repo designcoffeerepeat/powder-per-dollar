@@ -2,7 +2,7 @@
 
 A website that ranks North American ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
 
-**Status:** MVP. Snow data is real (once the ingest job runs). **Flight prices are real Google Flights fares** read twice a day by a scheduled job; lodging, car and lift prices are still estimates. Every price says which kind it is, and every resort page links to Google Flights, Kayak, Booking.com, Airbnb and Vrbo with your dates filled in.
+**Status:** MVP. Snow data is real (once the ingest job runs). **Flight prices are real Google Flights fares** read twice a day by a scheduled job; lodging, car and lift prices are still estimates. Every price says which kind it is, and every result has booking links, and every resort page links to 15 booking and price comparison sites (Google Flights, Kayak, Skyscanner, Expedia, Momondo, Booking.com, Google Hotels, Hotels.com, Airbnb, Vrbo, Turo and more) with the route, dates and group size filled in.
 
 ## How it works
 
@@ -66,7 +66,7 @@ npm test
 - Prices in `src/data/` are estimates as of Dec 2026. Spot-check 20 popular searches against Google Flights and Kayak and adjust `fareFactor`, `carDailyUsd` and `hotelNightlyUsd`.
 - Pass membership changes every season; verify against the Epic, Ikon, Indy and Mountain Collective resort lists.
 - Peak travel dates live in `src/lib/dates.ts`. The seasonal outlook in `src/data/outlook.ts` should be updated from NOAA CPC monthly.
-- Deep link formats in `src/lib/links.ts` can change without notice; click through a few before launch.
+- Deep link formats in `src/lib/links.ts` can change without notice. The "Check booking links" workflow opens every link in a browser each Monday and on pull requests that change them; many travel sites show bot checks to cloud browsers, so read its report rather than trusting a green run.
 
 ## Known limits
 

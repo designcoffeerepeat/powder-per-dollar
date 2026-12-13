@@ -66,8 +66,24 @@ describe('parseSearch', () => {
 describe('deepLinks', () => {
   it('builds flight, lodging and car links with dates', () => {
     const links = deepLinks(RESORTS[0], 'JFK', 'EGE', '2027-01-15', 4, 3);
-    expect(links.map((l) => l.label)).toEqual(['Google Flights', 'Kayak flights', 'Booking.com', 'Airbnb', 'Vrbo', 'Kayak cars']);
-    expect(links[1].url).toBe('https://www.kayak.com/flights/JFK-EGE/2027-01-15/2027-01-19/3adults');
-    expect(links[2].url).toContain('checkin=2027-01-15&checkout=2027-01-19&group_adults=3&no_rooms=2');
+    const by = (k: string) => links.filter((l) => l.kind === k).map((l) => l.label);
+    expect(by('flight')).toEqual(['Google Flights', 'Kayak', 'Skyscanner', 'Expedia', 'Momondo']);
+    expect(by('hotel')).toEqual(['Booking.com', 'Google Hotels', 'Kayak', 'Expedia', 'Hotels.com']);
+    expect(by('home')).toEqual(['Airbnb', 'Vrbo']);
+    expect(by('car')).toEqual(['Kayak', 'Expedia', 'Skyscanner', 'Turo']);
+    const url = (k: string, label: string) => links.find((l) => l.kind === k && l.label === label)!.url;
+    expect(url('flight', 'Kayak')).toBe('https://www.kayak.com/flights/JFK-EGE/2027-01-15/2027-01-19/3adults?sort=price_a');
+    expect(url('flight', 'Skyscanner')).toContain('/jfk/ege/270115/270119/?adultsv2=3');
+    expect(url('flight', 'Expedia')).toContain('departure%3A01%2F15%2F2027TANYT');
+    expect(url('hotel', 'Booking.com')).toContain('checkin=2027-01-15&checkout=2027-01-19&group_adults=3&no_rooms=2');
+    expect(url('car', 'Kayak')).toBe('https://www.kayak.com/cars/EGE/2027-01-15/2027-01-19?sort=price_a');
+    // One primary link per kind on result cards; groups of 3+ get the vacation rental too.
+    expect(links.filter((l) => l.primary).map((l) => l.kind)).toEqual(['flight', 'hotel', 'home', 'car']);
+    expect(deepLinks(RESORTS[0], 'JFK', 'EGE', '2027-01-15', 4, 2).filter((l) => l.primary).map((l) => l.kind)).toEqual(['flight', 'hotel', 'car']);
+  });
+
+  it('leaves out flights and cars when driving from home', () => {
+    const links = deepLinks(RESORTS[0], 'DEN', null, '2027-01-15', 4, 2);
+    expect(links.some((l) => l.kind === 'flight' || l.kind === 'car')).toBe(false);
   });
 });
