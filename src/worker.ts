@@ -7,6 +7,8 @@ import { costOptions } from './lib/cost';
 import { daysBetween } from './lib/dates';
 import { deepLinks } from './lib/links';
 import { ParamError, parseSearch } from './lib/params';
+import { addDays } from './lib/dates';
+import { bestPick, parseWeeks } from './lib/pick';
 import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
 import { DEFAULT_ORIGIN, nearestOrigin, topThisWeek } from './lib/week';
@@ -155,6 +157,42 @@ app.get('/api/resort/:id', async (c) => {
       terrain: lifts?.resorts[resort.id] ? { checkedAt: lifts.checkedAt, ...lifts.resorts[resort.id] } : null,
       conditions: conditionLinks(resort),
     });
+  } catch (e) {
+    if (e instanceof ParamError) return c.json({ error: e.message }, 400);
+    throw e;
+  }
+});
+
+// Home airport nearest the visitor (Cloudflare's IP location), for the phone app's first-run setup.
+// Redirects to a URL that names the airport, so the edge cache never shares one person's guess.
+app.get('/api/where', (c) => {
+  const origin = (c.req.query('origin') || '').toUpperCase();
+  const a = AIRPORT_BY_IATA[origin];
+  if (a?.origin) return c.json({ origin: a.iata, name: a.name });
+  const cf = (c.req.raw as { cf?: { latitude?: string; longitude?: string } }).cf;
+  const lat = Number(cf?.latitude);
+  const lon = Number(cf?.longitude);
+  const guess = (cf?.latitude && cf?.longitude && Number.isFinite(lat) && Number.isFinite(lon) && nearestOrigin(lat, lon)) || DEFAULT_ORIGIN;
+  const res = c.redirect(`/api/where?origin=${guess}`, 302);
+  res.headers.set('Cache-Control', 'private, no-store');
+  return res;
+});
+
+// The phone app's one answer: the #1 trip across the chosen weeks (any arrival day in each week).
+// Takes origin, pass, group and nights like /api/search, plus weeks=YYYY-MM-DD,... (week starts).
+app.get('/api/pick', async (c) => {
+  const { snap, climo, fares, lifts } = await loadData(c.env);
+  if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
+  const today = todayOf(snap);
+  const q = new URLSearchParams(new URL(c.req.url).search);
+  let weeks: string[];
+  try {
+    weeks = parseWeeks(q.get('weeks') || '', today);
+    q.set('start', addDays(today, 1)); // replaced per week; only here so the shared parser validates the rest
+    q.delete('regions');
+    const base = parseSearch(q, today);
+    if (!weeks.length) return c.json({ weeks, nights: base.nights, group: base.group, best: null, runnersUp: [], thin: false, generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, today });
+    return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, today, ...bestPick(base, weeks, snap, climo, fares, lifts) });
   } catch (e) {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
     throw e;
