@@ -23,6 +23,8 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now`, `/api/week` |
 | `src/lib/week.ts` | Homepage "Top 3 this week": best value trips arriving in the next 7 days |
 | `public/` | The website (plain HTML, CSS and JS; no build step) |
+| `public/app/` | Phone app at `/app/` (installable PWA): first-run questions, a week calendar, and the #1 trip. Phones opening `/` are sent here by `public/mobile.js` |
+| `src/lib/pick.ts` | `/api/pick`: the single best trip across chosen weeks, reusing the main ranking |
 | `scripts/ingest.ts` | Fetches forecasts and season-to-date snowfall |
 | `src/lib/fares.ts` | Turns stored real fares into a price for any date: exact ("checked") or route-based |
 | `scripts/fare-plan.ts` | Picks which routes and dates the fare job reads each run |
