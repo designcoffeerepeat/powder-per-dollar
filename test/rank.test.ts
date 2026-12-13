@@ -32,6 +32,16 @@ describe('rankTrips', () => {
     expect(nocar.every((r) => r.resort.carNeeded === 'no')).toBe(true);
   });
 
+  it('labels each result with its region and state or province', () => {
+    const res = rankTrips(q('origin=DEN&start=2027-01-15'), snap, climo);
+    const taos = res.find((r) => r.resort.id === 'taos')!;
+    expect(taos.resort.regionLabel).toBe('Southern Rockies');
+    expect(taos.resort.state).toBe('NM');
+    const whistler = res.find((r) => r.resort.id === 'whistler')!;
+    expect(whistler.resort.state).toBe('BC');
+    for (const r of res) expect(r.resort.state).toMatch(/^[A-Z]{2}$/);
+  });
+
   it('hides trips well over budget and flags slightly over', () => {
     const res = rankTrips(q('origin=MIA&start=2027-01-15&budget=1200'), snap, climo);
     expect(res.every((r) => r.cost.total <= 1200 * 1.15)).toBe(true);

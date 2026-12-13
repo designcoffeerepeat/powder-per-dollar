@@ -104,3 +104,22 @@ footer { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; font-size: 12p
 .week-stats b { display: block; font-size: 18px; }
 .week-stats span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .week-card small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* Region and state tag. One hue per region; text and fill both pass WCAG AA contrast in light and dark mode. */
+.loc-row { margin: 3px 0 2px; }
+.loc { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 1px 8px 1px 7px; border-radius: 99px;
+  color: hsl(var(--h) 70% 27%); background: hsl(var(--h) 75% 93%); border: 1px solid hsl(var(--h) 55% 82%); }
+.loc::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--h) 65% 45%); }
+@media (prefers-color-scheme: dark) {
+  .loc { color: hsl(var(--h) 75% 82%); background: hsl(var(--h) 35% 20%); border-color: hsl(var(--h) 35% 32%); }
+  .loc::before { background: hsl(var(--h) 70% 62%); }
+}
+.loc-utah { --h: 5; }
+.loc-southern-rockies { --h: 28; }
+.loc-california { --h: 45; }
+.loc-northern-rockies { --h: 95; }
+.loc-pnw { --h: 145; }
+.loc-eastern-canada { --h: 185; }
+.loc-colorado { --h: 215; }
+.loc-western-canada { --h: 265; }
+.loc-northeast { --h: 315; }
