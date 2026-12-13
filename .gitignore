@@ -3,5 +3,6 @@ node_modules
 .dev.vars
 snapshot.json
 climatology.json
+lifts.json
 existing.json
 .fixture-*.json

@@ -1,0 +1,149 @@
+// Lifts and trails open, as reported by each resort through OnTheSnow.
+// The parser runs in the GitHub Actions job (scripts/lifts.ts); the types are shared with the Worker.
+
+export interface ResortTerrain {
+  liftsOpen: number | null;
+  liftsTotal: number | null;
+  trailsOpen: number | null;
+  trailsTotal: number | null;
+  open: boolean | null; // resort says it is operating today; null if unknown
+  reportedAt: string | null; // when the resort last updated its report (ISO)
+  url: string; // the OnTheSnow report page we read
+}
+
+export interface LiftsSnapshot {
+  checkedAt: string; // when our job read the reports (ISO)
+  source: string;
+  resorts: Record<string, ResortTerrain>;
+}
+
+export const ONTHESNOW_BASE = 'https://www.onthesnow.com';
+
+/** Our resort id -> OnTheSnow path (region/slug). Verified against the OnTheSnow sitemap, Dec 2026. */
+export const ONTHESNOW_PATHS: Record<string, string> = {
+  vail: 'colorado/vail',
+  'beaver-creek': 'colorado/beaver-creek',
+  breckenridge: 'colorado/breckenridge',
+  keystone: 'colorado/keystone',
+  copper: 'colorado/copper-mountain-resort',
+  'arapahoe-basin': 'colorado/arapahoe-basin-ski-area',
+  'winter-park': 'colorado/winter-park-resort',
+  steamboat: 'colorado/steamboat',
+  'aspen-snowmass': 'colorado/aspen-snowmass',
+  'crested-butte': 'colorado/crested-butte-mountain-resort',
+  telluride: 'colorado/telluride',
+  taos: 'new-mexico/taos-ski-valley',
+  alta: 'utah/alta-ski-area',
+  snowbird: 'utah/snowbird',
+  brighton: 'utah/brighton-resort',
+  solitude: 'utah/solitude-mountain-resort',
+  'park-city': 'utah/park-city-mountain-resort',
+  'deer-valley': 'utah/deer-valley-resort',
+  snowbasin: 'utah/snowbasin',
+  'jackson-hole': 'wyoming/jackson-hole',
+  'big-sky': 'montana/big-sky-resort',
+  'sun-valley': 'idaho/sun-valley',
+  brundage: 'idaho/brundage-mountain-resort',
+  'palisades-tahoe': 'california/palisades-tahoe',
+  northstar: 'california/northstar-california',
+  heavenly: 'california/heavenly-mountain-resort',
+  kirkwood: 'california/kirkwood',
+  mammoth: 'california/mammoth-mountain-ski-area',
+  crystal: 'washington/crystal-mountain-wa',
+  'stevens-pass': 'washington/stevens-pass-resort',
+  'mission-ridge': 'washington/mission-ridge',
+  'mt-bachelor': 'oregon/mt-bachelor',
+  whistler: 'british-columbia/whistler-blackcomb',
+  revelstoke: 'british-columbia/revelstoke-mountain',
+  'banff-sunshine': 'alberta/banff-sunshine',
+  'lake-louise': 'alberta/lake-louise',
+  'big-white': 'british-columbia/big-white',
+  stowe: 'vermont/stowe-mountain-resort',
+  sugarbush: 'vermont/sugarbush',
+  killington: 'vermont/killington-resort',
+  stratton: 'vermont/stratton-mountain',
+  'jay-peak': 'vermont/jay-peak',
+  'bolton-valley': 'vermont/bolton-valley',
+  'sunday-river': 'maine/sunday-river',
+  sugarloaf: 'maine/sugarloaf',
+  tremblant: 'quebec/tremblant',
+};
+
+export const reportUrl = (path: string) => `${ONTHESNOW_BASE}/${path}/skireport`;
+
+const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null);
+
+/**
+ * Read lifts and trails from an OnTheSnow ski report page.
+ * The page is a Next.js app; its data is streamed as `self.__next_f.push([1,"..."])` chunks that,
+ * joined, form lines of `<hex id>:<json>`. Objects point at each other with "$<id>" strings.
+ * We find the resort object whose slug matches and follow its lifts, runs and status pointers.
+ * Falls back to the schema.org JSON-LD block (open counts only, no totals).
+ */
+export function parseReport(html: string, slug: string, url: string): ResortTerrain | null {
+  const flight = [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)]
+    .map((m) => {
+      try {
+        return JSON.parse(m[1]) as string;
+      } catch {
+        return '';
+      }
+    })
+    .join('');
+  const rows: Record<string, any> = {};
+  for (const line of flight.split('\n')) {
+    const m = line.match(/^([0-9a-f]+):(\{.*\})$/);
+    if (!m) continue;
+    try {
+      rows[m[1]] = JSON.parse(m[2]);
+    } catch {
+      /* not a plain JSON row */
+    }
+  }
+  const deref = (v: unknown) => (typeof v === 'string' && v.startsWith('$') ? rows[v.slice(1)] : v);
+  const r = Object.values(rows).find((v) => v && v.slug === slug && 'lifts' in v && 'runs' in v);
+  if (r) {
+    const lifts = deref(r.lifts) ?? {};
+    const runs = deref(r.runs) ?? {};
+    const status = deref(r.status) ?? {};
+    const out: ResortTerrain = {
+      liftsOpen: num(lifts.open),
+      liftsTotal: num(lifts.total) || null,
+      trailsOpen: num(runs.open),
+      trailsTotal: num(runs.total) || null,
+      open: status.openFlag === 1 ? true : typeof status.openFlag === 'number' ? false : null,
+      reportedAt: typeof r.updatedAt === 'string' ? r.updatedAt : null,
+      url,
+    };
+    if (out.liftsTotal != null || out.trailsTotal != null) return out;
+  }
+  return parseJsonLd(html, url);
+}
+
+function parseJsonLd(html: string, url: string): ResortTerrain | null {
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
+    let d: any;
+    try {
+      d = JSON.parse(m[1]);
+    } catch {
+      continue;
+    }
+    if (d?.['@type'] !== 'SkiResort' || !Array.isArray(d.additionalProperty)) continue;
+    const prop = (name: string) => d.additionalProperty.find((p: any) => p?.name === name)?.value;
+    const trailsOpen = num(prop('Open trails'));
+    const liftsOpen = num(prop('Open lifts'));
+    if (trailsOpen == null && liftsOpen == null) return null;
+    const status = prop('Resort status');
+    const day = prop('Last snow report update');
+    return {
+      liftsOpen,
+      liftsTotal: null,
+      trailsOpen,
+      trailsTotal: null,
+      open: status === 'Open' ? true : typeof status === 'string' ? false : null,
+      reportedAt: typeof day === 'string' ? day : null,
+      url,
+    };
+  }
+  return null;
+}

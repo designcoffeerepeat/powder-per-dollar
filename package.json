@@ -4,7 +4,7 @@
   "description": "Ski trips ranked by snow quality per dollar",
   "scripts": {
     "dev": "wrangler dev",
-    "dev:seed": "tsx scripts/fixture.ts && wrangler kv key put snow:latest --path=.fixture-snapshot.json --binding SNOW_KV --local && wrangler kv key put climatology:v1 --path=.fixture-climatology.json --binding SNOW_KV --local",
+    "dev:seed": "tsx scripts/fixture.ts && wrangler kv key put snow:latest --path=.fixture-snapshot.json --binding SNOW_KV --local && wrangler kv key put climatology:v1 --path=.fixture-climatology.json --binding SNOW_KV --local && wrangler kv key put lifts:latest --path=.fixture-lifts.json --binding SNOW_KV --local",
     "test": "vitest run",
     "typecheck": "tsc",
     "ingest": "tsx scripts/ingest.ts snapshot.json",

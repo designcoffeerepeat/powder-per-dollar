@@ -49,6 +49,10 @@ npm test
 5. **Deploy**: push to `main` (or run the "Test and deploy" workflow). The site appears at `https://powder-per-dollar.<your-subdomain>.workers.dev`.
 6. **Load data**: in the Actions tab, run "Build climatology" once (re-run it if it stops early; it resumes), then run "Ingest snow data". After that, ingest runs on its own 4 times a day.
 
+## Lifts and trails open
+
+`scripts/lifts.ts` reads each resort's ski report page on OnTheSnow (resort-reported lifts and trails open, plus when the resort last updated it) and writes `lifts:latest` to Workers KV. The "Update lifts and trails open" workflow runs it hourly from 12:00 to 03:00 UTC, about 16 runs and 16 KV writes a day, roughly 1 minute each. Resort-to-page mapping lives in `src/lib/lifts.ts`; the parser reads the page's embedded Next.js data and falls back to its schema.org block. If OnTheSnow changes its page format the job fails loudly (fewer than half the resorts parsed) and the site keeps showing the last good counts with their age.
+
 ## Free-tier budget
 
 | Service | Use | Free limit |
