@@ -30,6 +30,7 @@ export function flightLabel(o) {
 
 /** Color coded tag with the resort's region and state or province, e.g. "Utah · UT". */
 export function locTag(r) {
-  const label = [r.regionLabel, r.state].filter(Boolean).join(' · ');
+  const label = [r.regionLabel, r.state || r.town?.split(',').pop().trim()].filter(Boolean).join(' · ');
+  if (!label) return '';
   return `<span class="loc loc-${esc(r.region)}" title="${esc(r.town)}">${esc(label)}</span>`;
 }
