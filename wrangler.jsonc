@@ -13,5 +13,7 @@
     // Namespace "powder-per-dollar-SNOW_KV"
     { "binding": "SNOW_KV", "id": "4f26052a7e4e4bb18d18bd055c246fb0" }
   ],
+  // Changes on every deploy; used to start a fresh API edge cache so old responses never meet new pages.
+  "version_metadata": { "binding": "CF_VERSION" },
   "observability": { "enabled": true }
 }

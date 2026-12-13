@@ -17,6 +17,7 @@ import type { LiftsSnapshot } from './lib/lifts';
 export interface Env {
   SNOW_KV: KVNamespace;
   ASSETS: Fetcher;
+  CF_VERSION?: { id: string };
 }
 
 const SNAPSHOT_KEY = 'snow:latest';
@@ -46,16 +47,20 @@ const todayOf = (snap: Snapshot) => {
 
 const app = new Hono<{ Bindings: Env }>();
 
-// Edge cache for GET API responses, keyed by the full URL.
+// Edge cache for GET API responses, keyed by the full URL plus the deployed version, so a deploy
+// never serves API data shaped for the previous version of the pages.
 app.use('/api/*', async (c, next) => {
   if (c.req.method !== 'GET') return next();
   const cache = (caches as unknown as { default: Cache }).default;
-  const hit = await cache.match(c.req.raw);
+  const keyUrl = new URL(c.req.url);
+  keyUrl.searchParams.set('__v', c.env.CF_VERSION?.id ?? 'dev');
+  const key = new Request(keyUrl.toString(), { method: 'GET' });
+  const hit = await cache.match(key);
   if (hit) return hit;
   await next();
   if (c.res.status === 200) {
-    c.res.headers.set('Cache-Control', `public, max-age=300, s-maxage=${EDGE_TTL}`);
-    c.executionCtx.waitUntil(cache.put(c.req.raw, c.res.clone()));
+    c.res.headers.set('Cache-Control', `public, max-age=60, s-maxage=${EDGE_TTL}`);
+    c.executionCtx.waitUntil(cache.put(key, c.res.clone()));
   }
 });
 
