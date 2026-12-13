@@ -63,8 +63,11 @@ form.search .wide > span:first-child { font-weight: 500; }
 form.search .wide label { flex-direction: row; align-items: center; gap: 6px; font-weight: 400; }
 form.search input[type='checkbox'] { width: 18px; height: 18px; padding: 0; accent-color: var(--ink); }
 form.search .region-bulk { display: inline-flex; gap: 14px; }
+form.search .region-group { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+form.search .region-group > b { font-weight: 500; min-width: 120px; }
 form.search button[type='submit'] { margin-left: auto; margin-right: 220px; }
 @media (max-width: 760px) { form.search { padding: 28px 22px; border-radius: 32px; } form.search::after { width: 180px; height: 120px; opacity: 0.5; } form.search button[type='submit'] { margin: 0; width: 100%; } }
+select.units { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); margin-right: 8px; }
 button.linkbtn { background: none; color: var(--ink); padding: 0; border-radius: 0; font-weight: 500; font-size: 15px; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }
 button.linkbtn:hover { background: none; color: var(--ink); text-decoration-color: var(--ink); }
 button { font: inherit; background: var(--ink); color: #fff; border: 0; border-radius: var(--radius-sm); padding: 16px 34px; cursor: pointer; font-weight: 500; font-size: 17px; }
@@ -238,3 +241,13 @@ header.site .finder { position: relative; flex: 0 1 300px; min-width: 200px; }
 .finder-name { font-weight: 500; }
 .finder li.finder-none { color: var(--muted); cursor: default; }
 @media (max-width: 860px) { header.site .finder { order: 3; flex: 1 1 100%; } }
+
+/* Europe: same hue wheel, offset so its hues sit between the North American ones. Dashed border marks Europe. */
+.loc-french-alps { --h: 240; }
+.loc-swiss-alps { --h: 340; }
+.loc-austrian-alps { --h: 70; }
+.loc-italian-alps { --h: 120; }
+.loc-pyrenees { --h: 165; }
+.loc-nordics { --h: 200; }
+.loc-eastern-europe { --h: 290; }
+.loc-french-alps, .loc-swiss-alps, .loc-austrian-alps, .loc-italian-alps, .loc-pyrenees, .loc-nordics, .loc-eastern-europe { border-style: dashed; }

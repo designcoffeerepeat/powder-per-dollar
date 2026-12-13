@@ -15,12 +15,24 @@ const PEAKS: { from: string; to: string; mult: number; label: string }[] = [
   { from: '2027-12-18', to: '2028-01-02', mult: 1.4, label: 'Holidays' },
 ];
 
-/** Highest peak multiplier touching any night of the stay. */
-export function peakFor(start: string, nights: number): { mult: number; label: string | null } {
+/**
+ * European lodging and lift peaks: Christmas, the staggered February school holidays
+ * (France, Germany, UK and the Netherlands overlap from early February to early March) and Easter.
+ * Flights from North America still follow the US list above.
+ */
+const EUROPE_PEAKS: typeof PEAKS = [
+  { from: '2026-12-19', to: '2027-01-03', mult: 1.4, label: 'Holidays' },
+  { from: '2027-02-06', to: '2027-03-07', mult: 1.25, label: 'European school holidays' },
+  { from: '2027-03-20', to: '2027-04-04', mult: 1.15, label: 'Easter' },
+  { from: '2027-12-18', to: '2028-01-02', mult: 1.4, label: 'Holidays' },
+];
+
+/** Highest peak multiplier touching any night of the stay. Pass europe=true for lodging at a European resort. */
+export function peakFor(start: string, nights: number, europe = false): { mult: number; label: string | null } {
   const s = toDay(start);
   const e = s + Math.max(nights, 1) - 1;
   let best = { mult: 1, label: null as string | null };
-  for (const p of PEAKS) {
+  for (const p of europe ? EUROPE_PEAKS : PEAKS) {
     if (toDay(p.from) <= e && toDay(p.to) >= s && p.mult > best.mult) best = { mult: p.mult, label: p.label };
   }
   return best;

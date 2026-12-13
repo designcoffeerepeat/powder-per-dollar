@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { CONDITION_SOURCES, ROAD_CAMS } from '../src/data/conditions';
-import { RESORTS } from '../src/data/resorts';
+import { RESORTS, inEurope } from '../src/data/resorts';
 import { conditionLinks, stateOf } from '../src/lib/conditions';
 
 describe('conditionLinks', () => {
   it('has webcams and forecasts for every resort', () => {
     for (const r of RESORTS) {
       expect(CONDITION_SOURCES[r.id], r.id).toBeDefined();
-      expect(ROAD_CAMS[stateOf(r)], `${r.id} ${stateOf(r)}`).toBeDefined();
       const c = conditionLinks(r);
-      expect(c.webcams.length).toBe(3);
-      expect(c.forecasts.length).toBe(3);
+      if (inEurope(r)) {
+        // skiresort.com cams; Meteoblue, avalanche bulletin and Snow-Forecast.com
+        expect(c.webcams.length, r.id).toBe(1);
+        expect(c.forecasts.length, r.id).toBe(3);
+      } else {
+        expect(ROAD_CAMS[stateOf(r)], `${r.id} ${stateOf(r)}`).toBeDefined();
+        expect(c.webcams.length).toBe(3);
+        expect(c.forecasts.length).toBe(3);
+      }
       for (const l of [...c.webcams, ...c.forecasts]) expect(l.url).toMatch(/^https:\/\//);
     }
   });
@@ -25,5 +31,15 @@ describe('conditionLinks', () => {
     const vail = RESORTS.find((r) => r.id === 'vail')!;
     expect(conditionLinks(whistler).forecasts[0].url).toContain('weather.gc.ca');
     expect(conditionLinks(vail).forecasts[0].url).toContain('forecast.weather.gov');
+  });
+
+  it('uses Meteoblue, the Swiss avalanche bulletin and skiresort.com cams for Zermatt', () => {
+    const c = conditionLinks(RESORTS.find((r) => r.id === 'zermatt')!);
+    expect(c.forecasts.map((l) => l.url)).toEqual([
+      'https://www.meteoblue.com/en/weather/week/46.0207N7.7491E',
+      'https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/',
+      'https://www.snow-forecast.com/resorts/Zermatt/6day/mid',
+    ]);
+    expect(c.webcams[0].url).toBe('https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/webcams/');
   });
 });

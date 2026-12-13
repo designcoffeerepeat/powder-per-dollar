@@ -78,6 +78,28 @@ export const AIRPORTS: Airport[] = [
   { iata: 'YLW', name: 'Kelowna', lat: 49.9561, lon: -119.3778, origin: false, fareFactor: 1.3, carDailyUsd: 90 },
   { iata: 'SAF', name: 'Santa Fe', lat: 35.6171, lon: -106.0894, origin: false, fareFactor: 1.4, carDailyUsd: 90 },
   { iata: 'PWM', name: 'Portland, Maine', lat: 43.6462, lon: -70.3093, origin: false, fareFactor: 1.2, carDailyUsd: 85 },
+  // European ski gateways (not home airports). fareFactor is calibrated so a JFK round trip in
+  // winter lands near typical Google Flights prices; real fares from the fare job replace it.
+  { iata: 'GVA', name: 'Geneva', lat: 46.2381, lon: 6.109, origin: false, fareFactor: 0.9, carDailyUsd: 75 },
+  { iata: 'ZRH', name: 'Zurich', lat: 47.4582, lon: 8.5555, origin: false, fareFactor: 0.9, carDailyUsd: 85 },
+  { iata: 'LYS', name: 'Lyon', lat: 45.7256, lon: 5.0811, origin: false, fareFactor: 1.0, carDailyUsd: 65 },
+  { iata: 'TRN', name: 'Turin', lat: 45.2008, lon: 7.6497, origin: false, fareFactor: 1.05, carDailyUsd: 60 },
+  { iata: 'MXP', name: 'Milan Malpensa', lat: 45.6306, lon: 8.7281, origin: false, fareFactor: 0.8, carDailyUsd: 55 },
+  { iata: 'BGY', name: 'Milan Bergamo', lat: 45.6739, lon: 9.7042, origin: false, fareFactor: 1.0, carDailyUsd: 55 },
+  { iata: 'VRN', name: 'Verona', lat: 45.3957, lon: 10.8885, origin: false, fareFactor: 1.05, carDailyUsd: 60 },
+  { iata: 'VCE', name: 'Venice', lat: 45.5053, lon: 12.3519, origin: false, fareFactor: 0.9, carDailyUsd: 60 },
+  { iata: 'INN', name: 'Innsbruck', lat: 47.2602, lon: 11.3439, origin: false, fareFactor: 1.15, carDailyUsd: 75 },
+  { iata: 'SZG', name: 'Salzburg', lat: 47.7933, lon: 13.0043, origin: false, fareFactor: 1.1, carDailyUsd: 70 },
+  { iata: 'MUC', name: 'Munich', lat: 48.3538, lon: 11.7861, origin: false, fareFactor: 0.85, carDailyUsd: 70 },
+  { iata: 'TLS', name: 'Toulouse', lat: 43.6291, lon: 1.3638, origin: false, fareFactor: 1.0, carDailyUsd: 55 },
+  { iata: 'BCN', name: 'Barcelona', lat: 41.2974, lon: 2.0833, origin: false, fareFactor: 0.8, carDailyUsd: 50 },
+  { iata: 'OSL', name: 'Oslo', lat: 60.1976, lon: 11.1004, origin: false, fareFactor: 0.85, carDailyUsd: 80 },
+  { iata: 'ARN', name: 'Stockholm Arlanda', lat: 59.6519, lon: 17.9186, origin: false, fareFactor: 0.85, carDailyUsd: 75 },
+  { iata: 'OSD', name: 'Åre Östersund', lat: 63.1944, lon: 14.5003, origin: false, fareFactor: 1.2, carDailyUsd: 85 },
+  { iata: 'KTT', name: 'Kittilä', lat: 67.701, lon: 24.8468, origin: false, fareFactor: 1.35, carDailyUsd: 90 },
+  { iata: 'KRN', name: 'Kiruna', lat: 67.822, lon: 20.3368, origin: false, fareFactor: 1.35, carDailyUsd: 90 },
+  { iata: 'SOF', name: 'Sofia', lat: 42.6967, lon: 23.4114, origin: false, fareFactor: 1.0, carDailyUsd: 40 },
+  { iata: 'KRK', name: 'Kraków', lat: 50.0777, lon: 19.7848, origin: false, fareFactor: 0.95, carDailyUsd: 45 },
 ];
 
 export const AIRPORT_BY_IATA: Record<string, Airport> = Object.fromEntries(AIRPORTS.map((a) => [a.iata, a]));

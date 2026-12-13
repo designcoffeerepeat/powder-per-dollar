@@ -6,9 +6,12 @@
 
 export interface ConditionSources {
   cams: string;
-  openSnow: string;
+  openSnow?: string; // North America only
   snowForecast: string;
 }
+
+/** European resorts: webcams from skiresort.com (it gathers each resort's official cams on one page). */
+const sr = (slug: string, snowForecast: string): ConditionSources => ({ cams: `https://www.skiresort.com/en/ski-resort/${slug}/webcams/`, snowForecast });
 
 export const CONDITION_SOURCES: Record<string, ConditionSources> = {
   // Colorado
@@ -66,6 +69,61 @@ export const CONDITION_SOURCES: Record<string, ConditionSources> = {
   sugarloaf: { cams: 'https://www.sugarloaf.com/mountain-report#cam', openSnow: 'sugarloaf', snowForecast: 'Sugarloaf' },
   // Eastern Canada
   tremblant: { cams: 'https://www.tremblant.ca/mountain-village/webcams', openSnow: 'catremblant', snowForecast: 'Tremblant' },
+  // Europe (checked Dec 2026: every skiresort.com and Snow-Forecast.com slug below loaded)
+  chamonix: sr('grands-montets-argentiere-chamonix', 'Chamonix'),
+  megeve: sr('megeve-saint-gervais', 'Megeve'),
+  'val-disere': sr('tignes-val-disere', 'Val-d-Isere'),
+  tignes: sr('tignes-val-disere', 'Tignes'),
+  courchevel: sr('les-3-vallees-val-thorens-les-menuires-meribel-courchevel', 'Courchevel'),
+  meribel: sr('les-3-vallees-val-thorens-les-menuires-meribel-courchevel', 'Meribel'),
+  'val-thorens': sr('les-3-vallees-val-thorens-les-menuires-meribel-courchevel', 'Val-Thorens'),
+  'les-arcs': sr('les-arcs-peisey-vallandry-paradiski', 'Les-Arcs'),
+  'la-plagne': sr('la-plagne-paradiski', 'La-Plagne'),
+  'alpe-dhuez': sr('alpe-dhuez', 'Alpe-d-Huez'),
+  'les-2-alpes': sr('les-2-alpes', 'Les-Deux-Alpes'),
+  avoriaz: sr('les-portes-du-soleil-morzine-avoriaz-les-gets-chatel-morgins-champery', 'Avoriaz'),
+  'serre-chevalier': sr('serre-chevalier-briancon-chantemerle-villeneuve-la-salle-le-monetier-les-bains', 'Serre-Chevalier'),
+  zermatt: sr('zermatt-breuil-cervinia-valtournenche-matterhorn', 'Zermatt'),
+  verbier: sr('4-vallees-verbier-la-tzoumaz-nendaz-veysonnaz-thyon', 'Verbier'),
+  'st-moritz': sr('st-moritz-corviglia', 'St-Moritz'),
+  'davos-klosters': sr('parsenn-davos-klosters', 'Davos'),
+  laax: sr('laax-flims-falera', 'Flims-Laax'),
+  andermatt: sr('andermatt-oberalp-sedrun', 'Andermatt'),
+  'crans-montana': sr('crans-montana', 'Crans-Montana'),
+  'saas-fee': sr('saas-fee', 'Saas-Fee'),
+  engelberg: sr('titlis-engelberg', 'Engelberg'),
+  grindelwald: sr('kleine-scheidegg-maennlichen-grindelwald-wengen', 'Grindelwald'),
+  'st-anton': sr('st-anton-st-christoph-stuben-lech-zuers-warth-schroecken-ski-arlberg', 'St-Anton'),
+  'lech-zurs': sr('st-anton-st-christoph-stuben-lech-zuers-warth-schroecken-ski-arlberg', 'Lech'),
+  ischgl: sr('ischgl-samnaun-silvretta-arena', 'Ischgl'),
+  kitzbuhel: sr('kitzski-kitzbuehel-kirchberg', 'Kitzbuhel'),
+  solden: sr('soelden', 'Solden'),
+  obergurgl: sr('gurgl-obergurgl-hochgurgl', 'Obergurgl'),
+  mayrhofen: sr('mayrhofen-penken-ahorn-rastkogel-eggalm-mountopolis', 'Mayrhofen'),
+  saalbach: sr('saalbach-hinterglemm-leogang-fieberbrunn-skicircus', 'Saalbach'),
+  kaprun: sr('kitzsteinhorn-maiskogel-kaprun', 'Kaprun'),
+  pitztal: sr('pitztal-glacier-pitztaler-gletscher', 'Pitztal'),
+  montafon: sr('silvretta-montafon', 'Montafon'),
+  garmisch: sr('garmisch-classic-garmisch-partenkirchen', 'Garmisch-Partenkirchen'),
+  cortina: sr('cortina-dampezzo', 'Cortina'),
+  'val-gardena': sr('val-gardena-groeden', 'Santa-Cristina'),
+  'alta-badia': sr('alta-badia', 'Corvara'),
+  'val-di-fassa': sr('belvedere-col-rodella-ciampac-buffaure-canazei-campitello-alba-pozza-di-fassa', 'Canazei'),
+  'madonna-di-campiglio': sr('madonna-di-campiglio-pinzolo-folgarida-marilleva', 'Madonna-di-Campiglio'),
+  cervinia: sr('zermatt-breuil-cervinia-valtournenche-matterhorn', 'Cervinia'),
+  courmayeur: sr('courmayeur-checrouit-val-veny', 'Courmayeur'),
+  pila: sr('pila', 'Pila'),
+  livigno: sr('livigno', 'Livigno'),
+  sestriere: sr('via-lattea-sestriere-sauze-doulx-san-sicario-claviere-montgenevre', 'Sestriere'),
+  grandvalira: sr('grandvalira-pas-de-la-casa-grau-roig-soldeu-el-tarter-canillo-encamp', 'Pas-de-la-Casa'),
+  baqueira: sr('baqueira-beret', 'Baqueira-Beret'),
+  are: sr('aare', 'Are-Duved'),
+  hemsedal: sr('hemsedal', 'Hemsedal'),
+  trysil: sr('trysil', 'Trysill'),
+  levi: sr('levi', 'Levi'),
+  riksgransen: sr('riksgraensen', 'Riksgransen'),
+  bansko: sr('bansko', 'Bansko'),
+  jasna: sr('jasna-nizke-tatry-chopok', 'Jasna-Chopok'),
 };
 
 // Official road camera pages by state or province (the drive up is often the hard part).
@@ -85,3 +143,11 @@ export const ROAD_CAMS: Record<string, { label: string; url: string }> = {
   ME: { label: 'New England 511 cams', url: 'https://newengland511.org/cctv' },
   QC: { label: 'Québec 511 cams', url: 'https://www.quebec511.info/en/' },
 };
+
+// European national avalanche services (EAWS members). Keyed by the country in the resort's town.
+export const AVALANCHE: Record<string, { label: string; url: string }> = {
+  Switzerland: { label: 'SLF avalanche bulletin', url: 'https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/' },
+  Austria: { label: 'Avalanche.report (Tyrol and neighbors)', url: 'https://avalanche.report/' },
+  Italy: { label: 'Avalanche bulletins (EAWS map)', url: 'https://www.avalanches.org/' },
+};
+export const AVALANCHE_DEFAULT = { label: 'Avalanche bulletins (EAWS map)', url: 'https://www.avalanches.org/' };

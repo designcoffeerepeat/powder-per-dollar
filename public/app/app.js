@@ -1,6 +1,6 @@
 // Phone app: a short first-run interview, then one control (which weeks you can go)
 // and one answer (the #1 trip for those weeks). Settings live in localStorage on the device.
-import { api, esc, fmtDate, inches, usd } from '/common.js';
+import { api, esc, fmtDate, snow, snowShort, usd } from '/common.js';
 
 const KEY = 'ppd.app.v1';
 const root = document.getElementById('root');
@@ -237,10 +237,10 @@ function reasons(p, data) {
   const d = p.snow.details;
   const out = [];
   // Snow
-  if (d.tripSnowCm != null && d.tripSnowCm >= 8) out.push({ k: 'snow', t: `${inches(d.tripSnowCm)} in. of new snow forecast around your dates` });
-  if (p.new72hCm >= 8) out.push({ k: 'snow', t: `${inches(p.new72hCm)} in. fell in the last 3 days` });
+  if (d.tripSnowCm != null && d.tripSnowCm >= 8) out.push({ k: 'snow', t: `${snow(d.tripSnowCm)} of new snow forecast around your dates` });
+  if (p.new72hCm >= 8) out.push({ k: 'snow', t: `${snow(p.new72hCm)} fell in the last 3 days` });
   if (d.pctOfNormal != null && d.pctOfNormal >= 90) out.push({ k: 'snow', t: `Season snowfall is ${d.pctOfNormal}% of normal` });
-  if (d.depthCm != null && d.depthCm >= 75) out.push({ k: 'snow', t: `${inches(d.depthCm)} in. base` });
+  if (d.depthCm != null && d.depthCm >= 75) out.push({ k: 'snow', t: `${snow(d.depthCm)} base` });
   if (d.mode === 'far') out.push({ k: 'info', t: 'Too far out for a forecast, so this pick leans on the season so far and normal snowfall for the month' });
   // Terrain
   if (p.terrain && p.terrain.open !== false && p.terrain.trailsTotal && p.terrain.trailsOpen != null) {
@@ -273,13 +273,13 @@ function renderPick(data, q) {
   const maxCm = Math.max(5, ...forecast.map((d) => d.snowCm));
   const chart = forecast.length ? `<div class="daily" aria-label="Snow forecast for your trip days">${p.days.map((d) => d.snowCm == null
     ? `<div class="day na"><i style="--h:0%"></i><b>?</b><span>${new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'narrow', timeZone: 'UTC' })}</span></div>`
-    : `<div class="day"><i style="--h:${Math.round((100 * d.snowCm) / maxCm)}%"></i><b>${inches(d.snowCm)}"</b><span>${new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'narrow', timeZone: 'UTC' })}</span></div>`).join('')}</div>` : '';
+    : `<div class="day"><i style="--h:${Math.round((100 * d.snowCm) / maxCm)}%"></i><b>${snowShort(d.snowCm)}</b><span>${new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'narrow', timeZone: 'UTC' })}</span></div>`).join('')}</div>` : '';
   const primary = (kind) => p.links.find((l) => l.kind === kind && l.primary) || p.links.find((l) => l.kind === kind);
   const btn = (kind, label) => {
     const l = primary(kind);
     return l ? `<a class="book-btn" href="${esc(l.url)}" target="_blank" rel="noopener">${label}<small>${esc(l.label)}</small></a>` : '';
   };
-  const more = p.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc({ flight: 'Flights', hotel: 'Hotels', home: 'Rentals', car: 'Car' }[l.kind])} on ${esc(l.label)}</a>`).join('');
+  const more = p.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc({ flight: 'Flights', hotel: 'Hotels', home: 'Rentals', car: 'Car', transfer: 'Transfers' }[l.kind])} on ${esc(l.label)}</a>`).join('');
   const groundLabel = c.groundType === 'own car' ? 'Driving' : c.groundType === 'shuttle' ? 'Shuttle' : 'Rental car';
   const rows = [
     c.mode === 'fly' && c.flight > 0 ? ['Flight', c.flight] : null,
@@ -300,7 +300,7 @@ function renderPick(data, q) {
     <div class="stats">
       <div><b>${p.snow.score}</b><span>snow score</span></div>
       <div><b>${usd(c.total)}</b><span>per person</span></div>
-      <div><b>${p.snow.details.tripSnowCm != null ? `${inches(p.snow.details.tripSnowCm)}"` : `${inches(p.new72hCm)}"`}</b><span>${p.snow.details.tripSnowCm != null ? 'forecast' : 'last 3 days'}</span></div>
+      <div><b>${p.snow.details.tripSnowCm != null ? snowShort(p.snow.details.tripSnowCm) : snowShort(p.new72hCm)}</b><span>${p.snow.details.tripSnowCm != null ? 'forecast' : 'last 3 days'}</span></div>
     </div>
     <h3>Why go</h3>
     <ul class="reasons">${reasons(p, data).map((r) => `<li class="r-${r.k}"><i aria-hidden="true">${ICONS[r.k]}</i><span>${r.t}</span></li>`).join('')}</ul>
@@ -310,7 +310,7 @@ function renderPick(data, q) {
     <div class="book-grid">${btn('flight', 'Flights')}${btn('hotel', 'Hotel')}${btn('home', 'Rentals')}${btn('car', 'Car')}</div>
     <details class="more"><summary>More booking sites</summary><div class="more-links">${more}</div></details>
     <details class="more"><summary>Price breakdown, ${usd(c.total)} per person</summary>
-      <table class="costs">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v === 0 ? (k === 'Lift tickets' ? 'Covered' : '$0') : usd(v)}</td></tr>`).join('')}
+      <table class="costs">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v === 0 ? (k === 'Lift tickets' ? 'Covered' : usd(0)) : usd(v)}</td></tr>`).join('')}
         <tr class="total"><td>Total per person</td><td>${usd(c.total)}</td></tr>
         ${data.group > 1 ? `<tr><td>For ${data.group} people</td><td>${usd(c.total * data.group)}</td></tr>` : ''}</table>
       <p class="muted small">${{ live: 'Flight is a real Google Flights fare.', route: 'Flight is based on real fares for this route.', model: 'Flight is an estimate.' }[c.flightSource] || ''} Lodging, car and lift prices are estimates. Check the booking sites before you buy.</p>

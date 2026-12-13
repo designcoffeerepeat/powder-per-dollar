@@ -18,6 +18,14 @@ export const OUTLOOK = {
     'western-canada': -0.1,
     northeast: 0,
     'eastern-canada': 0,
+    // Europe: ENSO has little reliable effect; the North Atlantic Oscillation matters more and is not predictable this far out.
+    'french-alps': 0,
+    'swiss-alps': 0,
+    'austrian-alps': 0,
+    'italian-alps': 0,
+    pyrenees: 0,
+    nordics: 0,
+    'eastern-europe': 0,
   } as Record<Region, number>,
   summary: {
     colorado: 'Near normal odds. El Nino has a weak signal for central and northern Colorado.',
@@ -29,5 +37,12 @@ export const OUTLOOK = {
     'western-canada': 'Warmer and drier than normal is more likely in El Nino winters.',
     northeast: 'Weak signal. Storm tracks vary; watch the 2-week forecast.',
     'eastern-canada': 'Weak signal; often milder than normal in strong El Nino winters.',
+    'french-alps': 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
+    'swiss-alps': 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
+    'austrian-alps': 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
+    'italian-alps': 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds. Southern-side storms from the Mediterranean can favor the Dolomites and Aosta Valley.',
+    pyrenees: 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
+    nordics: 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
+    'eastern-europe': 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
   } as Record<Region, string>,
 };

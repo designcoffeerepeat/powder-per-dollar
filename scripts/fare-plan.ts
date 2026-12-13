@@ -4,7 +4,7 @@
 //   --probe: a small JFK-only sample for checking that the readers work
 import { readFileSync, writeFileSync } from 'node:fs';
 import { AIRPORTS, AIRPORT_BY_IATA } from '../src/data/airports';
-import { RESORTS } from '../src/data/resorts';
+import { RESORTS, inEurope } from '../src/data/resorts';
 import { daysBetween } from '../src/lib/dates';
 import { haversineKm } from '../src/lib/geo';
 import { KM_PER_MILE } from '../src/lib/cost';
@@ -23,6 +23,14 @@ const originRank = (iata: string) => {
   return i === -1 ? ORIGIN_ORDER.length : i;
 };
 
+/**
+ * Home airports that get real fares to European gateways. Reading every origin to every European
+ * airport would nearly double the job (1,239 to 2,219 routes). These ten hubs cover most transatlantic
+ * departures; other home airports use the distance estimate for Europe, labeled as an estimate.
+ */
+export const EUROPE_FARE_ORIGINS = ['JFK', 'EWR', 'BOS', 'IAD', 'ORD', 'ATL', 'MIA', 'DFW', 'LAX', 'SFO'];
+const EUROPE_GATEWAYS = new Set(RESORTS.filter(inEurope).flatMap((r) => r.gateways.map((g) => g.iata)));
+
 export interface PlanItem {
   from: string;
   to: string;
@@ -36,6 +44,7 @@ export function allRoutes(): [string, string][] {
   for (const o of AIRPORTS.filter((a) => a.origin)) {
     for (const g of gateways) {
       if (o.iata === g) continue;
+      if (EUROPE_GATEWAYS.has(g) && !EUROPE_FARE_ORIGINS.includes(o.iata)) continue;
       const to = AIRPORT_BY_IATA[g];
       if (haversineKm(o.lat, o.lon, to.lat, to.lon) / KM_PER_MILE < MIN_MILES) continue;
       out.push([o.iata, g]);
@@ -83,7 +92,7 @@ function main() {
   const today = new Date().toISOString().slice(0, 10);
   let plan: PlanItem[];
   if (flag === '--probe') {
-    const picks = ['SLC', 'DEN', 'EGE', 'JAC', 'RNO', 'BZN', 'YVR', 'BTV'];
+    const picks = ['SLC', 'DEN', 'EGE', 'JAC', 'RNO', 'BZN', 'YVR', 'BTV', 'GVA', 'INN'];
     plan = picks.map((to, i) => ({ from: 'JFK', to, d: sampleDates(today)[i % 3], n: SAMPLE_NIGHTS }));
   } else {
     plan = planRun(store, today, Number(maxArg) || 350);
