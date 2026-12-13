@@ -132,7 +132,7 @@ function showMain() {
   const home = meta.origins.find((o) => o.iata === state.origin);
   root.innerHTML = `<div class="screen main">
     <header class="bar">
-      <div><div class="brand">Powder per Dollar</div><div class="who">${esc(home?.name ?? state.origin)} · ${esc(passText)} · ${state.group} ${state.group === 1 ? 'person' : 'people'} · ${state.nights} nights</div></div>
+      <div><div class="brand">Powdayz</div><div class="who">${esc(home?.name ?? state.origin)} · ${esc(passText)} · ${state.group} ${state.group === 1 ? 'person' : 'people'} · ${state.nights} nights</div></div>
       <button type="button" class="ghost icon" id="edit" aria-label="Change your answers">Edit</button>
     </header>
     ${installHint()}

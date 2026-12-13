@@ -1,6 +1,6 @@
-# Powder per Dollar
+# Powdayz
 
-A website that ranks North American ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
+Powdayz (repo name: powder-per-dollar) is a website that ranks North American ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
 
 **Status:** MVP. Snow data is real (once the ingest job runs). **Flight prices are real Google Flights fares** read twice a day by a scheduled job; lodging, car and lift prices are still estimates. Every price says which kind it is, and every result has booking links, and every resort page links to 11 booking and price comparison sites (Google Flights, Kayak, Skyscanner, Expedia, Momondo, Booking.com, Google Hotels, Hotels.com, Airbnb, Vrbo and Turo) with the route, dates and group size filled in.
 
