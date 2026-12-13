@@ -10,6 +10,7 @@ import { ParamError, parseSearch } from './lib/params';
 import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
 import type { Climatology, Snapshot } from './lib/types';
+import type { LiftsSnapshot } from './lib/lifts';
 
 export interface Env {
   SNOW_KV: KVNamespace;
@@ -18,17 +19,19 @@ export interface Env {
 
 const SNAPSHOT_KEY = 'snow:latest';
 const CLIMO_KEY = 'climatology:v1';
+const LIFTS_KEY = 'lifts:latest';
 const EDGE_TTL = 3600;
 
-let memo: { at: number; snap: Snapshot | null; climo: Climatology | null } | null = null;
+let memo: { at: number; snap: Snapshot | null; climo: Climatology | null; lifts: LiftsSnapshot | null } | null = null;
 
 async function loadData(env: Env) {
   if (memo && Date.now() - memo.at < 5 * 60_000) return memo;
-  const [snap, climo] = await Promise.all([
+  const [snap, climo, lifts] = await Promise.all([
     env.SNOW_KV.get<Snapshot>(SNAPSHOT_KEY, 'json'),
     env.SNOW_KV.get<Climatology>(CLIMO_KEY, 'json'),
+    env.SNOW_KV.get<LiftsSnapshot>(LIFTS_KEY, 'json').catch(() => null),
   ]);
-  memo = { at: Date.now(), snap, climo };
+  memo = { at: Date.now(), snap, climo, lifts };
   return memo;
 }
 
@@ -81,12 +84,13 @@ app.get('/api/now', async (c) => {
 });
 
 app.get('/api/search', async (c) => {
-  const { snap, climo } = await loadData(c.env);
+  const { snap, climo, lifts } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   try {
     const params = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
     const results = rankTrips(params, snap, climo);
-    return c.json({ generatedAt: snap.generatedAt, params, results });
+    const terrain = lifts ? { checkedAt: lifts.checkedAt, resorts: Object.fromEntries(results.flatMap((r) => (lifts.resorts[r.resort.id] ? [[r.resort.id, lifts.resorts[r.resort.id]]] : []))) } : null;
+    return c.json({ generatedAt: snap.generatedAt, params, results, terrain });
   } catch (e) {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
     throw e;
@@ -96,7 +100,7 @@ app.get('/api/search', async (c) => {
 app.get('/api/resort/:id', async (c) => {
   const resort = RESORT_BY_ID[c.req.param('id')];
   if (!resort) return c.json({ error: 'Unknown resort' }, 404);
-  const { snap, climo } = await loadData(c.env);
+  const { snap, climo, lifts } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const w = snap.resorts[resort.id];
   if (!w) return c.json({ error: 'No snow data for this resort yet' }, 503);
@@ -116,6 +120,7 @@ app.get('/api/resort/:id', async (c) => {
       options,
       links: deepLinks(resort, p.origin, options[0]?.gateway ?? resort.gateways[0]?.iata ?? null, p.start, p.nights, p.group),
       outlook: { phase: OUTLOOK.phase, updated: OUTLOOK.updated, summary: OUTLOOK.summary[resort.region] },
+      terrain: lifts?.resorts[resort.id] ? { checkedAt: lifts.checkedAt, ...lifts.resorts[resort.id] } : null,
       conditions: conditionLinks(resort),
     });
   } catch (e) {

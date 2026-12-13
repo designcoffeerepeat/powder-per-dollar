@@ -1,4 +1,5 @@
 import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, usd } from './common.js';
+import { terrainAge, terrainSummary } from './terrain.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
@@ -37,6 +38,18 @@ function chart(w, tripStart, nights) {
   return out + `<text x="${padL}" y="${H - 4}" font-size="10" fill="var(--muted)">Lighter bars are observed model snowfall; darker bars are forecast. Inches per day at mid-mountain.</text></svg>`;
 }
 
+function terrainPanel(t) {
+  const meter = (open, total) => (total ? `<span class="bar"><i style="--w:${Math.round((100 * (open ?? 0)) / total)}%"></i></span>` : '');
+  const row = (label, open, total) => `<tr><td>${label}</td><td class="num">${open ?? '?'} of ${total ?? '?'}</td><td>${meter(open, total)}</td></tr>`;
+  if (!t) return `<section class="panel"><h2>Lifts and trails open today</h2><p class="note">No lift report available for this resort yet.</p></section>`;
+  const reported = t.reportedAt ? new Date(t.reportedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
+  return `<section class="panel"><h2>Lifts and trails open today</h2>
+      <p>${esc(terrainSummary(t) || 'No counts reported')}</p>
+      <table class="terrain-table">${row('Lifts', t.liftsOpen, t.liftsTotal)}${row('Trails', t.trailsOpen, t.trailsTotal)}</table>
+      <p class="note">${reported ? `Resort report updated ${esc(reported)}${/out of date/.test(terrainAge(t)) ? ', so it may be out of date' : ''}. ` : ''}Checked ${ago(t.checkedAt)} from the <a href="${esc(t.url)}" target="_blank" rel="noopener">resort's report on OnTheSnow</a>. Counts are what the resort reports and can lag on busy mornings.</p>
+    </section>`;
+}
+
 async function main() {
   let d;
   try {
@@ -72,6 +85,7 @@ async function main() {
       </section>
     </div>
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
+    ${terrainPanel(d.terrain)}
     ${conditionsHtml(d)}
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>

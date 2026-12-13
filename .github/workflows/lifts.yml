@@ -1,0 +1,24 @@
+name: Update lifts and trails open
+on:
+  schedule:
+    # Hourly from 5 AM Eastern to 7 PM Pacific (12:00 to 03:00 UTC), when resorts update their reports.
+    - cron: '35 0-3,12-23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: lifts
+jobs:
+  lifts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsx scripts/lifts.ts lifts.json
+      - name: Upload to Workers KV
+        run: npx wrangler kv key put lifts:latest --path=lifts.json --binding SNOW_KV --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
