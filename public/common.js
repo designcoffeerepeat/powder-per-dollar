@@ -30,20 +30,32 @@ export const temp = (c) => (c == null ? 'n/a' : metric() ? `${Math.round(c)}°C`
 /** Server text such as '8 in. forecast around your trip' in the chosen units. */
 export const localizeSnow = (text) => (metric() ? String(text ?? '').replace(/(\d+) in\./g, (_, n) => `${Math.round(n * 2.54)} cm`) : text);
 
-/** Adds a units picker to the site header; reloads the page when changed. */
+export const UNIT_SHORT = { us: '$ · in · °F', metric: '$ · cm · °C', eu: '€ · cm · °C' };
+/** Adds a compact units menu to the end of the site header; reloads the page when changed. */
 export function unitsPicker() {
-  const nav = document.querySelector('header.site nav') || document.querySelector('header.site');
-  if (!nav || document.getElementById('units')) return;
-  const sel = document.createElement('select');
-  sel.id = 'units';
-  sel.className = 'units';
-  sel.setAttribute('aria-label', 'Units and currency');
-  sel.innerHTML = Object.entries(UNIT_OPTIONS).map(([k, v]) => `<option value="${k}"${k === units() ? ' selected' : ''}>${v}</option>`).join('');
-  sel.addEventListener('change', () => {
-    try { localStorage.setItem(PREF_KEY, sel.value); } catch { /* ignore */ }
+  const header = document.querySelector('header.site');
+  if (!header || document.getElementById('units')) return;
+  const cur = units();
+  const menu = document.createElement('details');
+  menu.id = 'units';
+  menu.className = 'units-menu';
+  menu.innerHTML = `<summary aria-label="Units and currency: ${UNIT_OPTIONS[cur]}" title="Units and currency">${UNIT_SHORT[cur]}</summary>
+    <div class="units-list" role="group" aria-label="Units and currency">${Object.entries(UNIT_OPTIONS).map(([k, v]) =>
+      `<button type="button" value="${k}" aria-pressed="${k === cur}">${v}</button>`).join('')}</div>`;
+  menu.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    if (b.value === cur) { menu.open = false; return; }
+    try { localStorage.setItem(PREF_KEY, b.value); } catch { /* ignore */ }
     location.reload();
+  }));
+  closeOnOutside(menu);
+  header.append(menu);
+}
+/** Closes an open <details> dropdown on an outside click or Escape. */
+export function closeOnOutside(d) {
+  document.addEventListener('click', (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); }
   });
-  nav.prepend(sel);
 }
 export function ago(iso) {
   if (!iso) return 'never';
