@@ -69,7 +69,7 @@ async function main() {
   $('#main').innerHTML = `
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
     <div class="loc-row">${locTag(r)}</div>
-    <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} nights, ${p.group} ${p.group === 1 ? 'person' : 'people'}</p>
+    <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} nights, ${p.group} ${p.group === 1 ? 'person' : 'people'}${r.website ? ` · <a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a>` : ''}</p>
     ${terrainTop(d.terrain)}
     <div class="grid2">
       <section class="panel"><h2>Snow score: ${s.score} / 100</h2>
