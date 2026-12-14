@@ -65,6 +65,7 @@ function mount() {
     </div>
     <label class="home-pick">From <select id="home-city" aria-label="Home city or airport"></select></label>`);
   mountHome(header.querySelector('#home-city'));
+  mountMenu(header);
   const box = header.querySelector('.finder');
   const input = box.querySelector('input');
   const list = box.querySelector('ul');
@@ -144,6 +145,24 @@ function mount() {
       input.focus();
     }
   });
+}
+
+/** Small screens fold the nav links into a menu button; on wide screens they show in the header row. */
+function mountMenu(header) {
+  const nav = header.querySelector('nav');
+  if (!nav) return;
+  nav.id ||= 'site-nav';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'menu-toggle';
+  btn.setAttribute('aria-controls', nav.id);
+  btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = '<span class="sr-only">Menu</span><span class="bars" aria-hidden="true"></span>';
+  const set = (open) => { header.classList.toggle('nav-open', open); btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); set(!header.classList.contains('nav-open')); });
+  document.addEventListener('click', (e) => { if (!header.contains(e.target) || nav.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+  nav.before(btn);
 }
 
 let dataPromise = null;
