@@ -139,6 +139,18 @@ describe('admin', () => {
   });
 });
 
+describe('admin starting password', () => {
+  it('first log in as mxk with the starting password creates the admin account', async () => {
+    const kv = memStore();
+    const pw = process.env.ADMIN_TEST_PASSWORD;
+    await expect(login(kv, { username: ADMIN_USERNAME, password: 'not the password' })).rejects.toThrow(/Wrong/);
+    expect(kv.map.has('acct:mxk')).toBe(false);
+    if (!pw) return; // the real password is not kept in the repo
+    expect((await login(kv, { username: ADMIN_USERNAME, password: pw })).username).toBe(ADMIN_USERNAME);
+    expect(kv.map.has('acct:mxk')).toBe(true);
+  });
+});
+
 describe('account limit', () => {
   it('stops at 100 accounts and keeps one place for the admin', async () => {
     const kv = memStore();

@@ -19,6 +19,11 @@ export const PBKDF2_ITERATIONS = 50_000;
 export const SESSION_DAYS = 30;
 
 const PREFIX = 'acct:';
+
+/** Starting password for the admin account, stored only as a salted PBKDF2 hash (never the password).
+ * The first log in as mxk creates the account from it; after that the stored account is used, so
+ * changing the password on the account page replaces this for good. */
+export const ADMIN_SEED = { salt: 'OQDM0Ttrz+x8gqBBslZnBA==', hash: 'wlaK6Zb9Djs5SUfJqlACuUE4QiBnp0yoX1OGlW1Efc0=', iterations: 50_000 };
 const SECRET_KEY = 'auth:session-secret';
 
 /** The subset of Workers KV used here, so tests can pass a plain in-memory store. */
@@ -158,7 +163,12 @@ export async function login(store: Store, input: { username?: unknown; password?
     throw bad;
   }
   const password = typeof input.password === 'string' ? input.password.slice(0, MAX_PASSWORD) : '';
-  const acct = await getAccount(store, username);
+  let acct = await getAccount(store, username);
+  if (!acct && username === ADMIN_USERNAME && (await verifyPassword(ADMIN_SEED, password))) {
+    acct = { username, ...ADMIN_SEED, sid: randomB64(12), createdAt: new Date().toISOString(), favorites: [] };
+    await saveAccount(store, acct);
+    return acct;
+  }
   if (!acct) {
     await hashPassword(password || 'x'); // same work either way, so timing does not reveal which usernames exist
     throw bad;

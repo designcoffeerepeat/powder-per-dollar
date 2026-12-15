@@ -76,10 +76,7 @@ npm test
 - **Storage:** one Workers KV key per account (`acct:<username>`) holding the username, a PBKDF2-SHA256 password hash with its own salt, and the saved mountain ids. No email or other personal data.
 - **Limit:** at most 100 accounts in total (`MAX_ACCOUNTS` in `src/lib/accounts.ts`). Until the admin account exists, one place is held for it.
 - **Sessions:** a signed, HttpOnly, SameSite=Lax cookie (`pdz_session`), valid 30 days. The signing key is the `SESSION_SECRET` secret if set, otherwise one is made once and kept in KV. Changing a password logs out other devices; deleting an account ends its sessions.
-- **Admin:** the username `mxk` is reserved. It can see every account and delete any account but its own. No password is stored in the code. To create it:
-  1. Pick a long random setup code and add it as a repository secret named `ADMIN_SETUP_CODE` (Settings > Secrets and variables > Actions). The deploy workflow copies it to the Worker. Or set it directly: `npx wrangler secret put ADMIN_SETUP_CODE`.
-  2. Deploy, open `/account`, choose Create account, enter `mxk` and your own password. A field for the setup code appears; enter it.
-  3. After that the code is not needed again (you can delete the secret). Nobody without the code can claim `mxk`.
+- **Admin:** the username `mxk` is reserved. It can see every account and delete any account but its own. Its starting password is kept only as a salted hash (`ADMIN_SEED` in `src/lib/accounts.ts`); the first log in as `mxk` with that password creates the account. Change the password on the account page afterwards. Another way in: set an `ADMIN_SETUP_CODE` secret and sign up as `mxk` with that code.
 - **Locally:** put `ADMIN_SETUP_CODE=anything` in `.dev.vars` (ignored by git).
 - **API:** `GET /api/account`, `POST /api/account/signup | login | logout | password`, `POST`/`DELETE /api/account/favorites/:id`, `DELETE /api/account`, `GET /api/admin/accounts`, `DELETE /api/admin/accounts/:username`. These are never edge cached and only accept JSON from the site's own pages. `GET /api/cards?ids=a,b` builds the cards and is cached like the other public data.
 - **Budget:** signing up, saving or removing a mountain, or changing a password is 1 KV write each (free limit 1,000 a day); logging in writes nothing. Each account page view is a few KV reads.
