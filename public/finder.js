@@ -272,6 +272,7 @@ function mountSettings(header) {
       <fieldset class="seg"><legend>Currency</legend>${radios('set-currency', CURRENCY_OPTIONS, currency())}</fieldset>
       <fieldset class="seg"><legend>Units</legend>${radios('set-temp', TEMP_OPTIONS, tempUnit())}</fieldset>
       <p class="set-note">Saved on this device and used for prices and forecasts across the site.</p>
+      <div class="set-account" id="set-account" hidden></div>
     </div>`;
   header.append(wrap);
   disclosure(wrap, wrap.querySelector('.settings-btn'), wrap.querySelector('.settings-panel'));
@@ -304,6 +305,28 @@ function mountSettings(header) {
   }));
   pref('set-currency', CURRENCY_KEY);
   pref('set-temp', TEMP_KEY);
+  mountAccount(wrap.querySelector('#set-account'));
+}
+
+/** Account links at the bottom of the settings panel: account settings and Sign out, or Log in. */
+async function mountAccount(box) {
+  let acct = null;
+  try {
+    const res = await fetch('/api/account', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    acct = (await res.json()).account;
+  } catch { return; }
+  box.innerHTML = acct
+    ? `<p class="set-note">Signed in as <b>${esc(acct.username)}</b></p>
+       <div class="set-links"><a href="/account#account">Account settings</a><button type="button" class="linkbtn" id="sign-out">Sign out</button></div>`
+    : `<div class="set-links"><a href="/account">Log in</a><a href="/account?mode=signup">Create an account</a></div>`;
+  box.hidden = false;
+  box.querySelector('#sign-out')?.addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    await fetch('/api/account/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' }).catch(() => {});
+    if (location.pathname.replace(/\.html$/, '') === '/account') location.replace('/account');
+    else location.reload();
+  });
 }
 
 let dataPromise = null;
