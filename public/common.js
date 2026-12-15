@@ -3,18 +3,29 @@ export const $ = (sel, el = document) => el.querySelector(sel);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const inches = (cm) => Math.round(cm / 2.54);
 
-// Display units. All prices are stored and computed in US dollars and all snow in centimeters;
-// these only change how numbers are shown. Saved per browser.
+// Display settings. All prices are stored and computed in US dollars and all snow in centimeters;
+// these only change how numbers are shown. Saved per browser and set from the header settings panel.
 // EUR_PER_USD is a fixed hand-set rate (Dec 2026); update it with the price data each season.
 export const EUR_PER_USD = 0.86;
-const PREF_KEY = 'ppd-units';
-export const UNIT_OPTIONS = { us: 'US ($, in, °F)', metric: 'Metric ($, cm, °C)', eu: 'Europe (€, cm, °C)' };
-export function units() {
-  try { const u = localStorage.getItem(PREF_KEY); if (u in UNIT_OPTIONS) return u; } catch { /* storage blocked */ }
-  return 'us';
+export const CURRENCY_KEY = 'ppd-currency';
+export const TEMP_KEY = 'ppd-temp';
+export const CURRENCY_OPTIONS = { usd: 'US dollars ($)', eur: 'Euros (€)' };
+export const TEMP_OPTIONS = { f: '°F and inches', c: '°C and centimeters' };
+const OLD_UNITS_KEY = 'ppd-units'; // before currency and units were split: us | metric | eu
+const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+export function currency() {
+  const v = read(CURRENCY_KEY);
+  if (v in CURRENCY_OPTIONS) return v;
+  return read(OLD_UNITS_KEY) === 'eu' ? 'eur' : 'usd';
 }
-export const metric = () => units() !== 'us';
-export const euros = () => units() === 'eu';
+export function tempUnit() {
+  const v = read(TEMP_KEY);
+  if (v in TEMP_OPTIONS) return v;
+  const old = read(OLD_UNITS_KEY);
+  return old === 'metric' || old === 'eu' ? 'c' : 'f';
+}
+export const metric = () => tempUnit() === 'c';
+export const euros = () => currency() === 'eur';
 /** Price from US dollars in the chosen currency, e.g. '$1,240' or '€1,066'. */
 export const usd = (n) => (euros() ? '€' + Math.round(n * EUR_PER_USD).toLocaleString('en-US') : '$' + Math.round(n).toLocaleString('en-US'));
 export const money = usd;
@@ -30,26 +41,6 @@ export const temp = (c) => (c == null ? 'n/a' : metric() ? `${Math.round(c)}°C`
 /** Server text such as '8 in. forecast around your trip' in the chosen units. */
 export const localizeSnow = (text) => (metric() ? String(text ?? '').replace(/(\d+) in\./g, (_, n) => `${Math.round(n * 2.54)} cm`) : text);
 
-export const UNIT_SHORT = { us: '$ · in · °F', metric: '$ · cm · °C', eu: '€ · cm · °C' };
-/** Adds a compact units menu to the end of the site header; reloads the page when changed. */
-export function unitsPicker() {
-  const header = document.querySelector('header.site');
-  if (!header || document.getElementById('units')) return;
-  const cur = units();
-  const menu = document.createElement('details');
-  menu.id = 'units';
-  menu.className = 'units-menu';
-  menu.innerHTML = `<summary aria-label="Units and currency: ${UNIT_OPTIONS[cur]}" title="Units and currency">${UNIT_SHORT[cur]}</summary>
-    <div class="units-list" role="group" aria-label="Units and currency">${Object.entries(UNIT_OPTIONS).map(([k, v]) =>
-      `<button type="button" value="${k}" aria-pressed="${k === cur}">${v}</button>`).join('')}</div>`;
-  menu.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    if (b.value === cur) { menu.open = false; return; }
-    try { localStorage.setItem(PREF_KEY, b.value); } catch { /* ignore */ }
-    location.reload();
-  }));
-  closeOnOutside(menu);
-  header.append(menu);
-}
 /** Closes an open <details> dropdown on an outside click or Escape. */
 export function closeOnOutside(d) {
   document.addEventListener('click', (e) => { if (d.open && !d.contains(e.target)) d.open = false; });

@@ -19,8 +19,8 @@ a { color: var(--ink); text-decoration-color: var(--yellow); text-decoration-thi
 a:hover { text-decoration-color: var(--ink); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-/* Header: logo, mountain search, home airport, nav links, units. One row on desktop; on small
-   screens the nav links fold into a menu button and the search and home picker go full width. */
+/* Header: logo, nav links (All mountains opens a search dropdown) and a settings gear. One row on
+   desktop and tablet; on small screens the nav links fold into a menu button. */
 header.site { --ctl-h: 44px; display: flex; align-items: center; gap: 12px 20px; max-width: 1240px; margin: 0 auto; padding: 24px 24px 12px; position: relative; }
 header.site .logo { flex: none; display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 24px; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; margin-right: 8px; }
 header.site .logo::before { content: ''; width: 34px; height: 34px; flex: none; background: url('/img/logo.svg') center / contain no-repeat; }
@@ -30,18 +30,6 @@ header.site nav a:hover { text-decoration: underline; text-decoration-color: var
 header.site nav a.cta { display: inline-flex; align-items: center; height: var(--ctl-h); border: 1px solid var(--ink); border-radius: var(--radius-sm); padding: 0 20px; }
 header.site nav a.cta:hover { background: var(--yellow); text-decoration: none; }
 header.site nav a[aria-current=page] { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
-
-/* Units: a small pill that opens a menu of the three choices. */
-.units-menu { position: relative; flex: none; }
-.units-menu summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; height: var(--ctl-h, 44px); padding: 0 14px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; user-select: none; }
-.units-menu summary::-webkit-details-marker { display: none; }
-.units-menu summary::after { content: ''; width: 6px; height: 6px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
-.units-menu summary:hover, .units-menu[open] summary { border-color: var(--ink); background: var(--yellow-soft); }
-.units-list { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); display: grid; min-width: 210px; padding: 6px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(25, 26, 35, 0.12); }
-.units-list button { font: inherit; font-size: 15px; text-align: left; padding: 9px 12px 9px 32px; border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer; position: relative; }
-.units-list button:hover { background: var(--yellow-soft); }
-.units-list button[aria-pressed=true] { font-weight: 500; }
-.units-list button[aria-pressed=true]::before { content: ''; position: absolute; left: 13px; top: 50%; width: 5px; height: 10px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-65%) rotate(45deg); }
 
 /* Menu button, only on small screens. */
 .menu-toggle { display: none; flex: none; width: var(--ctl-h, 44px); height: var(--ctl-h, 44px); border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; cursor: pointer; padding: 0; }
@@ -248,18 +236,14 @@ footer { padding-right: max(56px, 420px); }
 .loc-western-canada { --h: 265; }
 .loc-northeast { --h: 315; }
 
-/* Mountain search in the header */
+/* Mountain search inside the All mountains dropdown */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-header.site .finder { position: relative; flex: 0 1 240px; min-width: 170px; }
 .finder input { width: 100%; font: inherit; font-size: 16px; height: var(--ctl-h, 44px); padding: 0 44px 0 42px; border: 1px solid var(--ink); border-radius: var(--radius-sm); color: var(--ink);
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23191a23' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='7.5' cy='7.5' r='5.5'/%3E%3Cpath d='m12 12 4.5 4.5'/%3E%3C/svg%3E") 15px center no-repeat; }
 .finder input::placeholder { color: var(--muted); }
 .finder input:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
-.finder-toggle { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 36px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
-.finder-toggle::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translate(-50%, -70%) rotate(45deg); }
-.finder-toggle:hover { background: var(--yellow-soft); }
-.finder ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: min(420px, 60vh); overflow-y: auto; margin: 0; padding: 6px; list-style: none;
-  background: #fff; border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: var(--lift); min-width: 300px; }
+.finder input { padding-right: 14px; }
+.finder ul { max-height: min(360px, 50vh); overflow-y: auto; margin: 8px 0 0; padding: 0; list-style: none; }
 .finder li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
 .finder li .loc { flex: none; font-size: 12px; }
 .finder li[aria-selected=true], .finder li[role=option]:hover { background: var(--yellow); }
@@ -290,12 +274,6 @@ header.site .finder { position: relative; flex: 0 1 240px; min-width: 170px; }
 @media (max-width: 520px) { .mtn-stats { grid-template-columns: repeat(2, 1fr); } .card.mtn { padding: 18px 20px; } }
 .mtn-filters::after { display: none; }
 
-/* Home city picker in the header */
-header.site .home-pick { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; }
-header.site .home-pick select { font: inherit; font-weight: 400; font-size: 15px; min-width: 0; max-width: 250px; height: var(--ctl-h, 44px); padding: 0 10px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; color: var(--ink); }
-header.site .home-pick select:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
-
-
 /* Europe: same hue wheel, offset so its hues sit between the North American ones. Dashed border marks Europe. */
 .loc-french-alps { --h: 240; }
 .loc-swiss-alps { --h: 340; }
@@ -306,24 +284,60 @@ header.site .home-pick select:focus { outline: 0; box-shadow: 0 0 0 3px var(--ye
 .loc-eastern-europe { --h: 290; }
 .loc-french-alps, .loc-swiss-alps, .loc-austrian-alps, .loc-italian-alps, .loc-pyrenees, .loc-nordics, .loc-eastern-europe { border-style: dashed; }
 
-/* Header breakpoints (kept last so they win over the finder and home picker rules above). */
-@media (max-width: 1400px) { header.site nav a.cta { display: none; } }
-@media (max-width: 1160px) { header.site { gap: 12px 16px; } header.site nav { gap: 18px; } header.site nav a { font-size: 16px; } }
-@media (max-width: 1060px) {
+/* Header dropdowns: All mountains (search + full list) and the settings gear panel. */
+header.site .nav-drop { position: relative; }
+.nav-drop-btn { font: inherit; font-size: 17px; color: var(--ink); background: none; border: 0; padding: 4px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.nav-drop-btn::after { content: ''; width: 7px; height: 7px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.15s; }
+.nav-drop.open .nav-drop-btn::after { transform: translateY(2px) rotate(-135deg); }
+.nav-drop-btn:hover, .nav-drop-btn.current { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.nav-drop-panel, .settings-panel { position: absolute; z-index: 30; top: calc(100% + 10px); padding: 12px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: var(--lift); white-space: normal; }
+.nav-drop-panel { left: -12px; width: 360px; }
+.nav-drop-panel[hidden], .settings-panel[hidden] { display: none; }
+header.site nav .nav-drop-panel a.see-all { display: block; margin-top: 8px; padding: 10px 10px 4px; border-top: 1px solid var(--hair); font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--yellow); }
+
+header.site .settings { position: relative; flex: none; }
+.settings-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; color: var(--ink); cursor: pointer; }
+.settings-btn svg { transition: transform 0.3s; }
+.settings-btn:hover, .nav-drop-btn:hover, .menu-toggle:hover { color: var(--ink); }
+.settings-btn:hover, .settings.open .settings-btn { background: var(--yellow-soft); }
+.settings.open .settings-btn svg { transform: rotate(60deg); }
+.settings-panel { right: 0; width: 340px; padding: 18px; display: grid; gap: 16px; }
+.settings-panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.settings-panel legend, .set-field { font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 6px; }
+.set-field { display: grid; gap: 6px; margin: 0; }
+.settings-panel select, .settings-panel input[type=date], .settings-panel input[type=number] { font: inherit; font-size: 15px; font-weight: 400; width: 100%; min-width: 0; height: var(--ctl-h); padding: 0 10px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
+.settings-panel select:focus, .settings-panel input:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
+.set-dates { display: grid; grid-template-columns: 1fr 88px; gap: 4px 10px; }
+.set-dates legend { grid-column: 1 / -1; }
+.set-dates label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.set-dates .set-note { grid-column: 1 / -1; }
+.set-note { margin: 0; font-size: 13px; color: var(--muted); }
+.seg > label { display: inline-flex; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg legend { width: 100%; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: inline-block; padding: 8px 12px; border: 1px solid var(--ink); border-radius: 10px; font-size: 14px; cursor: pointer; }
+.seg span:hover { background: var(--yellow-soft); }
+.seg input:checked + span { background: var(--yellow); font-weight: 500; }
+.seg input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Header breakpoints (kept last so they win over the rules above). */
+@media (max-width: 960px) { header.site { gap: 12px 16px; } header.site nav { gap: 18px; } header.site nav a, .nav-drop-btn { font-size: 16px; } header.site nav a.cta { padding: 0 14px; } }
+@media (max-width: 820px) {
   header.site { flex-wrap: wrap; row-gap: 8px; padding-top: 18px; }
-  header.site:has(.menu-toggle)::after { content: ''; order: 4; flex-basis: 100%; height: 0; }
   header.site .logo { order: 1; margin-right: auto; font-size: 22px; }
-  header.site .units-menu { order: 2; }
+  header.site .settings { order: 2; position: static; }
   header.site .menu-toggle { order: 3; display: inline-block; }
   header.site nav { order: 4; display: none; flex-basis: 100%; margin: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 6px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; }
   header.site.nav-open nav { display: flex; }
   header.site nav a, header.site nav a.cta { display: block; height: auto; border: 0; padding: 12px 14px; border-radius: 10px; font-size: 17px; }
-  header.site nav a:hover { background: var(--yellow-soft); text-decoration: none; }
-  header.site .finder { order: 5; flex: 1 1 260px; }
-  header.site .home-pick { order: 6; flex: 1 1 260px; }
-  header.site .home-pick select { flex: 1; max-width: none; }
+  header.site nav a:hover, .nav-drop-btn:hover { background: var(--yellow-soft); text-decoration: none; }
+  .nav-drop-btn { width: 100%; justify-content: space-between; padding: 12px 14px; border-radius: 10px; font-size: 17px; }
+  .nav-drop-panel { position: static; width: auto; margin: 0 6px 6px; box-shadow: none; border-color: var(--hair); }
+  .nav-drop .finder ul { max-height: 40vh; }
+  .settings-panel { left: 16px; right: 16px; top: calc(100% + 4px); width: auto; max-width: 420px; margin-left: auto; }
 }
-/* Pages without the search tools (404) keep their links inline. */
+/* Pages without the header tools (404) keep their links inline. */
 header.site:not(:has(.menu-toggle)) nav { display: flex; }
 
 /* Account area: log in, saved mountain cards, settings and the admin list */

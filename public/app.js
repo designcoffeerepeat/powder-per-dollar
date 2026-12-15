@@ -1,6 +1,6 @@
-import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd, unitsPicker } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, homeOptions, setHeaderHome } from './finder.js';
+import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip } from './finder.js';
 
 const form = $('#search');
 const results = $('#results');
@@ -43,7 +43,10 @@ async function init() {
   originSel.value = q.get('origin') || localStorage.getItem('origin') || DEFAULT_HOME;
   if (!originSel.value) originSel.value = DEFAULT_HOME;
   originSel.addEventListener('change', () => setHeaderHome(originSel.value));
-  start.value = q.get('start') || defStart;
+  // Dates: the link's, else the ones saved in the header settings, else about two weeks out.
+  const trip = savedTrip();
+  start.value = q.get('start') || (trip.start && trip.start <= start.max ? trip.start : defStart);
+  if (!q.get('nights') && trip.nights) form.nights.value = String(trip.nights);
   // Defaults: all regions. A saved search link with no regions or pass meant all regions and no pass.
   if (!q.get('regions')) form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = true; });
   if (q.get('origin') && !q.get('pass')) form.pass.value = 'none';
@@ -91,6 +94,7 @@ async function search(sort = 'value') {
   const q = queryFromForm(sort);
   lastQuery = q;
   localStorage.setItem('origin', q.get('origin'));
+  saveTrip(q.get('start'), q.get('nights'));
   history.replaceState(null, '', '?' + q);
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
   $('#tabs').hidden = false;
@@ -172,6 +176,14 @@ function initWeek(meta) {
     loadWeek(e.detail);
     if (lastQuery) search(lastQuery.get('sort') || 'value');
   });
+  // So do the trip dates in the header settings.
+  window.addEventListener('tripchange', (e) => {
+    e.preventDefault();
+    $('#start').value = e.detail.start;
+    form.nights.value = String(e.detail.nights);
+    if (form.flex.value === 'next3weeks') form.flex.value = 'exact';
+    if (lastQuery) search(lastQuery.get('sort') || 'value');
+  });
   loadWeek(new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin') || DEFAULT_HOME);
 }
 
@@ -218,7 +230,6 @@ form.addEventListener('submit', (e) => {
   search('value');
 });
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => search(b.dataset.sort)));
-unitsPicker();
 // Budget is typed in the chosen currency.
 const budgetLabel = form.budget?.closest('label')?.firstChild;
 if (budgetLabel && currencySymbol() !== '$') budgetLabel.textContent = `Budget per person (${currencySymbol()})`;

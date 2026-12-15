@@ -1,12 +1,15 @@
-import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, unitsPicker, usd } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME } from './finder.js';
+import { DEFAULT_HOME, savedTrip } from './finder.js';
 
-unitsPicker();
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
 q.delete('id');
 if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || DEFAULT_HOME);
+// Without dates in the link, use the trip dates from the header settings.
+const trip = savedTrip();
+if (!q.get('start') && trip.start) q.set('start', trip.start);
+if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
 const back = new URLSearchParams(q);
 $('#back').href = '/?' + back;
 

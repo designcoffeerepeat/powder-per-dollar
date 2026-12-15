@@ -65,7 +65,7 @@ npm test
 - **Lifts and trails:** OnTheSnow keeps European reports on onthesnow.co.uk (paths prefixed `uk:` in `src/lib/lifts.ts`). Many give only a percent of runs open, which the parser turns into a count. The lifts job now also runs 06:00 to 11:00 UTC for Alpine mornings (about 22 runs a day).
 - **Webcams and forecasts:** skiresort.com webcam pages (they collect each resort's official cams), Meteoblue, Snow-Forecast.com and the national avalanche bulletin. OpenSnow and road cams are North America only.
 - **Prices:** lift tickets and hotels are converted to USD at about 1.15 per euro and 1.25 per franc. Lodging uses European peaks (Christmas, February school holidays, Easter); flights keep US peaks. Most resorts are reached by train or coach, so ground cost is a transfer, and result cards link Rome2rio for the route from the airport. Turo is not offered in Europe.
-- **Units:** a picker in the header switches between US units, metric with dollars, and euros with metric (fixed rate `EUR_PER_USD` in `public/common.js`). Prices are still computed in USD.
+- **Currency and units:** the settings (gear) panel in the header picks dollars or euros (fixed rate `EUR_PER_USD` in `public/common.js`) and °F and inches or °C and centimeters, separately. Prices are still computed in USD. The same panel holds the home airport and trip dates, which every page uses for prices and the forecast window.
 - **Seasonal outlook:** ENSO has little skill for European snow, so European regions get no tilt.
 - **After deploying:** run "Build climatology" once (and again the next day if it stops at the Open-Meteo daily limit) so European resorts get their 10-winter averages.
 

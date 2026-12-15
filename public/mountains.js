@@ -1,10 +1,9 @@
 // All mountains: every resort with terrain open, recent snow and storms on the way, sortable and filterable.
 // Sort and filters live in the URL so a view can be shared.
-import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, locTag, snow, unitsPicker } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, locTag, snow } from './common.js';
 import { tripQuery } from './finder.js';
 import { terrainHero } from './terrain.js';
 
-unitsPicker();
 const inch = (cm) => (cm == null ? null : inches(cm));
 const ft = (m) => Math.round(m * 3.28084);
 

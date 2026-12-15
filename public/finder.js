@@ -1,11 +1,14 @@
 // Site header tools on every full-site page:
-// - a home city picker ("From"), saved for the next visit, that every page prices trips from;
-// - a mountain search: a type-ahead dropdown of every resort that opens its details page
-//   with the visitor's current trip settings.
-import { api, esc, locTag } from './common.js';
+// - "All mountains" opens a dropdown with a type-ahead search of every resort (opens its details
+//   page with the visitor's current trip settings) and a link to the full list;
+// - a settings (gear) panel with the home airport, trip dates, currency and units, saved for the
+//   next visit. Every page prices trips from the home airport and dates.
+import { api, esc, locTag, currency, tempUnit, CURRENCY_KEY, CURRENCY_OPTIONS, TEMP_KEY, TEMP_OPTIONS } from './common.js';
 
 /** New York, flying from JFK or LaGuardia. Matches DEFAULT_ORIGIN in src/lib/week.ts. */
 export const DEFAULT_HOME = 'JFK-LGA';
+/** Default trip length; matches DEFAULT_NIGHTS in src/lib/params.ts. */
+export const DEFAULT_NIGHTS = 5;
 
 /** <option>s for a home picker: city groups first, then single airports. */
 export function homeOptions(homes) {
@@ -14,20 +17,61 @@ export function homeOptions(homes) {
     + `<optgroup label="Single airport">${homes.filter((h) => !h.group).map(opt).join('')}</optgroup>`;
 }
 
-/** Show a home choice in the header picker without firing a change. */
+/** Show a home choice in the header settings without firing a change. */
 export function setHeaderHome(code) {
   const sel = document.getElementById('home-city');
   if (sel) sel.value = code;
 }
 
+// ---- Trip dates ----
+const START_KEY = 'trip-start';
+const NIGHTS_KEY = 'trip-nights';
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } },
+};
+export const todayIso = () => new Date().toISOString().slice(0, 10);
+export function addDays(iso, n) {
+  return new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+}
+/** Default arrival: the Sunday nearest to two weeks out (11 to 17 days ahead). Matches src/lib/params.ts. */
+export function defaultStart(today = todayIso()) {
+  const target = addDays(today, 14);
+  const dow = new Date(target + 'T00:00:00Z').getUTCDay(); // 0 Sun
+  return addDays(target, dow <= 3 ? -dow : 7 - dow);
+}
+const validStart = (s, today = todayIso()) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && s > today && s <= addDays(today, 180);
+const validNights = (n) => Number.isInteger(Number(n)) && Number(n) >= 2 && Number(n) <= 10;
+
+/** Trip dates saved from the header settings or the last search. A start date that has passed is dropped. */
+export function savedTrip() {
+  const start = store.get(START_KEY);
+  const nights = store.get(NIGHTS_KEY);
+  return { start: validStart(start) ? start : null, nights: validNights(nights) ? Number(nights) : null };
+}
+/** Save trip dates (from a search) and show them in the header without firing a change. */
+export function saveTrip(start, nights) {
+  if (validStart(start)) store.set(START_KEY, start);
+  if (validNights(nights)) store.set(NIGHTS_KEY, String(nights));
+  const s = document.getElementById('trip-start');
+  const n = document.getElementById('trip-nights');
+  if (s && validStart(start)) s.value = start;
+  if (n && validNights(nights)) n.value = String(nights);
+  showTripEnd();
+}
+
 const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar'];
 
-/** Trip settings to carry over. The homepage sets window.tripQuery to read its search form. */
+/** Trip settings to carry over. The homepage sets window.tripQuery to read its search form;
+ * anything missing comes from the header settings. */
 export function tripQuery() {
   const src = typeof window.tripQuery === 'function' ? window.tripQuery() : new URLSearchParams(location.search);
   const q = new URLSearchParams();
   for (const k of TRIP_KEYS) if (src.get(k)) q.set(k, src.get(k));
-  if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || DEFAULT_HOME);
+  if (!q.get('origin')) q.set('origin', store.get('origin') || DEFAULT_HOME);
+  const trip = savedTrip();
+  if (!q.get('start') && trip.start) q.set('start', trip.start);
+  if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
   return q;
 }
 
@@ -52,37 +96,63 @@ function match(resorts, text) {
   return scored.sort((a, b) => a[0] - b[0]).map(([, r]) => r);
 }
 
+const GEAR = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+
+/** A button that shows and hides a panel, closing on an outside click or Escape. */
+function disclosure(wrap, btn, panel, { onOpen, onClose } = {}) {
+  const set = (open) => {
+    if (open === !panel.hidden) return;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    wrap.classList.toggle('open', open);
+    (open ? onOpen : onClose)?.();
+  };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); set(panel.hidden); });
+  document.addEventListener('click', (e) => { if (!panel.hidden && !wrap.contains(e.target)) set(false); });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); set(false); btn.focus(); }
+  });
+  return set;
+}
+
 function mount() {
   const header = document.querySelector('header.site');
-  if (!header || header.querySelector('.finder')) return;
-  header.querySelector('.logo').insertAdjacentHTML('afterend', `
-    <div class="finder">
-      <label class="sr-only" for="finder-input">Find a mountain</label>
-      <input id="finder-input" type="text" role="combobox" autocomplete="off" spellcheck="false"
-        placeholder="Find a mountain" aria-autocomplete="list" aria-expanded="false" aria-controls="finder-list" />
-      <button type="button" class="finder-toggle" tabindex="-1" aria-label="Show all mountains"></button>
-      <ul id="finder-list" role="listbox" aria-label="Mountains" hidden></ul>
-    </div>
-    <label class="home-pick">From <select id="home-city" aria-label="Home city or airport"></select></label>`);
-  mountHome(header.querySelector('#home-city'));
+  const nav = header?.querySelector('nav');
+  if (!header || !nav || header.querySelector('.finder')) return;
+  mountMountains(nav);
   accountLink(header);
   mountMenu(header);
-  const box = header.querySelector('.finder');
-  const input = box.querySelector('input');
-  const list = box.querySelector('ul');
+  mountSettings(header);
+}
+
+/** "All mountains" becomes a dropdown: search every resort, or open the full list. */
+function mountMountains(nav) {
+  const link = nav.querySelector('a[href="/mountains"]');
+  const current = link?.getAttribute('aria-current') === 'page';
+  const drop = document.createElement('div');
+  drop.className = 'nav-drop';
+  drop.innerHTML = `
+    <button type="button" class="nav-drop-btn${current ? ' current' : ''}" aria-expanded="false" aria-controls="mtn-drop">All mountains</button>
+    <div class="nav-drop-panel" id="mtn-drop" hidden>
+      <div class="finder">
+        <label class="sr-only" for="finder-input">Find a mountain</label>
+        <input id="finder-input" type="text" role="combobox" autocomplete="off" spellcheck="false"
+          placeholder="Find a mountain" aria-autocomplete="list" aria-expanded="true" aria-controls="finder-list" />
+        <ul id="finder-list" role="listbox" aria-label="Mountains"></ul>
+      </div>
+      <a class="see-all" href="/mountains"${current ? ' aria-current="page"' : ''}>See every mountain with today's conditions</a>
+    </div>`;
+  if (link) link.replaceWith(drop); else nav.prepend(drop);
+
+  const btn = drop.querySelector('.nav-drop-btn');
+  const panel = drop.querySelector('.nav-drop-panel');
+  const input = drop.querySelector('input');
+  const list = drop.querySelector('ul');
   let resorts = null;
   let shown = [];
   let active = -1;
 
-  async function load() {
-    if (resorts) return resorts;
-    resorts = (await resortsData())?.resorts ?? [];
-    return resorts;
-  }
-
-  function go(r) {
-    location.href = `/resort?id=${encodeURIComponent(r.id)}&${tripQuery()}`;
-  }
+  const go = (r) => { location.href = `/resort?id=${encodeURIComponent(r.id)}&${tripQuery()}`; };
 
   function setActive(i) {
     active = i;
@@ -94,29 +164,27 @@ function mount() {
     } else input.removeAttribute('aria-activedescendant');
   }
 
-  async function open() {
-    await load();
+  async function render() {
+    if (!resorts) {
+      list.innerHTML = '<li class="finder-none">Loading mountains...</li>';
+      resorts = (await resortsData())?.resorts ?? [];
+    }
     shown = match(resorts, input.value);
     list.innerHTML = shown.length
       ? shown.map((r, i) => `<li role="option" id="finder-${esc(r.id)}" aria-selected="false" data-i="${i}"><span class="finder-name">${esc(r.name)}</span>${locTag(r)}</li>`).join('')
       : `<li class="finder-none">${resorts.length ? 'No mountain matches' : 'Could not load the mountains'}</li>`;
-    list.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
     setActive(input.value.trim() && shown.length ? 0 : -1);
   }
 
-  function close() {
-    list.hidden = true;
-    input.setAttribute('aria-expanded', 'false');
-    setActive(-1);
-  }
+  const setOpen = disclosure(drop, btn, panel, {
+    onOpen: () => { render(); input.focus({ preventScroll: true }); },
+    onClose: () => { input.value = ''; setActive(-1); },
+  });
 
-  input.addEventListener('focus', open);
-  input.addEventListener('input', open);
+  input.addEventListener('input', render);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      if (list.hidden) return open();
       if (!shown.length) return;
       const step = e.key === 'ArrowDown' ? 1 : -1;
       setActive((active + step + shown.length) % shown.length);
@@ -124,26 +192,17 @@ function mount() {
       e.preventDefault();
       const r = shown[active] ?? (input.value.trim() ? shown[0] : null);
       if (r) go(r);
-    } else if (e.key === 'Escape') {
-      if (!list.hidden) close();
-      else input.value = '';
     }
   });
-  // mousedown, not click, so the choice lands before the input loses focus.
-  list.addEventListener('mousedown', (e) => {
+  list.addEventListener('click', (e) => {
     const li = e.target.closest('li[role=option]');
-    e.preventDefault();
     if (li) go(shown[Number(li.dataset.i)]);
   });
-  box.querySelector('.finder-toggle').addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    if (list.hidden) { input.focus(); open(); } else close();
-  });
-  input.addEventListener('blur', close);
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) {
       e.preventDefault();
-      input.focus();
+      document.querySelector('header.site')?.classList.add('nav-open');
+      setOpen(true);
     }
   });
 }
@@ -173,16 +232,85 @@ function mountMenu(header) {
   btn.innerHTML = '<span class="sr-only">Menu</span><span class="bars" aria-hidden="true"></span>';
   const set = (open) => { header.classList.toggle('nav-open', open); btn.setAttribute('aria-expanded', String(open)); };
   btn.addEventListener('click', (e) => { e.stopPropagation(); set(!header.classList.contains('nav-open')); });
-  document.addEventListener('click', (e) => { if (!header.contains(e.target) || nav.contains(e.target)) set(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
-  nav.before(btn);
+  document.addEventListener('click', (e) => { if (!header.contains(e.target) || (nav.contains(e.target) && e.target.closest('a'))) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !nav.contains(document.activeElement)) set(false); });
+  nav.after(btn);
+}
+
+/** Leaves-on date under the trip dates, e.g. "Back Fri, Jan 8". */
+function showTripEnd() {
+  const s = document.getElementById('trip-start');
+  const n = document.getElementById('trip-nights');
+  const out = document.getElementById('trip-end');
+  if (!s || !n || !out) return;
+  out.textContent = validStart(s.value) && validNights(n.value)
+    ? `Leaving ${new Date(addDays(s.value, Number(n.value)) + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`
+    : 'Pick an arrival date from tomorrow up to 6 months out, for 2 to 10 nights.';
+}
+
+/** The gear button and its panel: home airport, trip dates, currency and units. */
+function mountSettings(header) {
+  const today = todayIso();
+  const trip = savedTrip();
+  const url = new URLSearchParams(location.search);
+  const start = validStart(url.get('start')) ? url.get('start') : trip.start || defaultStart(today);
+  const nights = validNights(url.get('nights')) ? url.get('nights') : trip.nights || DEFAULT_NIGHTS;
+  const radios = (name, opts, cur) => Object.entries(opts).map(([k, v]) =>
+    `<label><input type="radio" name="${name}" value="${k}"${k === cur ? ' checked' : ''} /><span>${esc(v)}</span></label>`).join('');
+  const wrap = document.createElement('div');
+  wrap.className = 'settings';
+  wrap.innerHTML = `
+    <button type="button" class="settings-btn" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings: home airport, trip dates, currency and units" title="Settings">${GEAR}</button>
+    <div class="settings-panel" id="settings-panel" role="group" aria-label="Settings" hidden>
+      <label class="set-field" id="home-pick">Home airport<select id="home-city"></select></label>
+      <fieldset class="set-dates">
+        <legend>Trip dates</legend>
+        <label>Arrive<input type="date" id="trip-start" value="${esc(start)}" min="${addDays(today, 1)}" max="${addDays(today, 180)}" /></label>
+        <label>Nights<input type="number" id="trip-nights" value="${esc(nights)}" min="2" max="10" inputmode="numeric" /></label>
+        <p class="set-note" id="trip-end" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="seg"><legend>Currency</legend>${radios('set-currency', CURRENCY_OPTIONS, currency())}</fieldset>
+      <fieldset class="seg"><legend>Units</legend>${radios('set-temp', TEMP_OPTIONS, tempUnit())}</fieldset>
+      <p class="set-note">Saved on this device and used for prices and forecasts across the site.</p>
+    </div>`;
+  header.append(wrap);
+  disclosure(wrap, wrap.querySelector('.settings-btn'), wrap.querySelector('.settings-panel'));
+  showTripEnd();
+  mountHome(wrap.querySelector('#home-city'));
+
+  const s = wrap.querySelector('#trip-start');
+  const n = wrap.querySelector('#trip-nights');
+  const changeDates = () => {
+    showTripEnd();
+    if (!validStart(s.value) || !validNights(n.value)) return;
+    store.set(START_KEY, s.value);
+    store.set(NIGHTS_KEY, String(Number(n.value)));
+    const detail = { start: s.value, nights: Number(n.value) };
+    if (!window.dispatchEvent(new CustomEvent('tripchange', { detail, cancelable: true }))) return;
+    const q = new URLSearchParams(location.search);
+    if (q.has('start') || q.has('origin') || location.pathname.startsWith('/resort')) {
+      q.set('start', detail.start);
+      q.set('nights', String(detail.nights));
+      location.search = q.toString();
+    }
+  };
+  s.addEventListener('change', changeDates);
+  n.addEventListener('change', changeDates);
+  n.addEventListener('input', showTripEnd);
+
+  const pref = (name, key) => wrap.querySelectorAll(`input[name=${name}]`).forEach((r) => r.addEventListener('change', () => {
+    store.set(key, r.value);
+    location.reload();
+  }));
+  pref('set-currency', CURRENCY_KEY);
+  pref('set-temp', TEMP_KEY);
 }
 
 let dataPromise = null;
 const resortsData = () => (dataPromise ??= api('/api/resorts').catch(() => null));
 
 /**
- * The header's home picker. A change is saved and announced as a cancelable 'homechange' event on
+ * The settings panel's home picker. A change is saved and announced as a cancelable 'homechange' event on
  * window; a page that updates itself in place calls preventDefault(). Otherwise, pages whose URL
  * carries trip settings (or the resort page) reload with the new home.
  */
@@ -190,10 +318,10 @@ async function mountHome(sel) {
   const d = await resortsData();
   if (!d?.homes) { sel.closest('label').remove(); return; }
   sel.innerHTML = homeOptions(d.homes);
-  sel.value = new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin') || d.defaultHome;
+  sel.value = new URLSearchParams(location.search).get('origin') || store.get('origin') || d.defaultHome;
   if (!sel.value) sel.value = d.defaultHome;
   sel.addEventListener('change', () => {
-    localStorage.setItem('origin', sel.value);
+    store.set('origin', sel.value);
     const ev = new CustomEvent('homechange', { detail: sel.value, cancelable: true });
     if (!window.dispatchEvent(ev)) return;
     const q = new URLSearchParams(location.search);

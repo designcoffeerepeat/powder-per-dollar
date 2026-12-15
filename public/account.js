@@ -1,11 +1,10 @@
 // Account area: log in or sign up, then a card grid of your saved mountains with terrain open,
 // the next days of weather, webcams, forecasts and each resort's own website. The admin (mxk)
 // also gets a list of every account with a delete button.
-import { $, PASS_LABELS, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp, unitsPicker } from './common.js';
+import { $, PASS_LABELS, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp } from './common.js';
 import { tripQuery } from './finder.js';
 import { terrainHero } from './terrain.js';
 
-unitsPicker();
 const main = $('#main');
 let me = null; // the logged in account
 let info = { maxAccounts: 100, admin: 'mxk' };
