@@ -47,6 +47,7 @@ export const CONDITION_SOURCES: Record<string, ConditionSources> = {
   heavenly: { cams: 'https://www.skiheavenly.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'heavenly', snowForecast: 'Heavenly-Ski' },
   kirkwood: { cams: 'https://www.kirkwood.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'kirkwood', snowForecast: 'Kirkwood-Mountain' },
   mammoth: { cams: 'https://www.mammothmountain.com/on-the-mountain/mammoth-webcam', openSnow: 'mammothmountain', snowForecast: 'Mammoth-Mountain' },
+  'bear-mountain': { cams: 'https://www.bigbearmountainresort.com/webcams/bear-mountain', openSnow: 'bearmountain', snowForecast: 'Bear-Mountain' },
   // Pacific Northwest
   crystal: { cams: 'https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams', openSnow: 'crystalmountain', snowForecast: 'Crystal-Mountain' },
   'stevens-pass': { cams: 'https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'stevenspass', snowForecast: 'Stevens-Pass' },

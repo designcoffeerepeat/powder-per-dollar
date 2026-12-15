@@ -32,7 +32,8 @@ describe('topThisWeek', () => {
   });
 
   it('weighs real fares when the fare job has them', () => {
-    const base = topThisWeek('JFK', snap, climo);
+    // From Miami every trip flies, so the test holds however the fixture snow falls.
+    const base = topThisWeek('MIA', snap, climo);
     const top = base.picks[0];
     expect(top.cost.mode).toBe('fly');
     // A very expensive real fare on the winner's route should knock it out of first place.
@@ -40,9 +41,9 @@ describe('topThisWeek', () => {
     const fares: FareStore = {
       generatedAt: at,
       source: 'test',
-      routes: { [`JFK-${top.cost.gateway}`]: Array.from({ length: 7 }, (_, i) => ({ d: addDays(TODAY, i + 1), n: 4, usd: 5000, at, via: 'test' })) },
+      routes: { [`MIA-${top.cost.gateway}`]: Array.from({ length: 7 }, (_, i) => ({ d: addDays(TODAY, i + 1), n: 4, usd: 5000, at, via: 'test' })) },
     };
-    const withFares = topThisWeek('JFK', snap, climo, fares);
+    const withFares = topThisWeek('MIA', snap, climo, fares);
     const again = withFares.picks.find((p) => p.resort.id === top.resort.id);
     if (again) expect(again.cost.flightSource).not.toBe('model');
     expect(withFares.picks[0].resort.id).not.toBe(top.resort.id);

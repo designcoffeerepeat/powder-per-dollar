@@ -50,6 +50,7 @@ export const ONTHESNOW_PATHS: Record<string, string> = {
   heavenly: 'california/heavenly-mountain-resort',
   kirkwood: 'california/kirkwood',
   mammoth: 'california/mammoth-mountain-ski-area',
+  'bear-mountain': 'california/bear-mountain',
   crystal: 'washington/crystal-mountain-wa',
   'stevens-pass': 'washington/stevens-pass-resort',
   'mission-ridge': 'washington/mission-ridge',
