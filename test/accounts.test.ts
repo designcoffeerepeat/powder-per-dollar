@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accountApi } from '../src/account';
-import { ADMIN_USERNAME, MAX_ACCOUNTS, createAccount, login, normalizeUsername, type Store } from '../src/lib/accounts';
+import { ADMIN_USERNAME, MAX_ACCOUNTS, createAccount, hashPassword, login, normalizeUsername, type Store } from '../src/lib/accounts';
 import { RESORT_BY_ID } from '../src/data/resorts';
 import { mountainCard } from '../src/lib/mountains';
 import type { ResortWeather } from '../src/lib/types';
@@ -24,10 +24,13 @@ function memStore(): Store & { map: Map<string, string> } {
 }
 
 const SETUP = 'test-setup-code-123';
+const SETUP_HASH = await hashPassword(SETUP, 1000);
+/** Makes the admin account directly, with a test setup code. */
+const makeAdmin = (kv: Store) => createAccount(kv, { username: ADMIN_USERNAME, password: PW, setupCode: SETUP }, SETUP_HASH);
 const PW = 'correct horse battery';
 
 function client(kv = memStore()) {
-  const env = { SNOW_KV: kv, ADMIN_SETUP_CODE: SETUP };
+  const env = { SNOW_KV: kv };
   let cookie = '';
   const call = async (method: string, path: string, json?: unknown, headers: Record<string, string> = {}) => {
     const res = await accountApi.request(`https://powdayz.test/api${path}`, {
@@ -89,7 +92,7 @@ describe('accounts', () => {
   it('a forged or tampered cookie does not log anyone in', async () => {
     const { kv, call } = client();
     await call('POST', '/account/signup', { username: 'carol', password: PW });
-    const env = { SNOW_KV: kv, ADMIN_SETUP_CODE: SETUP };
+    const env = { SNOW_KV: kv };
     const res = await accountApi.request('https://powdayz.test/api/account', { headers: { Cookie: 'pdz_session=carol.x.99999999999999.AAAA' } }, env);
     expect(((await res.json()) as any).account).toBeNull();
   });
@@ -100,13 +103,12 @@ describe('admin', () => {
     const { call } = client();
     expect((await call('POST', '/account/signup', { username: ADMIN_USERNAME, password: PW })).status).toBe(403);
     expect((await call('POST', '/account/signup', { username: ADMIN_USERNAME, password: PW, setupCode: 'guess' })).status).toBe(403);
-    const ok = await call('POST', '/account/signup', { username: ADMIN_USERNAME, password: PW, setupCode: SETUP });
-    expect(ok.status).toBe(201);
-    expect(ok.body.account.admin).toBe(true);
+    await expect(createAccount(memStore(), { username: ADMIN_USERNAME, password: PW, setupCode: 'guess' }, SETUP_HASH)).rejects.toThrow(/reserved/);
+    expect((await makeAdmin(memStore())).username).toBe(ADMIN_USERNAME);
   });
 
   it('cannot be created when no setup code is configured', async () => {
-    await expect(createAccount(memStore(), { username: ADMIN_USERNAME, password: PW, setupCode: '' }, undefined)).rejects.toThrow(/not set up/);
+    await expect(createAccount(memStore(), { username: ADMIN_USERNAME, password: PW, setupCode: 'x' }, null)).rejects.toThrow(/not set up/);
   });
 
   it('lists and deletes other accounts; others cannot', async () => {
@@ -117,7 +119,8 @@ describe('admin', () => {
     expect((await user.call('DELETE', '/admin/accounts/erin')).status).toBe(403);
 
     const adm = client(kv);
-    await adm.call('POST', '/account/signup', { username: ADMIN_USERNAME, password: PW, setupCode: SETUP });
+    await makeAdmin(kv);
+    await adm.call('POST', '/account/login', { username: ADMIN_USERNAME, password: PW });
     await client(kv).call('POST', '/account/signup', { username: 'erin', password: PW });
     const list = await adm.call('GET', '/admin/accounts');
     expect(list.body.accounts.map((a: any) => a.username)).toEqual(['dave', 'erin', 'mxk']);
@@ -139,6 +142,15 @@ describe('admin', () => {
   });
 });
 
+describe('admin setup code', () => {
+  it('the real setup code is checked against the stored hash', async () => {
+    const code = process.env.ADMIN_TEST_SETUP;
+    await expect(createAccount(memStore(), { username: ADMIN_USERNAME, password: PW, setupCode: 'nope' })).rejects.toThrow(/reserved/);
+    if (!code) return; // the real code is not kept in the repo
+    expect((await createAccount(memStore(), { username: ADMIN_USERNAME, password: PW, setupCode: code })).username).toBe(ADMIN_USERNAME);
+  });
+});
+
 describe('admin starting password', () => {
   it('first log in as mxk with the starting password creates the admin account', async () => {
     const kv = memStore();
@@ -156,15 +168,15 @@ describe('account limit', () => {
     const kv = memStore();
     const stub = JSON.stringify({ username: 'x', salt: '', hash: '', iterations: 1, sid: 's', createdAt: '', favorites: [] });
     for (let i = 0; i < MAX_ACCOUNTS - 1; i++) kv.map.set(`acct:user${i}`, stub);
-    await expect(createAccount(kv, { username: 'one-too-many', password: PW }, SETUP)).rejects.toThrow(/limited to 100 accounts/);
-    await createAccount(kv, { username: ADMIN_USERNAME, password: PW, setupCode: SETUP }, SETUP);
+    await expect(createAccount(kv, { username: 'one-too-many', password: PW }, SETUP_HASH)).rejects.toThrow(/limited to 100 accounts/);
+    await makeAdmin(kv);
     expect([...kv.map.keys()].filter((k) => k.startsWith('acct:')).length).toBe(MAX_ACCOUNTS);
-    await expect(createAccount(kv, { username: 'late', password: PW }, SETUP)).rejects.toThrow(/limited to 100 accounts/);
+    await expect(createAccount(kv, { username: 'late', password: PW }, SETUP_HASH)).rejects.toThrow(/limited to 100 accounts/);
   });
 
   it('logs in after the limit is reached', async () => {
     const kv = memStore();
-    await createAccount(kv, { username: 'gina', password: PW }, SETUP);
+    await createAccount(kv, { username: 'gina', password: PW });
     expect((await login(kv, { username: 'gina', password: PW })).username).toBe('gina');
   });
 

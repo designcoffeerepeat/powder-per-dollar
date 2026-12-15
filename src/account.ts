@@ -10,8 +10,6 @@ import {
 
 export interface AccountEnv {
   SNOW_KV: KVNamespace;
-  /** Code needed once to create the admin account "mxk". Set with `wrangler secret put ADMIN_SETUP_CODE`. */
-  ADMIN_SETUP_CODE?: string;
   /** Optional key for signing session cookies; without it one is made and kept in KV. */
   SESSION_SECRET?: string;
 }
@@ -74,7 +72,7 @@ accountApi.get('/account', (c) => {
 
 accountApi.post('/account/signup', async (c) => {
   try {
-    const acct = await createAccount(store(c), await body(c), c.env.ADMIN_SETUP_CODE);
+    const acct = await createAccount(store(c), await body(c));
     await startSession(c, acct);
     return c.json({ account: toPublic(acct) }, 201);
   } catch (e) {
