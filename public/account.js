@@ -114,8 +114,8 @@ function card(m, checkedAt, trip) {
       <h3><a href="${page}">${n}</a></h3>
       <div class="fav-tools">
         <span class="fav-drag" draggable="true" title="Drag to move" aria-hidden="true"></span>
-        <button type="button" class="fav-move" data-move="-1" aria-label="Move ${n} earlier" title="Move earlier">&lsaquo;</button>
-        <button type="button" class="fav-move" data-move="1" aria-label="Move ${n} later" title="Move later">&rsaquo;</button>
+        <button type="button" class="fav-move" data-move="-1" aria-label="Move ${n} earlier" title="Move earlier"></button>
+        <button type="button" class="fav-move" data-move="1" aria-label="Move ${n} later" title="Move later"></button>
         <button type="button" class="fav-remove" data-remove="${esc(m.id)}" aria-label="Remove ${n} from my mountains" title="Remove">&times;</button>
       </div>
     </div>
