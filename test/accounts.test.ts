@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accountApi } from '../src/account';
-import { ADMIN_USERNAME, MAX_ACCOUNTS, createAccount, hashPassword, login, normalizeUsername, type Store } from '../src/lib/accounts';
+import { ADMIN_USERNAME, MAX_ACCOUNTS, accessCheck, createAccount, hashPassword, login, normalizeUsername, type Store } from '../src/lib/accounts';
 import { RESORT_BY_ID } from '../src/data/resorts';
 import { mountainCard } from '../src/lib/mountains';
 import type { ResortWeather } from '../src/lib/types';
@@ -28,6 +28,8 @@ const SETUP_HASH = await hashPassword(SETUP, 1000);
 /** Makes the admin account directly, with a test setup code. */
 const makeAdmin = (kv: Store) => createAccount(kv, { username: ADMIN_USERNAME, password: PW, setupCode: SETUP }, SETUP_HASH);
 const PW = 'correct horse battery';
+const ACCESS = 'test-access-code';
+accessCheck.hash = await hashPassword(ACCESS, 1000);
 
 function client(kv = memStore()) {
   const env = { SNOW_KV: kv };
@@ -49,7 +51,7 @@ describe('accounts', () => {
   it('signs up, stays logged in, saves mountains and logs out', async () => {
     const { call } = client();
     expect((await call('GET', '/account')).body.account).toBeNull();
-    const s = await call('POST', '/account/signup', { username: 'Skier_1', password: PW });
+    const s = await call('POST', '/account/signup', { username: 'Skier_1', password: PW, accessCode: ACCESS });
     expect(s.status).toBe(201);
     expect(s.setCookie).toMatch(/HttpOnly/i);
     expect(s.setCookie).toMatch(/SameSite=Lax/i);
@@ -67,7 +69,7 @@ describe('accounts', () => {
 
   it('never stores the password and rejects a wrong one', async () => {
     const { kv, call } = client();
-    await call('POST', '/account/signup', { username: 'alice', password: PW });
+    await call('POST', '/account/signup', { username: 'alice', password: PW, accessCode: ACCESS });
     expect(kv.map.get('acct:alice')).not.toContain(PW);
     expect((await call('POST', '/account/login', { username: 'alice', password: 'wrong password!!' })).status).toBe(401);
     expect((await call('POST', '/account/login', { username: 'nobody', password: PW })).body.error).toBe('Wrong username or password.');
@@ -76,22 +78,22 @@ describe('accounts', () => {
 
   it('checks usernames and passwords', async () => {
     const { call } = client();
-    expect((await call('POST', '/account/signup', { username: 'ab', password: PW })).status).toBe(400);
-    expect((await call('POST', '/account/signup', { username: 'bob', password: 'short' })).status).toBe(400);
-    await call('POST', '/account/signup', { username: 'bob', password: PW });
-    expect((await call('POST', '/account/signup', { username: 'BOB', password: PW })).status).toBe(409);
+    expect((await call('POST', '/account/signup', { username: 'ab', password: PW, accessCode: ACCESS })).status).toBe(400);
+    expect((await call('POST', '/account/signup', { username: 'bob', password: 'short', accessCode: ACCESS })).status).toBe(400);
+    await call('POST', '/account/signup', { username: 'bob', password: PW, accessCode: ACCESS });
+    expect((await call('POST', '/account/signup', { username: 'BOB', password: PW, accessCode: ACCESS })).status).toBe(409);
     expect(normalizeUsername(' Jo.Ski ')).toBe('jo.ski');
   });
 
   it('refuses requests from other sites and non-JSON posts', async () => {
     const { call } = client();
-    expect((await call('POST', '/account/signup', { username: 'eve', password: PW }, { Origin: 'https://evil.test' })).status).toBe(403);
-    expect((await call('POST', '/account/signup', { username: 'eve', password: PW }, { 'Content-Type': 'text/plain' })).status).toBe(415);
+    expect((await call('POST', '/account/signup', { username: 'eve', password: PW, accessCode: ACCESS }, { Origin: 'https://evil.test' })).status).toBe(403);
+    expect((await call('POST', '/account/signup', { username: 'eve', password: PW, accessCode: ACCESS }, { 'Content-Type': 'text/plain' })).status).toBe(415);
   });
 
   it('a forged or tampered cookie does not log anyone in', async () => {
     const { kv, call } = client();
-    await call('POST', '/account/signup', { username: 'carol', password: PW });
+    await call('POST', '/account/signup', { username: 'carol', password: PW, accessCode: ACCESS });
     const env = { SNOW_KV: kv };
     const res = await accountApi.request('https://powdayz.test/api/account', { headers: { Cookie: 'pdz_session=carol.x.99999999999999.AAAA' } }, env);
     expect(((await res.json()) as any).account).toBeNull();
@@ -114,14 +116,14 @@ describe('admin', () => {
   it('lists and deletes other accounts; others cannot', async () => {
     const kv = memStore();
     const user = client(kv);
-    await user.call('POST', '/account/signup', { username: 'dave', password: PW });
+    await user.call('POST', '/account/signup', { username: 'dave', password: PW, accessCode: ACCESS });
     expect((await user.call('GET', '/admin/accounts')).status).toBe(403);
     expect((await user.call('DELETE', '/admin/accounts/erin')).status).toBe(403);
 
     const adm = client(kv);
     await makeAdmin(kv);
     await adm.call('POST', '/account/login', { username: ADMIN_USERNAME, password: PW });
-    await client(kv).call('POST', '/account/signup', { username: 'erin', password: PW });
+    await client(kv).call('POST', '/account/signup', { username: 'erin', password: PW, accessCode: ACCESS });
     const list = await adm.call('GET', '/admin/accounts');
     expect(list.body.accounts.map((a: any) => a.username)).toEqual(['dave', 'erin', 'mxk']);
     expect(list.body.max).toBe(MAX_ACCOUNTS);
@@ -135,10 +137,37 @@ describe('admin', () => {
 
   it('people can delete their own account with their password', async () => {
     const { kv, call } = client();
-    await call('POST', '/account/signup', { username: 'frank', password: PW });
+    await call('POST', '/account/signup', { username: 'frank', password: PW, accessCode: ACCESS });
     expect((await call('DELETE', '/account', { password: 'nope nope nope' })).status).toBe(403);
     expect((await call('DELETE', '/account', { password: PW })).status).toBe(200);
     expect(kv.map.has('acct:frank')).toBe(false);
+  });
+});
+
+describe('access code', () => {
+  it('is needed for every new account', async () => {
+    const { call } = client();
+    const none = await call('POST', '/account/signup', { username: 'ivy', password: PW });
+    expect(none.status).toBe(403);
+    expect(none.body.error).toMatch(/access code/);
+    expect((await call('POST', '/account/signup', { username: 'ivy', password: PW, accessCode: 'wrong-code' })).status).toBe(403);
+    expect((await call('POST', '/account/signup', { username: 'ivy', password: PW, accessCode: ' TEST-ACCESS-CODE ' })).status).toBe(201);
+  });
+
+  it('is not the admin setup code, and the access code does not unlock mxk', async () => {
+    await expect(createAccount(memStore(), { username: 'joe', password: PW, accessCode: SETUP }, SETUP_HASH)).rejects.toThrow(/not right/);
+    await expect(createAccount(memStore(), { username: ADMIN_USERNAME, password: PW, accessCode: ACCESS }, SETUP_HASH)).rejects.toThrow(/reserved/);
+    expect((await createAccount(memStore(), { username: ADMIN_USERNAME, password: PW, accessCode: SETUP }, SETUP_HASH)).username).toBe(ADMIN_USERNAME);
+  });
+
+  it('closes sign ups when no access code is set', async () => {
+    const saved = accessCheck.hash;
+    accessCheck.hash = null;
+    try {
+      await expect(createAccount(memStore(), { username: 'kim', password: PW, accessCode: ACCESS })).rejects.toThrow(/closed/);
+    } finally {
+      accessCheck.hash = saved;
+    }
   });
 });
 
@@ -168,22 +197,22 @@ describe('account limit', () => {
     const kv = memStore();
     const stub = JSON.stringify({ username: 'x', salt: '', hash: '', iterations: 1, sid: 's', createdAt: '', favorites: [] });
     for (let i = 0; i < MAX_ACCOUNTS - 1; i++) kv.map.set(`acct:user${i}`, stub);
-    await expect(createAccount(kv, { username: 'one-too-many', password: PW }, SETUP_HASH)).rejects.toThrow(/limited to 100 accounts/);
+    await expect(createAccount(kv, { username: 'one-too-many', password: PW, accessCode: ACCESS }, SETUP_HASH)).rejects.toThrow(/limited to 100 accounts/);
     await makeAdmin(kv);
     expect([...kv.map.keys()].filter((k) => k.startsWith('acct:')).length).toBe(MAX_ACCOUNTS);
-    await expect(createAccount(kv, { username: 'late', password: PW }, SETUP_HASH)).rejects.toThrow(/limited to 100 accounts/);
+    await expect(createAccount(kv, { username: 'late', password: PW, accessCode: ACCESS }, SETUP_HASH)).rejects.toThrow(/limited to 100 accounts/);
   });
 
   it('logs in after the limit is reached', async () => {
     const kv = memStore();
-    await createAccount(kv, { username: 'gina', password: PW });
+    await createAccount(kv, { username: 'gina', password: PW, accessCode: ACCESS });
     expect((await login(kv, { username: 'gina', password: PW })).username).toBe('gina');
   });
 
   it('changing the password logs out other devices', async () => {
     const kv = memStore();
     const a = client(kv), b = client(kv);
-    await a.call('POST', '/account/signup', { username: 'hank', password: PW });
+    await a.call('POST', '/account/signup', { username: 'hank', password: PW, accessCode: ACCESS });
     await b.call('POST', '/account/login', { username: 'hank', password: PW });
     expect((await a.call('POST', '/account/password', { current: PW, password: 'a brand new password' })).status).toBe(200);
     expect((await a.call('GET', '/account')).body.account.username).toBe('hank');

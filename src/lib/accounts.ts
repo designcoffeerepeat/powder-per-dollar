@@ -24,6 +24,15 @@ const PREFIX = 'acct:';
  * which is no longer read. Only needed to sign up as mxk while that account does not exist. */
 export const ADMIN_SETUP_HASH = { salt: 'FEyjk/fAbqASqefdZq2YOw==', hash: 'bkoNX5ofqV35hxfSdt3/TiQD6/HMc7ZS+fP5QIZfcIE=', iterations: 50_000 };
 
+/** Access code everyone needs to create an account, stored only as a salted PBKDF2 hash. Letters
+ * are not case sensitive and spaces are ignored. Signing up as mxk takes the admin setup code in the
+ * same field instead. */
+export const ACCESS_CODE_HASH = { salt: 'woCDiQF5orTaixASy9n0hw==', hash: 'KEJ4eBU4dGrHz6ZtEwbka0Y28iXh/GmGuZEa4is+kFQ=', iterations: 50_000 };
+/** The hash sign ups are checked against: ACCESS_CODE_HASH, or null to close sign ups. Tests swap it. */
+export const accessCheck: { hash: Pick<Account, 'salt' | 'hash' | 'iterations'> | null } = { hash: ACCESS_CODE_HASH };
+/** Access codes as typed: spaces dropped, lower case. */
+export const normalizeAccessCode = (raw: unknown) => (typeof raw === 'string' ? raw.replace(/\s+/g, '').toLowerCase().slice(0, 64) : '');
+
 /** Starting password for the admin account, stored only as a salted PBKDF2 hash (never the password).
  * The first log in as mxk creates the account from it; after that the stored account is used, so
  * changing the password on the account page replaces this for good. */
@@ -134,17 +143,24 @@ export async function listUsernames(store: Store): Promise<string[]> {
 }
 
 /**
- * Creates an account. The total never passes MAX_ACCOUNTS, and one of those places is held for
- * the admin until the admin account exists. The admin username can only be taken with the setup
- * admin setup code (checked against ADMIN_SETUP_HASH), so nobody else can claim it.
+ * Creates an account. Everyone needs the access code (checked against accessCheck.hash), except
+ * mxk, which takes the admin setup code (checked against ADMIN_SETUP_HASH) in the same field so
+ * nobody else can claim it. The total never passes MAX_ACCOUNTS, and one of those places is held
+ * for the admin until the admin account exists.
  */
-export async function createAccount(store: Store, input: { username?: unknown; password?: unknown; setupCode?: unknown }, setupHash: Pick<Account, 'salt' | 'hash' | 'iterations'> | null = ADMIN_SETUP_HASH): Promise<Account> {
+export async function createAccount(store: Store, input: { username?: unknown; password?: unknown; accessCode?: unknown; setupCode?: unknown }, setupHash: Pick<Account, 'salt' | 'hash' | 'iterations'> | null = ADMIN_SETUP_HASH): Promise<Account> {
   const username = normalizeUsername(input.username);
   const password = checkPassword(input.password);
+  const typed = input.accessCode ?? input.setupCode;
   if (username === ADMIN_USERNAME) {
     if (!setupHash) throw new AccountError('The admin account is not set up on this server yet.', 403);
-    const code = typeof input.setupCode === 'string' ? input.setupCode.trim().slice(0, MAX_PASSWORD) : '';
+    const code = typeof typed === 'string' ? typed.trim().slice(0, MAX_PASSWORD) : '';
     if (!code || !(await verifyPassword(setupHash, code))) throw new AccountError('That username is reserved.', 403);
+  } else {
+    const code = normalizeAccessCode(typed);
+    if (!accessCheck.hash) throw new AccountError('Sign ups are closed right now.', 403);
+    if (!code) throw new AccountError('Enter the access code you were given to create an account.', 403);
+    if (!(await verifyPassword(accessCheck.hash, code))) throw new AccountError('That access code is not right.', 403);
   }
   if (await getAccount(store, username)) throw new AccountError('That username is taken.', 409);
   const names = await listUsernames(store);
