@@ -20,6 +20,10 @@ export const SESSION_DAYS = 30;
 
 const PREFIX = 'acct:';
 
+/** Admin setup code, stored only as a salted PBKDF2 hash. It replaces the ADMIN_SETUP_CODE secret,
+ * which is no longer read. Only needed to sign up as mxk while that account does not exist. */
+export const ADMIN_SETUP_HASH = { salt: 'FEyjk/fAbqASqefdZq2YOw==', hash: 'bkoNX5ofqV35hxfSdt3/TiQD6/HMc7ZS+fP5QIZfcIE=', iterations: 50_000 };
+
 /** Starting password for the admin account, stored only as a salted PBKDF2 hash (never the password).
  * The first log in as mxk creates the account from it; after that the stored account is used, so
  * changing the password on the account page replaces this for good. */
@@ -134,14 +138,13 @@ export async function listUsernames(store: Store): Promise<string[]> {
  * the admin until the admin account exists. The admin username can only be taken with the setup
  * code from the ADMIN_SETUP_CODE secret, so nobody else can claim it.
  */
-export async function createAccount(store: Store, input: { username?: unknown; password?: unknown; setupCode?: unknown }, adminSetupCode: string | undefined): Promise<Account> {
+export async function createAccount(store: Store, input: { username?: unknown; password?: unknown; setupCode?: unknown }, setupHash: Pick<Account, 'salt' | 'hash' | 'iterations'> | null = ADMIN_SETUP_HASH): Promise<Account> {
   const username = normalizeUsername(input.username);
   const password = checkPassword(input.password);
   if (username === ADMIN_USERNAME) {
-    if (!adminSetupCode) throw new AccountError('The admin account is not set up on this server yet.', 403);
-    if (typeof input.setupCode !== 'string' || !sameText(input.setupCode, adminSetupCode)) {
-      throw new AccountError('That username is reserved.', 403);
-    }
+    if (!setupHash) throw new AccountError('The admin account is not set up on this server yet.', 403);
+    const code = typeof input.setupCode === 'string' ? input.setupCode.trim().slice(0, MAX_PASSWORD) : '';
+    if (!code || !(await verifyPassword(setupHash, code))) throw new AccountError('That username is reserved.', 403);
   }
   if (await getAccount(store, username)) throw new AccountError('That username is taken.', 409);
   const names = await listUsernames(store);
