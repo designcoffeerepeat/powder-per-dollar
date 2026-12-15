@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { AIRPORT_BY_IATA, HOME_CHOICES, originAirports } from './data/airports';
 import { CONTINENT_LABELS, REGION_LABELS, RESORTS, RESORT_BY_ID, continentOf, midElevation, stateOf, type Region } from './data/resorts';
+import { MOUNTAIN_REPORTS } from './data/mountain-reports';
 import { OUTLOOK } from './data/outlook';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
@@ -176,7 +177,7 @@ app.get('/api/resort/:id', async (c) => {
       generatedAt: snap.generatedAt,
       faresUpdatedAt: fares?.generatedAt ?? null,
       params: p,
-      resort: { ...resort, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
+      resort: { ...resort, mountainReport: MOUNTAIN_REPORTS[resort.id] ?? null, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
       gateways: resort.gateways.map((g) => ({ ...g, name: AIRPORT_BY_IATA[g.iata]?.name ?? g.iata })),
       weather: w,
       climatology: climo?.resorts[resort.id] ?? null,
