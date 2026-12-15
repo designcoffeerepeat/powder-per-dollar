@@ -108,10 +108,16 @@ const chip = (l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener"${l.n
 function card(m, checkedAt, trip) {
   const passes = m.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
   const page = `/resort?id=${encodeURIComponent(m.id)}&${trip}`;
-  return `<article class="fav-card" data-id="${esc(m.id)}">
+  const n = esc(m.name);
+  return `<article class="fav-card" data-id="${esc(m.id)}" data-name="${n}">
     <div class="fav-head">
-      <h3><a href="${page}">${esc(m.name)}</a></h3>
-      <button type="button" class="fav-remove" data-remove="${esc(m.id)}" aria-label="Remove ${esc(m.name)} from my mountains" title="Remove">&times;</button>
+      <h3><a href="${page}">${n}</a></h3>
+      <div class="fav-tools">
+        <span class="fav-drag" draggable="true" title="Drag to move" aria-hidden="true"></span>
+        <button type="button" class="fav-move" data-move="-1" aria-label="Move ${n} earlier" title="Move earlier">&lsaquo;</button>
+        <button type="button" class="fav-move" data-move="1" aria-label="Move ${n} later" title="Move later">&rsaquo;</button>
+        <button type="button" class="fav-remove" data-remove="${esc(m.id)}" aria-label="Remove ${n} from my mountains" title="Remove">&times;</button>
+      </div>
     </div>
     <div class="loc-row">${locTag(m)} <span class="badges">${passes}${m.storm ? `<span class="badge storm">Storm ${esc(fmtDate(m.storm.date).split(',')[0])}</span>` : ''}${m.rainNext7d ? '<span class="badge warn">Rain risk</span>' : ''}</span></div>
     <p class="fav-summary">${esc(summary(m))}</p>
@@ -162,7 +168,7 @@ async function homeView() {
   main.innerHTML = `
     <div class="sec-head"><h1 class="hl">My mountains</h1><p>Hi ${esc(me.username)}. Your saved mountains with terrain open, the next 5 days of weather, webcams and each resort's website.</p></div>
     ${addBox()}
-    <p class="meta mtn-meta" id="fav-meta"></p>
+    <p class="meta mtn-meta"><span id="fav-meta"></span> <span class="fav-hint">Drag a card by its grip, or use the arrows, to change the order.</span> <span id="fav-status" class="sr-only" role="status"></span></p>
     <div class="fav-grid" id="fav-grid"><div class="empty">Loading your mountains...</div></div>
     <div class="grid2 acct-settings">
       <section class="panel"><h2>Account</h2>
@@ -187,6 +193,8 @@ async function homeView() {
         <button type="submit">Delete my account</button>
       </form>
     </section>`}`;
+
+  wireReorder($('#fav-grid'));
 
   $('#fav-grid').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-remove]');
@@ -254,6 +262,67 @@ function wireAddBox() {
       await renderCards();
       $('#fav-input').focus();
     } catch (err) { msg.textContent = err.message; }
+  });
+}
+
+// ---------- Rearranging cards ----------
+// Drag a card by its grip (mouse), or use the arrow buttons (keyboard, phones). The new order is saved.
+
+let saveTimer = null;
+function saveOrder(grid) {
+  const ids = [...grid.querySelectorAll('.fav-card')].map((c) => c.dataset.id);
+  me = { ...me, favorites: ids };
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      me = (await send('PUT', '/api/account/favorites', { ids })).account;
+      $('#fav-status').textContent = 'Order saved.';
+    } catch (err) {
+      $('#fav-status').textContent = `Could not save the order: ${err.message}`;
+    }
+  }, 400);
+}
+
+function wireReorder(grid) {
+  let dragged = null;
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-move]');
+    if (!b) return;
+    const cardEl = b.closest('.fav-card');
+    const step = Number(b.dataset.move);
+    const other = step < 0 ? cardEl.previousElementSibling : cardEl.nextElementSibling;
+    if (!other?.classList.contains('fav-card')) return;
+    if (step < 0) other.before(cardEl); else other.after(cardEl);
+    b.focus();
+    const pos = [...grid.children].indexOf(cardEl) + 1;
+    $('#fav-status').textContent = `${cardEl.dataset.name} moved to position ${pos}.`;
+    saveOrder(grid);
+  });
+  // Only the grip is draggable, so text and links in the card still work normally.
+  grid.addEventListener('dragstart', (e) => {
+    if (!e.target.closest?.('.fav-drag')) return;
+    dragged = e.target.closest('.fav-card');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragged.dataset.id);
+    e.dataTransfer.setDragImage(dragged, 40, 40);
+    requestAnimationFrame(() => dragged?.classList.add('dragging'));
+  });
+  grid.addEventListener('dragover', (e) => {
+    if (!dragged) return;
+    e.preventDefault();
+    const over = e.target.closest('.fav-card');
+    if (!over || over === dragged) return;
+    const r = over.getBoundingClientRect();
+    const sameRow = Math.abs(r.top - dragged.getBoundingClientRect().top) < r.height / 2;
+    const after = sameRow ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+    if (after) over.after(dragged); else over.before(dragged);
+  });
+  grid.addEventListener('drop', (e) => { if (dragged) e.preventDefault(); });
+  grid.addEventListener('dragend', () => {
+    if (!dragged) return;
+    dragged.classList.remove('dragging');
+    dragged = null;
+    saveOrder(grid);
   });
 }
 
