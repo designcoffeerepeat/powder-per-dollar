@@ -136,7 +136,7 @@ export async function listUsernames(store: Store): Promise<string[]> {
 /**
  * Creates an account. The total never passes MAX_ACCOUNTS, and one of those places is held for
  * the admin until the admin account exists. The admin username can only be taken with the setup
- * code from the ADMIN_SETUP_CODE secret, so nobody else can claim it.
+ * admin setup code (checked against ADMIN_SETUP_HASH), so nobody else can claim it.
  */
 export async function createAccount(store: Store, input: { username?: unknown; password?: unknown; setupCode?: unknown }, setupHash: Pick<Account, 'salt' | 'hash' | 'iterations'> | null = ADMIN_SETUP_HASH): Promise<Account> {
   const username = normalizeUsername(input.username);
