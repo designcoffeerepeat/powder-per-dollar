@@ -307,7 +307,7 @@ header.site .home-pick select:focus { outline: 0; box-shadow: 0 0 0 3px var(--ye
 .loc-french-alps, .loc-swiss-alps, .loc-austrian-alps, .loc-italian-alps, .loc-pyrenees, .loc-nordics, .loc-eastern-europe { border-style: dashed; }
 
 /* Header breakpoints (kept last so they win over the finder and home picker rules above). */
-@media (max-width: 1260px) { header.site nav a.cta { display: none; } }
+@media (max-width: 1400px) { header.site nav a.cta { display: none; } }
 @media (max-width: 1160px) { header.site { gap: 12px 16px; } header.site nav { gap: 18px; } header.site nav a { font-size: 16px; } }
 @media (max-width: 1060px) {
   header.site { flex-wrap: wrap; row-gap: 8px; padding-top: 18px; }
@@ -325,3 +325,59 @@ header.site .home-pick select:focus { outline: 0; box-shadow: 0 0 0 3px var(--ye
 }
 /* Pages without the search tools (404) keep their links inline. */
 header.site:not(:has(.menu-toggle)) nav { display: flex; }
+
+/* Account area: log in, saved mountain cards, settings and the admin list */
+.auth-panel { max-width: 560px; }
+.auth-tabs { margin: 0 0 18px; }
+.auth-form { display: grid; gap: 14px; }
+.auth-form label, .fav-add label { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 500; }
+.auth-form input, .fav-add input { font: inherit; font-weight: 400; padding: 13px 16px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; color: var(--ink); min-width: 0; }
+.auth-form input:focus, .fav-add input:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
+.auth-form button { justify-self: start; }
+.auth-form .note { margin: 0; }
+.form-msg { margin: 0; min-height: 1.2em; font-size: 14px; font-weight: 500; color: #b42318; }
+.form-msg:empty { display: none; }
+.fav-add { background: var(--card); border-radius: var(--radius); padding: 22px 28px; margin: 0 0 18px; display: grid; gap: 8px; max-width: 640px; }
+.fav-add-row { display: flex; gap: 10px; }
+.fav-add-row input { flex: 1; }
+.fav-add-row button { padding: 12px 26px; }
+.fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 26px; margin-bottom: 40px; }
+.fav-grid > .empty, .fav-grid > .error { grid-column: 1 / -1; }
+.fav-card { display: flex; flex-direction: column; gap: 12px; background: var(--card); border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--lift); padding: 24px 26px; min-width: 0; }
+.fav-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fav-head h3 { margin: 0; font-size: 26px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.fav-head h3 a { text-decoration: none; background: var(--yellow); border-radius: 7px; padding: 0 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.fav-head h3 a:hover { text-decoration: underline; text-decoration-color: var(--ink); }
+.fav-remove { flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); border: 1px solid var(--ink); font-size: 22px; line-height: 1; }
+.fav-remove:hover { background: var(--ink); color: var(--yellow); }
+.fav-card .loc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 0; }
+.fav-card .loc-row .badges { margin-left: 0; }
+.fav-summary { margin: 0; font-size: 15px; }
+.fav-sec { border-top: 1px solid var(--hair); padding-top: 10px; }
+.fav-sec h4 { margin: 0 0 6px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.fav-sec .terrain-hero { margin: 0; }
+.fav-sec .note { margin: 0; }
+.fav-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.fav-days li { background: #fff; border: 1px solid var(--hair); border-radius: 10px; padding: 6px 4px; text-align: center; display: grid; gap: 1px; }
+.fav-days li span { font-size: 12px; color: var(--muted); }
+.fav-days li b { font-size: 17px; }
+.fav-days li small { font-size: 11px; color: var(--muted); }
+.fav-days li.powder { background: var(--yellow); border-color: var(--ink); }
+.fav-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.fav-links a { padding: 5px 12px; border: 1px solid var(--ink); border-radius: 99px; background: #fff; text-decoration: none; font-size: 13px; }
+.fav-links a:hover { background: var(--yellow); }
+.fav-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 1px solid var(--ink); font-size: 14px; }
+.fav-foot a.fav-site { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 500; }
+.fav-foot a.fav-site::after { content: '\2197'; color: var(--yellow); }
+.fav-foot a.fav-site:hover { color: var(--yellow); }
+.acct-settings button, .danger button, .small-btn { padding: 11px 22px; font-size: 15px; }
+.small-btn { padding: 6px 14px; font-size: 14px; }
+.small-btn[data-armed="1"] { background: #b42318; color: #fff; }
+.danger button { background: #b42318; }
+.danger button:hover { color: #fff; background: #8f1c13; }
+.danger { max-width: 560px; }
+.admin-table td { vertical-align: middle; }
+.save-mtn { margin-left: 10px; vertical-align: middle; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 15px; border-radius: 99px; background: #fff; color: var(--ink); border: 1px solid var(--ink); text-decoration: none; font-weight: 500; letter-spacing: 0; }
+.save-mtn:hover { background: var(--yellow); color: var(--ink); }
+.save-mtn[aria-pressed=true] { background: var(--yellow); }
+@media (max-width: 760px) { .fav-grid { grid-template-columns: 1fr; } .fav-card { padding: 20px; } .fav-add { padding: 18px 20px; } .fav-add-row button { padding: 12px 18px; } }

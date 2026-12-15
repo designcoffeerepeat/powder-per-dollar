@@ -11,13 +11,14 @@ import { addDays } from './lib/dates';
 import { bestPick, parseWeeks } from './lib/pick';
 import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
-import { mountainRow } from './lib/mountains';
+import { mountainCard, mountainRow } from './lib/mountains';
+import { accountApi, type AccountEnv } from './account';
 import { DEFAULT_ORIGIN, topThisWeek } from './lib/week';
 import type { Climatology, Snapshot } from './lib/types';
 import type { FareStore } from './lib/fares';
 import type { LiftsSnapshot } from './lib/lifts';
 
-export interface Env {
+export interface Env extends AccountEnv {
   SNOW_KV: KVNamespace;
   ASSETS: Fetcher;
   CF_VERSION?: { id: string };
@@ -52,8 +53,10 @@ const app = new Hono<{ Bindings: Env }>();
 
 // Edge cache for GET API responses, keyed by the full URL plus the deployed version, so a deploy
 // never serves API data shaped for the previous version of the pages.
+// Account and admin answers are per person, so they skip this cache.
+const PRIVATE_API = /^\/api\/(account|admin)(\/|$)/;
 app.use('/api/*', async (c, next) => {
-  if (c.req.method !== 'GET') return next();
+  if (c.req.method !== 'GET' || PRIVATE_API.test(new URL(c.req.url).pathname)) return next();
   const cache = (caches as unknown as { default: Cache }).default;
   const keyUrl = new URL(c.req.url);
   keyUrl.searchParams.set('__v', c.env.CF_VERSION?.id ?? 'dev');
@@ -101,6 +104,20 @@ app.get('/api/mountains', async (c) => {
     mountains: RESORTS.map((r) => mountainRow(r, snap?.resorts[r.id], climo?.resorts[r.id], lifts?.resorts[r.id])),
   });
 });
+
+// Cards for saved mountains in the account area: terrain open, the next days of weather, webcam and
+// forecast links and the official website. Takes ids=a,b,c; the same for everyone, so it is cached.
+app.get('/api/cards', async (c) => {
+  const ids = [...new Set((c.req.query('ids') || '').split(',').filter((id) => RESORT_BY_ID[id]))].slice(0, 40);
+  const { snap, climo, lifts } = await loadData(c.env);
+  return c.json({
+    generatedAt: snap?.generatedAt ?? null,
+    terrainCheckedAt: lifts?.checkedAt ?? null,
+    cards: ids.map((id) => mountainCard(RESORT_BY_ID[id], snap?.resorts[id], climo?.resorts[id], lifts?.resorts[id])),
+  });
+});
+
+app.route('/', accountApi);
 
 app.get('/api/now', async (c) => {
   const { snap } = await loadData(c.env);

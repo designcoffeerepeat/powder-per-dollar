@@ -37,3 +37,14 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Optional: lets the admin account "mxk" be created once. Add an ADMIN_SETUP_CODE repository secret
+      # (any long random text), then sign up as mxk on /account and enter the code. See README "Accounts".
+      - name: Set the admin setup code
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          ADMIN_SETUP_CODE: ${{ secrets.ADMIN_SETUP_CODE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$ADMIN_SETUP_CODE" ]; then echo "ADMIN_SETUP_CODE not set; skipping."; exit 0; fi
+          printf '%s' "$ADMIN_SETUP_CODE" | npx wrangler secret put ADMIN_SETUP_CODE

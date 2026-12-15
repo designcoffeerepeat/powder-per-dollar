@@ -1,5 +1,6 @@
 // One row per resort for the "All mountains" page: terrain open, recent and upcoming snow, base and season.
 import { REGION_LABELS, stateOf, type Resort } from '../data/resorts';
+import { conditionLinks, type ConditionLink } from './conditions';
 import type { ResortTerrain } from './lifts';
 import { normalToDate } from './snow';
 import type { ResortWeather } from './types';
@@ -87,4 +88,33 @@ export function mountainRow(resort: Resort, w: ResortWeather | undefined, climo:
     seasonCm: round(w?.seasonCm ?? null),
     pctOfNormal,
   };
+}
+
+export interface ForecastDay {
+  date: string;
+  snowCm: number | null;
+  tmaxC: number | null;
+  rainMm: number | null;
+}
+
+/** A saved mountain's card in the account area: the All mountains row plus the next days of
+ * weather, webcam and forecast links, and the resort's official website. */
+export interface MountainCard extends MountainRow {
+  website: string;
+  forecast: ForecastDay[];
+  webcams: ConditionLink[];
+  forecasts: ConditionLink[];
+}
+
+export const CARD_FORECAST_DAYS = 5;
+
+export function mountainCard(resort: Resort, w: ResortWeather | undefined, climo: number[] | undefined, terrain: ResortTerrain | undefined): MountainCard {
+  const forecast: ForecastDay[] = [];
+  if (w) {
+    for (let i = w.todayIndex; i < Math.min(w.dates.length, w.todayIndex + CARD_FORECAST_DAYS); i++) {
+      forecast.push({ date: w.dates[i], snowCm: w.snowCm[i] ?? null, tmaxC: w.tmaxC[i] ?? null, rainMm: w.rainMm?.[i] ?? null });
+    }
+  }
+  const links = conditionLinks(resort);
+  return { ...mountainRow(resort, w, climo, terrain), website: resort.website, forecast, webcams: links.webcams, forecasts: links.forecasts };
 }
