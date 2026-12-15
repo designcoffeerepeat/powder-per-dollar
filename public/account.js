@@ -68,7 +68,14 @@ async function afterLogin() {
   }
   if (pendingSave) history.replaceState(null, '', location.pathname);
   await homeView();
+  showAccountSection();
 }
+
+/** The settings panel's "Account settings" link opens /account#account. */
+function showAccountSection() {
+  if (location.hash === '#account') document.getElementById('account')?.scrollIntoView({ block: 'start' });
+}
+window.addEventListener('hashchange', showAccountSection);
 
 // ---------- Logged in: saved mountains ----------
 
@@ -168,7 +175,7 @@ async function homeView() {
     <p class="meta mtn-meta"><span id="fav-meta"></span> <span class="fav-hint">Drag a card by its grip, or use the arrows, to change the order.</span> <span id="fav-status" class="sr-only" role="status"></span></p>
     <div class="fav-grid" id="fav-grid"><div class="empty">Loading your mountains...</div></div>
     <div class="grid2 acct-settings">
-      <section class="panel"><h2>Account</h2>
+      <section class="panel" id="account"><h2>Account</h2>
         <p>Logged in as <b>${esc(me.username)}</b>${me.admin ? ' (admin)' : ''} since ${esc(new Date(me.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}.</p>
         <button type="button" id="logout">Log out</button>
       </section>

@@ -245,7 +245,14 @@ footer { padding-right: max(56px, 420px); }
 .finder input { padding-right: 14px; }
 .finder ul { max-height: min(360px, 50vh); overflow-y: auto; margin: 8px 0 0; padding: 0; list-style: none; }
 .finder li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
-.finder li .loc { flex: none; font-size: 12px; }
+.finder li .loc { flex: 0 1 auto; min-width: 0; max-width: 58%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.finder li .loc::before { display: inline-block; margin-right: 5px; vertical-align: 1px; }
+.finder-name { flex: 1 1 auto; min-width: 0; }
+/* No sideways scroll; a thin, quiet scrollbar for the list. */
+.finder ul { overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--hair) transparent; overscroll-behavior: contain; }
+.finder ul::-webkit-scrollbar { width: 6px; height: 0; }
+.finder ul::-webkit-scrollbar-thumb { background: var(--hair); border-radius: 99px; }
+.finder ul::-webkit-scrollbar-track { background: transparent; }
 .finder li[aria-selected=true], .finder li[role=option]:hover { background: var(--yellow); }
 .finder-name { font-weight: 500; }
 .finder li.finder-none { color: var(--muted); cursor: default; }
@@ -291,7 +298,7 @@ header.site .nav-drop { position: relative; }
 .nav-drop.open .nav-drop-btn::after { transform: translateY(2px) rotate(-135deg); }
 .nav-drop-btn:hover, .nav-drop-btn.current { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }
 .nav-drop-panel, .settings-panel { position: absolute; z-index: 30; top: calc(100% + 10px); padding: 12px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: var(--lift); white-space: normal; }
-.nav-drop-panel { left: -12px; width: 360px; }
+.nav-drop-panel { left: -12px; width: 400px; }
 .nav-drop-panel[hidden], .settings-panel[hidden] { display: none; }
 header.site nav .nav-drop-panel a.see-all { display: block; margin-top: 8px; padding: 10px 10px 4px; border-top: 1px solid var(--hair); font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--yellow); }
 
@@ -312,6 +319,12 @@ header.site .settings { position: relative; flex: none; }
 .set-dates label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .set-dates .set-note { grid-column: 1 / -1; }
 .set-note { margin: 0; font-size: 13px; color: var(--muted); }
+.set-account { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.set-account[hidden] { display: none; }
+.set-account .set-note b { color: var(--ink); }
+.set-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.set-links a, .set-links .linkbtn { font-size: 15px; font-weight: 500; }
+header.site .set-links a { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }
 .seg > label { display: inline-flex; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg legend { width: 100%; }
@@ -335,6 +348,8 @@ header.site .settings { position: relative; flex: none; }
   .nav-drop-btn { width: 100%; justify-content: space-between; padding: 12px 14px; border-radius: 10px; font-size: 17px; }
   .nav-drop-panel { position: static; width: auto; margin: 0 6px 6px; box-shadow: none; border-color: var(--hair); }
   .nav-drop .finder ul { max-height: 40vh; }
+  header.site nav { white-space: normal; min-width: 0; }
+  header.site .nav-drop, .nav-drop-panel, .nav-drop .finder { min-width: 0; }
   .settings-panel { left: 16px; right: 16px; top: calc(100% + 4px); width: auto; max-width: 420px; margin-left: auto; }
 }
 /* Pages without the header tools (404) keep their links inline. */
@@ -410,3 +425,4 @@ header.site:not(:has(.menu-toggle)) nav { display: flex; }
 .fav-hint { margin-left: 6px; }
 @media (hover: none) { .fav-drag { display: none; } .fav-hint { display: none; } }
 @media (max-width: 760px) { .fav-move { transform: rotate(90deg); } }
+#account { scroll-margin-top: 16px; }
