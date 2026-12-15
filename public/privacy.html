@@ -14,9 +14,9 @@
   <header class="site"><a class="logo" href="/">Powdayz</a><nav><a href="/mountains">All mountains</a><a href="/">Search</a><a class="cta" href="/#search">Plan a trip</a></nav></header>
   <main class="legal">
     <h1>Privacy</h1>
-    <p class="updated">Last updated December 13, 2026</p>
+    <p class="updated">Last updated December 15, 2026</p>
     <section class="panel"><h2>The short version</h2>
-      <p>Powdayz has no accounts, no sign-in, no cookies, no ads and no analytics or tracking scripts. We do not ask for your name, email or location. Your settings stay on your own device.</p>
+      <p>Powdayz has no ads and no analytics or tracking scripts. You can use the whole site without an account. If you choose to make one, we keep only a username, a scrambled (hashed) copy of your password and the mountains you save, plus one sign-in cookie. We do not ask for your name, email or location.</p>
     </section>
     <section class="panel"><h2>What stays on your device</h2>
       <p>The site and phone app use your browser's local storage to remember your choices between visits:</p>
@@ -26,6 +26,16 @@
         <li>for the current browser tab only: whether you chose the full site on a phone</li>
       </ul>
       <p>The phone app also keeps a copy of its pages and its last results on your device so it can work without a signal. None of this is sent to us as stored data. You can clear it at any time by clearing this site's data in your browser settings.</p>
+    </section>
+    <section class="panel"><h2>Accounts (optional)</h2>
+      <p>An account lets you save favorite mountains under <a href="/account">My mountains</a>. For each account we store:</p>
+      <ul>
+        <li>the username you pick</li>
+        <li>your password, only as a salted PBKDF2 hash; we never store or see the password itself</li>
+        <li>the date the account was made and the list of mountains you saved</li>
+      </ul>
+      <p>Logging in sets one cookie, <code>pdz_session</code>, that keeps you logged in for up to 30 days. It is signed so it cannot be forged, is not readable by page scripts and is sent only to Powdayz. It is not used for tracking. Logging out removes it.</p>
+      <p>Account data is kept in Cloudflare's storage for as long as the account exists. You can delete your account and everything saved with it at any time from the My mountains page. The site administrator can also delete accounts. Powdayz holds at most 100 accounts.</p>
     </section>
     <section class="panel"><h2>What reaches our server</h2>
       <p>To show results, your browser sends us the search you make: home airport, dates or weeks, group size, trip length, ski pass and ranking choice. These are part of the page address and are used only to answer that request. We do not link them to you or build a profile.</p>
@@ -41,7 +51,7 @@
       <p>Powdayz is a general audience site and does not knowingly collect personal information from anyone, including children.</p>
     </section>
     <section class="panel"><h2>Changes</h2>
-      <p>If we add anything that collects more information, such as analytics, affiliate links or accounts, we will update this page first and change the date at the top. See also our <a href="/terms">terms of use</a>.</p>
+      <p>If we add anything that collects more information, such as analytics or affiliate links, we will update this page first and change the date at the top. See also our <a href="/terms">terms of use</a>.</p>
     </section>
   </main>
   <footer><p>Flight prices come from Google Flights and change daily; lodging, car and lift prices are estimates. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Non-commercial project.</p><nav class="foot-links" aria-label="Site information"><a href="/about">About the numbers</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></footer>

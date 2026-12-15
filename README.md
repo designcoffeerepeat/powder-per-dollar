@@ -20,7 +20,9 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `src/lib/snow.ts` | Snow Score: now, forecast and season parts |
 | `src/lib/cost.ts` | Flight, lodging, ground and lift cost model |
 | `src/lib/rank.ts` | Value Score = Snow^1.5 / cost, filters and sorting |
-| `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now`, `/api/week` |
+| `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now`, `/api/week`, `/api/cards` |
+| `src/account.ts`, `src/lib/accounts.ts` | Accounts, saved mountains and the admin list (see Accounts below) |
+| `public/account.html` | My mountains: log in, saved mountain cards, admin |
 | `src/lib/week.ts` | Homepage "Top 3 this week": best value trips arriving in the next 7 days |
 | `public/` | The website (plain HTML, CSS and JS; no build step) |
 | `public/app/` | Phone app at `/app/` (installable PWA): first-run questions, a week calendar, and the #1 trip. Phones opening `/` are sent here by `public/mobile.js` |
@@ -66,6 +68,21 @@ npm test
 - **Units:** a picker in the header switches between US units, metric with dollars, and euros with metric (fixed rate `EUR_PER_USD` in `public/common.js`). Prices are still computed in USD.
 - **Seasonal outlook:** ENSO has little skill for European snow, so European regions get no tilt.
 - **After deploying:** run "Build climatology" once (and again the next day if it stops at the Open-Meteo daily limit) so European resorts get their 10-winter averages.
+
+## Accounts
+
+`/account` ("My mountains" in the header) lets people sign up, log in and save favorite mountains. Saved mountains show as cards with a summary, terrain open, the next 5 days of weather, webcam and forecast links, and the resort's official website. Each resort page has a Save button.
+
+- **Storage:** one Workers KV key per account (`acct:<username>`) holding the username, a PBKDF2-SHA256 password hash with its own salt, and the saved mountain ids. No email or other personal data.
+- **Limit:** at most 100 accounts in total (`MAX_ACCOUNTS` in `src/lib/accounts.ts`). Until the admin account exists, one place is held for it.
+- **Sessions:** a signed, HttpOnly, SameSite=Lax cookie (`pdz_session`), valid 30 days. The signing key is the `SESSION_SECRET` secret if set, otherwise one is made once and kept in KV. Changing a password logs out other devices; deleting an account ends its sessions.
+- **Admin:** the username `mxk` is reserved. It can see every account and delete any account but its own. No password is stored in the code. To create it:
+  1. Pick a long random setup code and add it as a repository secret named `ADMIN_SETUP_CODE` (Settings > Secrets and variables > Actions). The deploy workflow copies it to the Worker. Or set it directly: `npx wrangler secret put ADMIN_SETUP_CODE`.
+  2. Deploy, open `/account`, choose Create account, enter `mxk` and your own password. A field for the setup code appears; enter it.
+  3. After that the code is not needed again (you can delete the secret). Nobody without the code can claim `mxk`.
+- **Locally:** put `ADMIN_SETUP_CODE=anything` in `.dev.vars` (ignored by git).
+- **API:** `GET /api/account`, `POST /api/account/signup | login | logout | password`, `POST`/`DELETE /api/account/favorites/:id`, `DELETE /api/account`, `GET /api/admin/accounts`, `DELETE /api/admin/accounts/:username`. These are never edge cached and only accept JSON from the site's own pages. `GET /api/cards?ids=a,b` builds the cards and is cached like the other public data.
+- **Budget:** signing up, saving or removing a mountain, or changing a password is 1 KV write each (free limit 1,000 a day); logging in writes nothing. Each account page view is a few KV reads.
 
 ## Free-tier budget
 

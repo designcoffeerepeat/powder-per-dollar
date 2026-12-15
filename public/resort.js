@@ -100,5 +100,43 @@ async function main() {
       <section class="panel"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>
       <section class="panel"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>
     </div>`;
+  saveButton(r);
+}
+
+/** "Save to My mountains" next to the name. Logged out, it goes to the log in page and saves after. */
+async function saveButton(r) {
+  const h1 = $('#main h1');
+  let acct = null;
+  try {
+    acct = (await (await fetch('/api/account', { credentials: 'same-origin' })).json()).account;
+  } catch { /* still offer the link */ }
+  if (!acct) {
+    h1.insertAdjacentHTML('beforeend', `<a class="save-mtn" href="/account?save=${encodeURIComponent(r.id)}">&#9734; Save</a>`);
+    return;
+  }
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'save-mtn';
+  const draw = () => {
+    const on = acct.favorites.includes(r.id);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.innerHTML = on ? '&#9733; Saved' : '&#9734; Save';
+    btn.title = on ? 'In My mountains. Press to remove.' : 'Save to My mountains';
+  };
+  btn.addEventListener('click', async () => {
+    const on = acct.favorites.includes(r.id);
+    btn.disabled = true;
+    try {
+      const res = await fetch(`/api/account/favorites/${encodeURIComponent(r.id)}`, { method: on ? 'DELETE' : 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' });
+      const out = await res.json();
+      if (res.ok) acct = out.account;
+      else btn.title = out.error || 'Could not save';
+    } finally {
+      btn.disabled = false;
+      draw();
+    }
+  });
+  draw();
+  h1.append(btn);
 }
 main();

@@ -65,6 +65,7 @@ function mount() {
     </div>
     <label class="home-pick">From <select id="home-city" aria-label="Home city or airport"></select></label>`);
   mountHome(header.querySelector('#home-city'));
+  accountLink(header);
   mountMenu(header);
   const box = header.querySelector('.finder');
   const input = box.querySelector('input');
@@ -145,6 +146,18 @@ function mount() {
       input.focus();
     }
   });
+}
+
+/** "My mountains" link to the account area, on every page with the header tools. */
+function accountLink(header) {
+  const nav = header.querySelector('nav');
+  if (!nav || nav.querySelector('a[href="/account"]')) return;
+  const a = document.createElement('a');
+  a.href = '/account';
+  a.textContent = 'My mountains';
+  if (location.pathname.replace(/\.html$/, '') === '/account') a.setAttribute('aria-current', 'page');
+  const cta = nav.querySelector('a.cta');
+  if (cta) cta.before(a); else nav.append(a);
 }
 
 /** Small screens fold the nav links into a menu button; on wide screens they show in the header row. */
