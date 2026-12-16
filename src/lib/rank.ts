@@ -4,6 +4,7 @@ import { OUTLOOK } from '../data/outlook';
 import { cheapestOption, costOptions, type CostOption } from './cost';
 import { addDays, daysBetween } from './dates';
 import type { FareStore } from './fares';
+import type { PriceStore } from './prices';
 import { deepLinks, type DeepLink } from './links';
 import { snowScore, type SnowParts } from './snow';
 import type { Climatology, Snapshot } from './types';
@@ -72,7 +73,7 @@ function flightPhrase(c: CostOption): string {
   return `flight estimate ~$${c.flight} round trip ${route}`;
 }
 
-export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | null, resorts: Resort[] = RESORTS, airports: Record<string, Airport> = AIRPORT_BY_IATA, fares: FareStore | null = null): Result[] {
+export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | null, resorts: Resort[] = RESORTS, airports: Record<string, Airport> = AIRPORT_BY_IATA, fares: FareStore | null = null, prices: PriceStore | null = null): Result[] {
   const origins = originAirports(p.origin)?.map((a) => airports[a.iata] ?? a);
   if (!origins) throw new Error(`Unknown origin airport ${p.origin}`);
   const exp = EXPONENT[p.priority];
@@ -88,7 +89,7 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
     let best: Result | null = null;
     for (const start of candidateStarts(p, today)) {
       const snow = snowScore(w, start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-      const cost = cheapestOption(costOptions(resort, { origins, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start), fares, today }, airports));
+      const cost = cheapestOption(costOptions(resort, { origins, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start), fares, prices, today }, airports));
       if (!cost || cost.total <= 0) continue;
       const raw = Math.pow(snow.score, exp) / cost.total;
       if (!best || raw > best.raw) {

@@ -3,6 +3,7 @@ import { inEurope, type Pass, type Resort } from '../data/resorts';
 import { haversineKm } from './geo';
 import { peakFor } from './dates';
 import { realFare, type FareQuote, type FareSource, type FareStore } from './fares';
+import { realHotel, realLiftDays, type PriceSource, type PriceStore } from './prices';
 
 export interface CostOption {
   mode: 'fly' | 'drive';
@@ -14,12 +15,19 @@ export interface CostOption {
   flightSamples: number;
   lodging: number;
   lodgingType: 'hotel' | 'rental';
+  lodgingSource: PriceSource;
+  lodgingChecked: string | null;
+  lodgingSamples: number;
+  lodgingNightly: number; // per hotel room (2 people), before splitting
   ground: number;
   groundType: 'rental car' | 'shuttle' | 'own car';
   lift: number;
   liftDays: number;
   liftFreeDays: number; // ski days covered by a pass
   liftPass: Pass | null;
+  liftSource: PriceSource;
+  liftChecked: string | null;
+  liftDayUsd: number; // typical day ticket used
   total: number;
   transferMin: number; // airport-to-resort or home-to-resort drive time
   peakLabel: string | null;
@@ -33,6 +41,7 @@ export interface TripInput {
   pass: Pass | Pass[] | null; // one pass or several; lifts are free if any covers the resort
   leadDays: number; // days from today until departure
   fares?: FareStore | null; // real fares from the fare job
+  prices?: PriceStore | null; // real hotel and lift prices from the price job
   today?: string; // needed with fares
 }
 
@@ -76,17 +85,31 @@ export function quoteFare(from: Airport, to: Airport, start: string, nights: num
   return real ?? { usd: estimateFare(from, to, start, nights, leadDays), source: 'model', checked: null, samples: 0 };
 }
 
-/** Lodging per person: cheaper of hotel rooms (2 per room) or a rental for groups of 3+. */
-export function estimateLodging(resort: Resort, start: string, nights: number, group: number) {
-  const peak = peakFor(start, nights, inEurope(resort)).mult;
+export interface LodgingQuote {
+  usd: number;
+  type: 'hotel' | 'rental';
+  source: PriceSource;
+  checked: string | null;
+  samples: number;
+  nightly: number;
+}
+
+/**
+ * Lodging per person: cheaper of hotel rooms (2 per room) or a rental for groups of 3+.
+ * Uses real Google Hotels prices for the resort when the price job has them, otherwise the resort's estimate.
+ */
+export function estimateLodging(resort: Resort, start: string, nights: number, group: number, prices?: PriceStore | null, today?: string): LodgingQuote {
+  const real = prices && today ? realHotel(prices, resort.id, start, nights, today, inEurope(resort)) : null;
+  const nightly = real ? real.nightly : resort.hotelNightlyUsd * peakFor(start, nights, inEurope(resort)).mult;
+  const src = { source: real?.source ?? ('model' as const), checked: real?.checked ?? null, samples: real?.samples ?? 0, nightly: round5(nightly) };
   const rooms = Math.ceil(group / 2);
-  const hotel = (resort.hotelNightlyUsd * peak * nights * rooms) / group;
+  const hotel = (nightly * nights * rooms) / group;
   if (group >= 3) {
     const units = Math.ceil(group / RENTAL_SLEEPS);
-    const rental = (resort.hotelNightlyUsd * 1.5 * peak * nights * units) / group;
-    if (rental < hotel) return { usd: round5(rental), type: 'rental' as const };
+    const rental = (nightly * 1.5 * nights * units) / group;
+    if (rental < hotel) return { usd: round5(rental), type: 'rental', ...src };
   }
-  return { usd: round5(hotel), type: 'hotel' as const };
+  return { usd: round5(hotel), type: 'hotel', ...src };
 }
 
 /**
@@ -107,19 +130,32 @@ export interface LiftQuote {
   days: number;
   freeDays: number; // ski days your pass covers
   pass: Pass | null; // the pass used, null when buying tickets
+  source: PriceSource; // 'live' when the resort's posted price was read recently
+  checked: string | null;
+  dayUsd: number; // typical day ticket used
 }
 
-/** Lift tickets per person for the trip, using whichever held pass costs least here. */
-export function liftQuote(resort: Resort, pass: Pass | Pass[] | null, skiDays: number): LiftQuote {
+/**
+ * Lift tickets per person for the trip, using whichever held pass costs least here.
+ * `dayPrices` are the resort's real posted prices for each ski day (weekends can cost more);
+ * without them the estimate is the stored window price less about 15% for buying ahead.
+ */
+export function liftQuote(resort: Resort, pass: Pass | Pass[] | null, skiDays: number, real?: { days: number[]; checked: string } | null): LiftQuote {
   const held = pass == null ? [] : Array.isArray(pass) ? pass : [pass];
-  const day = resort.liftTicketUsd * BUY_AHEAD;
-  let best: LiftQuote = { usd: round5(day * skiDays), days: skiDays, freeDays: 0, pass: null };
+  const days = real?.days.length === skiDays ? real.days : Array.from({ length: skiDays }, () => resort.liftTicketUsd * BUY_AHEAD);
+  const window = real ? days : days.map(() => resort.liftTicketUsd);
+  const src = { source: real ? ('live' as const) : ('model' as const), checked: real?.checked ?? null, dayUsd: Math.round(days[0] ?? 0) };
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  let best: LiftQuote = { usd: round5(sum(days)), days: skiDays, freeDays: 0, pass: null, ...src };
   for (const p of held) {
     if (!resort.passes.includes(p)) continue;
     const rule = PASS_RULES[p];
     const free = Math.min(skiDays, rule.freeDays);
-    const usd = round5((skiDays - free) * resort.liftTicketUsd * (rule.afterPct < 1 ? rule.afterPct : BUY_AHEAD));
-    if (usd < best.usd || (usd === best.usd && free > best.freeDays)) best = { usd, days: skiDays, freeDays: free, pass: p };
+    // Free days go on the priciest days; the rest are bought (Mountain Collective: half the window price).
+    const order = days.map((_, i) => i).sort((a, b) => days[b] - days[a]);
+    const paid = order.slice(free);
+    const usd = round5(sum(paid.map((i) => (rule.afterPct < 1 ? window[i] * rule.afterPct : days[i]))));
+    if (usd < best.usd || (usd === best.usd && free > best.freeDays)) best = { usd, days: skiDays, freeDays: free, pass: p, ...src };
   }
   return best;
 }
@@ -129,11 +165,13 @@ export function liftCost(resort: Resort, pass: Pass | Pass[] | null, skiDays: nu
 }
 
 export function costOptions(resort: Resort, trip: TripInput, airports: Record<string, Airport>): CostOption[] {
-  const { origins, start, nights, group, pass, leadDays, fares, today } = trip;
-  const lodging = estimateLodging(resort, start, nights, group);
-  const lq = liftQuote(resort, pass, Math.max(nights, 1));
+  const { origins, start, nights, group, pass, leadDays, fares, prices, today } = trip;
+  const lodging = estimateLodging(resort, start, nights, group, prices, today);
+  const skiDays = Math.max(nights, 1);
+  const lq = liftQuote(resort, pass, skiDays, prices && today ? realLiftDays(prices, resort.id, start, skiDays, today) : null);
   const lift = lq.usd;
-  const liftInfo = { liftDays: lq.days, liftFreeDays: lq.freeDays, liftPass: lq.pass };
+  const liftInfo = { liftDays: lq.days, liftFreeDays: lq.freeDays, liftPass: lq.pass, liftSource: lq.source, liftChecked: lq.checked, liftDayUsd: lq.dayUsd };
+  const lodgingInfo = { lodgingSource: lodging.source, lodgingChecked: lodging.checked, lodgingSamples: lodging.samples, lodgingNightly: lodging.nightly };
   // Label whichever peak costs more: US travel dates (flights) or local holidays (lodging in Europe).
   const flightPeak = peakFor(start, nights);
   const stayPeak = peakFor(start, nights, inEurope(resort));
@@ -164,7 +202,7 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
     for (const origin of origins) {
       const fare = quoteFare(origin, airport, start, nights, leadDays, fares, today);
       const flight = fare.usd;
-      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType, lift, ...liftInfo, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
+      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType, lift, ...liftInfo, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
     }
   });
 
@@ -173,7 +211,7 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
   const roadKm = haversineKm(origin.lat, origin.lon, resort.lat, resort.lon) * ROAD_FACTOR;
   if (roadKm <= DRIVE_MAX_ROAD_KM) {
     const ground = round5((roadKm * 2 * COST_PER_CAR_KM) / group);
-    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, lodging: lodging.usd, lodgingType: lodging.type, ground, groundType: 'own car', lift, ...liftInfo, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
+    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType: 'own car', lift, ...liftInfo, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
   }
   return out;
 }

@@ -5,6 +5,7 @@ import { AIRPORT_BY_IATA, type Airport } from '../data/airports';
 import { RESORT_BY_ID, RESORTS, type Resort } from '../data/resorts';
 import { addDays, isIsoDate } from './dates';
 import type { FareStore } from './fares';
+import type { PriceStore } from './prices';
 import type { LiftsSnapshot, ResortTerrain } from './lifts';
 import { deepLinks, type DeepLink } from './links';
 import { ParamError } from './params';
@@ -95,13 +96,14 @@ export function bestPick(
   lifts: LiftsSnapshot | null = null,
   resorts: Resort[] = RESORTS,
   airports: Record<string, Airport> = AIRPORT_BY_IATA,
+  prices: PriceStore | null = null,
 ): PickResponse {
   // Best trip per resort across all weeks.
   const perResort = new Map<string, { r: Result; week: string }>();
   for (const week of weeks) {
     // plusminus3 around Wednesday covers Sunday to Saturday; past days are dropped by rankTrips.
     const p: SearchParams = { ...base, start: addDays(week, 3), flex: 'plusminus3', sort: 'value', budget: null };
-    for (const r of rankTrips(p, snap, climo, resorts, airports, fares)) {
+    for (const r of rankTrips(p, snap, climo, resorts, airports, fares, prices)) {
       const prev = perResort.get(r.resort.id);
       if (!prev || r.raw > prev.r.raw) perResort.set(r.resort.id, { r, week });
     }

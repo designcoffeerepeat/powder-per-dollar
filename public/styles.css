@@ -343,6 +343,7 @@ header.site .set-links a { text-decoration: underline; text-decoration-color: va
 .trip-cost .cost-lines small { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .trip-cost .cost-lines small.src-live, .trip-cost .cost-lines small.src-pass { color: var(--good); }
 .trip-cost .cost-lines small.src-model { font-style: italic; }
+.trip-cost .cost-lines small.src-resort { color: var(--ink); }
 .trip-form { margin: 6px 0 14px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; }
 .trip-form summary { cursor: pointer; padding: 10px 14px; font-size: 15px; font-weight: 500; }
 .trip-form[open] summary { border-bottom: 1px solid var(--hair); }

@@ -17,6 +17,7 @@ import { accountApi, type AccountEnv } from './account';
 import { DEFAULT_ORIGIN, topThisWeek } from './lib/week';
 import type { Climatology, Snapshot } from './lib/types';
 import type { FareStore } from './lib/fares';
+import type { PriceStore } from './lib/prices';
 import type { LiftsSnapshot } from './lib/lifts';
 
 export interface Env extends AccountEnv {
@@ -29,19 +30,21 @@ const SNAPSHOT_KEY = 'snow:latest';
 const CLIMO_KEY = 'climatology:v1';
 const FARES_KEY = 'fares:v1';
 const LIFTS_KEY = 'lifts:latest';
+const PRICES_KEY = 'prices:v1';
 const EDGE_TTL = 3600;
 
-let memo: { at: number; snap: Snapshot | null; climo: Climatology | null; fares: FareStore | null; lifts: LiftsSnapshot | null } | null = null;
+let memo: { at: number; snap: Snapshot | null; climo: Climatology | null; fares: FareStore | null; lifts: LiftsSnapshot | null; prices: PriceStore | null } | null = null;
 
 async function loadData(env: Env) {
   if (memo && Date.now() - memo.at < 5 * 60_000) return memo;
-  const [snap, climo, fares, lifts] = await Promise.all([
+  const [snap, climo, fares, lifts, prices] = await Promise.all([
     env.SNOW_KV.get<Snapshot>(SNAPSHOT_KEY, 'json'),
     env.SNOW_KV.get<Climatology>(CLIMO_KEY, 'json'),
     env.SNOW_KV.get<FareStore>(FARES_KEY, 'json').catch(() => null),
     env.SNOW_KV.get<LiftsSnapshot>(LIFTS_KEY, 'json').catch(() => null),
+    env.SNOW_KV.get<PriceStore>(PRICES_KEY, 'json').catch(() => null),
   ]);
-  memo = { at: Date.now(), snap, climo, fares, lifts };
+  memo = { at: Date.now(), snap, climo, fares, lifts, prices };
   return memo;
 }
 
@@ -137,11 +140,11 @@ app.get('/api/now', async (c) => {
 });
 
 app.get('/api/search', async (c) => {
-  const { snap, climo, fares, lifts } = await loadData(c.env);
+  const { snap, climo, fares, lifts, prices } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   try {
     const params = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
-    const results = rankTrips(params, snap, climo, undefined, undefined, fares);
+    const results = rankTrips(params, snap, climo, undefined, undefined, fares, prices);
     const terrain = lifts ? { checkedAt: lifts.checkedAt, resorts: Object.fromEntries(results.flatMap((r) => (lifts.resorts[r.resort.id] ? [[r.resort.id, lifts.resorts[r.resort.id]]] : []))) } : null;
     return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, params, results, terrain });
   } catch (e) {
@@ -155,16 +158,16 @@ app.get('/api/week', async (c) => {
   const url = new URL(c.req.url);
   const origin = (url.searchParams.get('origin') || '').toUpperCase();
   if (!originAirports(origin)) return c.redirect(`/api/week?origin=${DEFAULT_ORIGIN}`, 302);
-  const { snap, climo, fares } = await loadData(c.env);
+  const { snap, climo, fares, prices } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
-  const week = topThisWeek(origin, snap, climo, fares);
+  const week = topThisWeek(origin, snap, climo, fares, undefined, undefined, undefined, prices);
   return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, ...week });
 });
 
 app.get('/api/resort/:id', async (c) => {
   const resort = RESORT_BY_ID[c.req.param('id')];
   if (!resort) return c.json({ error: 'Unknown resort' }, 404);
-  const { snap, climo, fares, lifts } = await loadData(c.env);
+  const { snap, climo, fares, lifts, prices } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const w = snap.resorts[resort.id];
   if (!w) return c.json({ error: 'No snow data for this resort yet' }, 503);
@@ -172,10 +175,11 @@ app.get('/api/resort/:id', async (c) => {
     const p = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
     const today = w.dates[w.todayIndex];
     const snow = snowScore(w, p.start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-    const options = costOptions(resort, { origins: originAirports(p.origin)!, start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, today }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
+    const options = costOptions(resort, { origins: originAirports(p.origin)!, start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, prices, today }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
     return c.json({
       generatedAt: snap.generatedAt,
       faresUpdatedAt: fares?.generatedAt ?? null,
+      pricesUpdatedAt: prices?.generatedAt ?? null,
       params: p,
       resort: { ...resort, mountainReport: MOUNTAIN_REPORTS[resort.id] ?? null, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
       gateways: resort.gateways.map((g) => ({ ...g, name: AIRPORT_BY_IATA[g.iata]?.name ?? g.iata })),
@@ -204,7 +208,7 @@ app.get('/api/where', (c) => {
 // The phone app's one answer: the #1 trip across the chosen weeks (any arrival day in each week).
 // Takes origin, pass, group and nights like /api/search, plus weeks=YYYY-MM-DD,... (week starts).
 app.get('/api/pick', async (c) => {
-  const { snap, climo, fares, lifts } = await loadData(c.env);
+  const { snap, climo, fares, lifts, prices } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const today = todayOf(snap);
   const q = new URLSearchParams(new URL(c.req.url).search);
@@ -215,7 +219,7 @@ app.get('/api/pick', async (c) => {
     q.delete('regions');
     const base = parseSearch(q, today);
     if (!weeks.length) return c.json({ weeks, nights: base.nights, group: base.group, best: null, runnersUp: [], thin: false, generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, today });
-    return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, today, ...bestPick(base, weeks, snap, climo, fares, lifts) });
+    return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, today, ...bestPick(base, weeks, snap, climo, fares, lifts, undefined, undefined, prices) });
   } catch (e) {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
     throw e;

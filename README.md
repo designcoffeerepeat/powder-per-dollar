@@ -2,13 +2,14 @@
 
 Powdayz (repo name: powder-per-dollar) is a website that ranks North American and European ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
 
-**Status:** MVP. Snow data is real (once the ingest job runs). **Flight prices are real Google Flights fares** read twice a day by a scheduled job; lodging, car and lift prices are still estimates. Every price says which kind it is, and every result has booking links, and every resort page links to 11 booking and price comparison sites (Google Flights, Kayak, Skyscanner, Expedia, Momondo, Booking.com, Google Hotels, Hotels.com, Airbnb, Vrbo and Turo) with the route, dates and group size filled in.
+**Status:** MVP. Snow data is real (once the ingest job runs). **Flight prices are real Google Flights fares** and **hotel prices are real Google Hotels prices**, each read twice a day by a scheduled job, and **lift tickets are the resort's posted day price** (North America). Rental cars, shuttles and European lift tickets are still estimates. Every price says which kind it is, and every result has booking links, and every resort page links to 11 booking and price comparison sites (Google Flights, Kayak, Skyscanner, Expedia, Momondo, Booking.com, Google Hotels, Hotels.com, Airbnb, Vrbo and Turo) with the route, dates and group size filled in.
 
 ## How it works
 
 ```
 GitHub Actions (4x/day) --> Open-Meteo forecast + archive --> snapshot.json --> Workers KV (snow:latest)
 GitHub Actions (2x/day) --> Google Flights pages via Agent-Reach / fast-flights --> Workers KV (fares:v1)
+GitHub Actions (2x/day) --> Google Hotels + OnTheSnow lift ticket pages --> Workers KV (prices:v1)
 Visitor --> Cloudflare Worker (Hono API + static site) --> reads KV, ranks in memory, edge-caches 1 h
 ```
 
@@ -32,6 +33,7 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `scripts/fare-plan.ts` | Picks which routes and dates the fare job reads each run |
 | `scripts/fares/fetch_fares.py` | Reads Google Flights round-trip prices (Agent-Reach first, fast-flights as backup) |
 | `scripts/fare-merge.ts` | Merges new fares into the store and drops stale ones |
+| `src/lib/prices.ts`, `scripts/prices.ts` | Real hotel prices (Google Hotels) and posted lift ticket prices (OnTheSnow): parsers, store and how a trip uses them |
 | `scripts/climatology.ts` | One-time job: 10-winter monthly snowfall averages |
 | `scripts/fixture.ts` | Fake data for local development and tests only |
 
@@ -107,3 +109,13 @@ npm test
 - Flight prices are real but sampled: each route is read for one Sunday departure with 5 nights per run, rotating over the next 10 weeks. Other dates and trip lengths use the route's recent real fares with holiday and short-notice markups. Routes never read yet fall back to the distance model and are labeled "estimate".
 - The fare job reads Google Flights pages with no official API, so Google can change the page or slow down requests at any time. The job stops after 12 misses in a row and keeps the last good fares (they expire after 10 days). Pull requests that touch the fare reader run a small live probe of both readers.
 - No accounts, alerts or map yet (planned for V2).
+
+## Hotel and lift ticket prices
+
+`scripts/prices.ts` ("Fetch hotel and lift prices" workflow, 07:20 and 19:20 UTC) needs no API key:
+
+- **Hotels:** for every resort it opens Google Hotels for the resort town with the dates in the search text (Google ignores date URL parameters) and keeps the middle and lower-quarter "prices starting from" across the hotels listed, per room for 2 adults, with the page's own taxes and fees markup. A page that did not price the requested number of nights, or lists fewer than 5 hotels, is skipped. Each run reads the default trip (a Sunday about 2 weeks out, 5 nights) and one other Sunday in the next 8 weeks, so about 200 pages a run.
+- **Using them:** a reading for your exact dates from the last 3 days is shown as "checked". Otherwise the resort's readings from the last 10 days, with holiday markups taken out and yours put back. No readings means the hand-entered `hotelNightlyUsd` estimate, labeled as one.
+- **Lift tickets:** each North American resort's OnTheSnow lift ticket page lists the resort's adult weekday and weekend day ticket. Weekend days use the weekend price. European pages use local currencies and are skipped for now.
+- **Passes:** Epic and Ikon cover every day; Indy and Mountain Collective cover 2 days, then full price or half the window price (`PASS_RULES` in `src/lib/cost.ts`).
+- **Rental cars** have no free source that works from Actions (Kayak and Expedia block or render prices in the browser), so they remain estimates.
