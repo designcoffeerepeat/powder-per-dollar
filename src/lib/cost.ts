@@ -27,7 +27,7 @@ export interface TripInput {
   start: string;
   nights: number;
   group: number;
-  pass: Pass | null;
+  pass: Pass | Pass[] | null; // one pass or several; lifts are free if any covers the resort
   leadDays: number; // days from today until departure
   fares?: FareStore | null; // real fares from the fare job
   today?: string; // needed with fares
@@ -86,8 +86,9 @@ export function estimateLodging(resort: Resort, start: string, nights: number, g
   return { usd: round5(hotel), type: 'hotel' as const };
 }
 
-export function liftCost(resort: Resort, pass: Pass | null, skiDays: number): number {
-  if (pass && resort.passes.includes(pass)) return 0;
+export function liftCost(resort: Resort, pass: Pass | Pass[] | null, skiDays: number): number {
+  const held = pass == null ? [] : Array.isArray(pass) ? pass : [pass];
+  if (held.some((p) => resort.passes.includes(p))) return 0;
   return round5(resort.liftTicketUsd * 0.85 * skiDays); // assumes buying a few days ahead
 }
 

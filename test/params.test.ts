@@ -24,6 +24,6 @@ describe('search defaults', () => {
 
   it('defaults to 5 nights, 1 person, no pass filter, all regions', () => {
     const p = parseSearch(new URLSearchParams('origin=JFK'), '2026-12-13');
-    expect(p).toMatchObject({ start: '2026-12-27', nights: 5, group: 1, pass: null, regions: [] });
+    expect(p).toMatchObject({ start: '2026-12-27', nights: 5, group: 1, pass: [], regions: [] });
   });
 });

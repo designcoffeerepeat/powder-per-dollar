@@ -60,6 +60,54 @@ export function saveTrip(start, nights) {
   showTripEnd();
 }
 
+// ---- Ski passes, currency and units: one set of controls in the header settings and on My mountains ----
+export const PASS_OPTIONS = { epic: 'Epic', ikon: 'Ikon', indy: 'Indy', mountain_collective: 'Mountain Collective' };
+const PASSES_KEY = 'ppd-passes';
+/** Passes saved in settings, e.g. ['ikon', 'epic']; [] for no pass; null if never set. */
+export function savedPasses() {
+  const v = store.get(PASSES_KEY);
+  if (v == null) return null;
+  return v.split(',').filter((p) => p in PASS_OPTIONS);
+}
+/** Save passes (from settings or a search) and tick them in every pass picker on the page. */
+export function savePasses(list) {
+  const clean = [...new Set(list)].filter((p) => p in PASS_OPTIONS);
+  store.set(PASSES_KEY, clean.join(','));
+  document.querySelectorAll('input[data-pref=pass]').forEach((el) => { el.checked = clean.includes(el.value); });
+  return clean;
+}
+
+/** Pass, currency and units controls. `id` keeps each copy's inputs separate on the page. */
+export function prefsHtml(id) {
+  const passes = savedPasses() ?? [];
+  const opts = (type, pref, opts, on) => Object.entries(opts).map(([k, v]) =>
+    `<label><input type="${type}" name="${id}-${pref}" data-pref="${pref}" value="${k}"${on(k) ? ' checked' : ''} /><span>${esc(v)}</span></label>`).join('');
+  return `<fieldset class="seg"><legend>Ski passes you have</legend>${opts('checkbox', 'pass', PASS_OPTIONS, (k) => passes.includes(k))}
+      <p class="set-note">Pick any you hold. Searches show resorts on those passes, with lift tickets left out of the price.</p></fieldset>
+    <fieldset class="seg"><legend>Currency</legend>${opts('radio', 'currency', CURRENCY_OPTIONS, (k) => k === currency())}</fieldset>
+    <fieldset class="seg"><legend>Units</legend>${opts('radio', 'temp', TEMP_OPTIONS, (k) => k === tempUnit())}</fieldset>`;
+}
+
+/** Wires a prefsHtml() block. Currency and units reload the page. A pass change is announced as a
+ * cancelable 'passchange' event; otherwise pages showing a priced trip reload with the new passes. */
+export function wirePrefs(root) {
+  root.querySelectorAll('input[data-pref=pass]').forEach((el) => el.addEventListener('change', () => {
+    const list = savePasses([...root.querySelectorAll('input[data-pref=pass]:checked')].map((x) => x.value));
+    if (!window.dispatchEvent(new CustomEvent('passchange', { detail: list, cancelable: true }))) return;
+    const q = new URLSearchParams(location.search);
+    if (q.has('pass') || q.has('origin') || location.pathname.startsWith('/resort')) {
+      if (list.length) q.set('pass', list.join(',')); else q.set('pass', 'none');
+      location.search = q.toString();
+    }
+  }));
+  for (const [pref, key] of [['currency', CURRENCY_KEY], ['temp', TEMP_KEY]]) {
+    root.querySelectorAll(`input[data-pref=${pref}]`).forEach((el) => el.addEventListener('change', () => {
+      store.set(key, el.value);
+      location.reload();
+    }));
+  }
+}
+
 const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar'];
 
 /** Trip settings to carry over. The homepage sets window.tripQuery to read its search form;
@@ -72,6 +120,8 @@ export function tripQuery() {
   const trip = savedTrip();
   if (!q.get('start') && trip.start) q.set('start', trip.start);
   if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
+  const passes = savedPasses();
+  if (!q.get('pass') && passes) q.set('pass', passes.length ? passes.join(',') : 'none');
   return q;
 }
 
@@ -248,19 +298,17 @@ function showTripEnd() {
     : 'Pick an arrival date from tomorrow up to 6 months out, for 2 to 10 nights.';
 }
 
-/** The gear button and its panel: home airport, trip dates, currency and units. */
+/** The gear button and its panel: home airport, trip dates, ski passes, currency and units. */
 function mountSettings(header) {
   const today = todayIso();
   const trip = savedTrip();
   const url = new URLSearchParams(location.search);
   const start = validStart(url.get('start')) ? url.get('start') : trip.start || defaultStart(today);
   const nights = validNights(url.get('nights')) ? url.get('nights') : trip.nights || DEFAULT_NIGHTS;
-  const radios = (name, opts, cur) => Object.entries(opts).map(([k, v]) =>
-    `<label><input type="radio" name="${name}" value="${k}"${k === cur ? ' checked' : ''} /><span>${esc(v)}</span></label>`).join('');
   const wrap = document.createElement('div');
   wrap.className = 'settings';
   wrap.innerHTML = `
-    <button type="button" class="settings-btn" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings: home airport, trip dates, currency and units" title="Settings">${GEAR}</button>
+    <button type="button" class="settings-btn" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings: home airport, trip dates, ski passes, currency and units" title="Settings">${GEAR}</button>
     <div class="settings-panel" id="settings-panel" role="group" aria-label="Settings" hidden>
       <label class="set-field" id="home-pick">Home airport<select id="home-city"></select></label>
       <fieldset class="set-dates">
@@ -269,8 +317,7 @@ function mountSettings(header) {
         <label>Nights<input type="number" id="trip-nights" value="${esc(nights)}" min="2" max="10" inputmode="numeric" /></label>
         <p class="set-note" id="trip-end" aria-live="polite"></p>
       </fieldset>
-      <fieldset class="seg"><legend>Currency</legend>${radios('set-currency', CURRENCY_OPTIONS, currency())}</fieldset>
-      <fieldset class="seg"><legend>Units</legend>${radios('set-temp', TEMP_OPTIONS, tempUnit())}</fieldset>
+      ${prefsHtml('set')}
       <p class="set-note">Saved on this device and used for prices and forecasts across the site.</p>
       <div class="set-account" id="set-account" hidden></div>
     </div>`;
@@ -299,12 +346,7 @@ function mountSettings(header) {
   n.addEventListener('change', changeDates);
   n.addEventListener('input', showTripEnd);
 
-  const pref = (name, key) => wrap.querySelectorAll(`input[name=${name}]`).forEach((r) => r.addEventListener('change', () => {
-    store.set(key, r.value);
-    location.reload();
-  }));
-  pref('set-currency', CURRENCY_KEY);
-  pref('set-temp', TEMP_KEY);
+  wirePrefs(wrap.querySelector('.settings-panel'));
   mountAccount(wrap.querySelector('#set-account'));
 }
 

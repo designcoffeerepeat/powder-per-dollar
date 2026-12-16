@@ -37,10 +37,10 @@
       <label>Arrive<input type="date" name="start" id="start" required /></label>
       <label>Nights<input type="number" name="nights" min="2" max="10" value="5" /></label>
       <label>People<input type="number" name="group" min="1" max="8" value="1" /></label>
-      <label>Pass<select name="pass"><option value="none">No pass</option><option value="epic">Epic</option><option value="ikon" selected>Ikon</option><option value="indy">Indy</option><option value="mountain_collective">Mountain Collective</option></select></label>
       <label>Budget per person<input type="number" name="budget" min="100" step="50" placeholder="Any" /></label>
       <label>Dates<select name="flex"><option value="exact">Exact dates</option><option value="plusminus3">Plus or minus 3 days</option><option value="next3weeks">Best window, next 3 weeks</option></select></label>
       <label>Priority<select name="priority"><option value="balanced">Balanced</option><option value="powder">Powder first</option><option value="budget">Budget first</option></select></label>
+      <div class="wide" id="passes"><span>Passes:</span><label><input type="checkbox" name="pass" value="epic" /> Epic</label><label><input type="checkbox" name="pass" value="ikon" /> Ikon</label><label><input type="checkbox" name="pass" value="indy" /> Indy</label><label><input type="checkbox" name="pass" value="mountain_collective" /> Mountain Collective</label><span class="note">None ticked means no pass: every resort, with lift tickets.</span></div>
       <div class="wide" id="regions"><span>Regions:</span></div>
       <div class="wide"><label><input type="checkbox" name="nocar" value="1" /> No car needed</label><button type="submit">Find trips</button></div>
     </form>

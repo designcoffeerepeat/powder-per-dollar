@@ -1,6 +1,6 @@
 import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, savedTrip } from './finder.js';
+import { DEFAULT_HOME, savedTrip, savedPasses } from './finder.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
@@ -10,6 +10,8 @@ if (!q.get('origin')) q.set('origin', localStorage.getItem('origin') || DEFAULT_
 const trip = savedTrip();
 if (!q.get('start') && trip.start) q.set('start', trip.start);
 if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
+const passes = savedPasses();
+if (!q.get('pass') && passes?.length) q.set('pass', passes.join(','));
 const back = new URLSearchParams(q);
 $('#back').href = '/?' + back;
 

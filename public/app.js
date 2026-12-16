@@ -1,6 +1,6 @@
 import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip } from './finder.js';
+import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses } from './finder.js';
 
 const form = $('#search');
 const results = $('#results');
@@ -49,10 +49,14 @@ async function init() {
   if (!q.get('nights') && trip.nights) form.nights.value = String(trip.nights);
   // Defaults: all regions. A saved search link with no regions or pass meant all regions and no pass.
   if (!q.get('regions')) form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = true; });
-  if (q.get('origin') && !q.get('pass')) form.pass.value = 'none';
+  // Passes: the link's (one or several, comma separated); a saved search link without one meant no
+  // pass; otherwise the passes picked in the header settings.
+  const passes = q.get('pass') ? q.get('pass').split(',') : q.get('origin') ? [] : savedPasses() ?? [];
+  setPasses(passes);
   for (const [k, v] of q) {
     if (k === 'regions') v.split(',').forEach((r) => { const el = form.querySelector(`input[name=regions][value="${r}"]`); if (el) el.checked = true; });
     else if (k === 'nocar') form.nocar.checked = v === '1';
+    else if (k === 'pass') { /* handled above */ }
     else if (k === 'budget') form.budget.value = fromUsd(Number(v)) || ''; // links always carry dollars
     else if (form[k] && k !== 'origin' && k !== 'start') form[k].value = v;
   }
@@ -72,13 +76,19 @@ function addDays(iso, n) {
   return new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 }
 
+function setPasses(list) {
+  form.querySelectorAll('input[name=pass]').forEach((el) => { el.checked = list.includes(el.value); });
+}
+
 // The header's mountain search opens resorts with whatever is in the search form.
 window.tripQuery = () => queryFromForm();
 
 function queryFromForm(sort) {
   const fd = new FormData(form);
   const q = new URLSearchParams();
-  for (const k of ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'flex', 'priority']) {
+  const passes = fd.getAll('pass');
+  q.set('pass', passes.length ? passes.join(',') : 'none');
+  for (const k of ['origin', 'start', 'nights', 'group', 'budget', 'flex', 'priority']) {
     const v = fd.get(k);
     if (v) q.set(k, k === 'budget' ? String(toUsd(Number(v))) : v);
   }
@@ -95,6 +105,7 @@ async function search(sort = 'value') {
   lastQuery = q;
   localStorage.setItem('origin', q.get('origin'));
   saveTrip(q.get('start'), q.get('nights'));
+  savePasses(q.get('pass').split(','));
   history.replaceState(null, '', '?' + q);
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
   $('#tabs').hidden = false;
@@ -137,7 +148,7 @@ function render(data, q) {
         <div class="why">${esc(localizeSnow(r.why)) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
       </div>
-      <div class="price"><small>${r.cost.flightSource === 'live' ? 'real flight + est. stay' : 'estimated'}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') ? 'pass covers lifts' : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
+      <div class="price"><small>${r.cost.flightSource === 'live' ? 'real flight + est. stay' : 'estimated'}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') && q.get('pass') !== 'none' ? 'pass covers lifts' : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
       <div class="book"><span>Book:</span>${book}<a href="/resort?id=${r.resort.id}&${detail}#compare">Compare more sites</a></div>
     </article>`;
   }).join('');
@@ -176,7 +187,12 @@ function initWeek(meta) {
     loadWeek(e.detail);
     if (lastQuery) search(lastQuery.get('sort') || 'value');
   });
-  // So do the trip dates in the header settings.
+  // So do the passes and trip dates in the header settings.
+  window.addEventListener('passchange', (e) => {
+    e.preventDefault();
+    setPasses(e.detail);
+    if (lastQuery) search(lastQuery.get('sort') || 'value');
+  });
   window.addEventListener('tripchange', (e) => {
     e.preventDefault();
     $('#start').value = e.detail.start;

@@ -31,9 +31,9 @@ export function parseSearch(q: URLSearchParams, today: string): SearchParams {
   if (start > addDays(today, 180)) throw new ParamError('start must be within 180 days');
   const nights = int(q.get('nights'), DEFAULT_NIGHTS, 2, 10, 'nights');
   const group = int(q.get('group'), DEFAULT_GROUP, 1, 8, 'group');
-  const passRaw = q.get('pass') || '';
-  const pass = passRaw === '' || passRaw === 'none' ? null : (passRaw as Pass);
-  if (pass && !PASSES.includes(pass)) throw new ParamError('unknown pass');
+  // One pass or several, comma separated (pass=ikon,epic). Empty or 'none' means no pass.
+  const pass = [...new Set((q.get('pass') || '').split(',').filter((x) => x && x !== 'none'))] as Pass[];
+  for (const x of pass) if (!PASSES.includes(x)) throw new ParamError('unknown pass');
   const budgetRaw = q.get('budget');
   const budget = budgetRaw ? int(budgetRaw, 0, 100, 20000, 'budget') : null;
   const regions = (q.get('regions') || '').split(',').filter(Boolean) as Region[];
