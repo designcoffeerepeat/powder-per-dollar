@@ -5,7 +5,7 @@ import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPas
 /** Which parts of a price are real: 'real flight + hotel', 'real flight + est. stay', 'real hotel + est. flight' or 'estimated'. */
 function realLabel(c) {
   if (c.flightExcluded) return c.lodgingSource === 'live' || c.lodgingSource === 'resort' ? 'no flights · real hotel' : 'no flights · estimated';
-  const f = c.flightSource === 'live' || c.flightSource === 'route';
+  const f = c.flightSource === 'live';
   const h = c.lodgingSource === 'live' || c.lodgingSource === 'resort';
   return f && h ? 'real flight + hotel' : f ? 'real flight + est. stay' : h ? 'real hotel + est. flight' : 'estimated';
 }
