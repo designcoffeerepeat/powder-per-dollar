@@ -335,6 +335,27 @@ header.site .set-links a { text-decoration: underline; text-decoration-color: va
 .seg input:checked + span { background: var(--yellow); font-weight: 500; }
 .seg input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 
+/* Resort page: trip cost card with its breakdown and trip settings. */
+.trip-cost .cost-lines { list-style: none; margin: 4px 0 14px; padding: 0; display: grid; gap: 0; }
+.trip-cost .cost-lines li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.trip-cost .cost-lines li:last-child { border-bottom: 0; }
+.trip-cost .cost-lines b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.trip-cost .cost-lines small { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.trip-cost .cost-lines small.src-live, .trip-cost .cost-lines small.src-pass { color: var(--good); }
+.trip-cost .cost-lines small.src-model { font-style: italic; }
+.trip-cost .cost-lines small.src-resort { color: var(--ink); }
+.trip-form { margin: 6px 0 14px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; }
+.trip-form summary { cursor: pointer; padding: 10px 14px; font-size: 15px; font-weight: 500; }
+.trip-form[open] summary { border-bottom: 1px solid var(--hair); }
+.trip-form form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; }
+.trip-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.trip-form .tf-home, .trip-form .tf-passes, .trip-form .tf-status { grid-column: 1 / -1; }
+.trip-form select, .trip-form input[type=date], .trip-form input[type=number] { font: inherit; font-size: 15px; width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
+.trip-form select:focus, .trip-form input:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
+.trip-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.trip-form legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.trip-form .seg i { font-style: normal; font-size: 12px; color: var(--muted); }
+
 /* Header breakpoints (kept last so they win over the rules above). */
 @media (max-width: 960px) { header.site { gap: 12px 16px; } header.site nav { gap: 18px; } header.site nav a, .nav-drop-btn { font-size: 16px; } header.site nav a.cta { padding: 0 14px; } }
 @media (max-width: 820px) {

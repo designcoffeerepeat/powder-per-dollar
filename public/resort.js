@@ -1,6 +1,6 @@
 import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, savedTrip, savedPasses } from './finder.js';
+import { DEFAULT_HOME, PASS_OPTIONS, addDays, homeOptions, savedGroup, savedTrip, savedPasses, saveGroup, savePasses, saveTrip, setHeaderHome, todayIso } from './finder.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
@@ -12,6 +12,7 @@ if (!q.get('start') && trip.start) q.set('start', trip.start);
 if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
 const passes = savedPasses();
 if (!q.get('pass') && passes?.length) q.set('pass', passes.join(','));
+if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
 const back = new URLSearchParams(q);
 $('#back').href = '/?' + back;
 
@@ -53,6 +54,100 @@ function terrainTop(t) {
     </section>`;
 }
 
+
+const DAY = (n) => `${n} day${n === 1 ? '' : 's'}`;
+
+/** One line of the cost breakdown: what it is, the price, and where the price comes from. */
+function costLine(label, amount, src, kind) {
+  return `<li><span>${label}</span><b>${usd(amount)}</b><small class="src src-${kind}">${src}</small></li>`;
+}
+
+/** "Trip cost" card: the cheapest way to go, split into its parts, with the trip settings to change. */
+function costCard(d, best) {
+  const r = d.resort, p = d.params;
+  if (!best) return `<section class="panel trip-cost"><h2>Trip cost: n/a</h2>${tripForm(p, r)}</section>`;
+  const route = best.mode === 'drive' ? 'Driving your own car from home' : best.flight === 0 ? `Starting at ${esc(best.gateway)} airport` : `Flying ${esc(best.from)} to ${esc(best.gateway)}`;
+  const flightSrc = best.flightSource === 'model' ? 'estimate, no real fares for this route yet' : esc(flightLabel(best));
+  const stay = best.lodgingType === 'rental' ? 'vacation rental shared by the group' : `hotel, ${p.group === 1 ? '1 room' : '2 people a room'}`;
+  const lodgingSrc = best.lodgingSource === 'live'
+    ? `real Google Hotels prices for your dates, checked ${fmtDate(best.lodgingChecked)}: middle hotel ${usd(best.lodgingNightly)} a night with taxes; ${stay}`
+    : best.lodgingSource === 'resort'
+      ? `based on ${best.lodgingSamples} real Google Hotels searches here, adjusted for your dates: about ${usd(best.lodgingNightly)} a night; ${stay}`
+      : `estimate: ${stay}, ${p.nights} nights${best.peakLabel ? `, ${esc(best.peakLabel)} pricing` : ''}`;
+  const groundLabel = best.groundType === 'rental car' ? 'Rental car' : best.groundType === 'shuttle' ? 'Shuttle' : 'Gas and wear';
+  const groundSrc = best.groundType === 'rental car' ? `estimate: ${p.nights + 1} days at ${esc(best.gateway)}${p.group > 1 ? `, split ${p.group} ways` : ''}` : best.groundType === 'shuttle' ? `estimate: round trip from ${esc(best.gateway)}` : 'estimate: about 20 cents a km';
+  const passName = best.liftPass ? PASS_OPTIONS[best.liftPass] : null;
+  const paid = best.liftDays - best.liftFreeDays;
+  const dayPrice = best.liftSource === 'live' ? `the resort's posted ${usd(best.liftDayUsd)} day ticket (checked ${fmtDate(best.liftChecked)})` : `about ${usd(best.liftDayUsd)} a day, an estimate`;
+  const liftSrc = passName
+    ? (paid ? `your ${esc(passName)} pass covers ${DAY(best.liftFreeDays)}; ${DAY(paid)} ${best.liftPass === 'mountain_collective' ? 'at half the window price' : `at ${dayPrice}`}` : `your ${esc(passName)} pass covers all ${DAY(best.liftDays)}`)
+    : `${DAY(best.liftDays)} at ${dayPrice}${r.passes.length ? `. Covered by ${r.passes.map((x) => PASS_OPTIONS[x]).join(', ')}` : ''}`;
+  const lines = [
+    best.mode === 'fly' && best.flight > 0 ? costLine('Flight', best.flight, flightSrc, best.flightSource) : '',
+    costLine('Lodging', best.lodging, lodgingSrc, best.lodgingSource),
+    costLine(groundLabel, best.ground, groundSrc, 'model'),
+    costLine('Lift tickets', best.lift, liftSrc, passName ? 'pass' : best.liftSource),
+  ].join('');
+  return `<section class="panel trip-cost"><h2>Trip cost: ${usd(best.total)} per person</h2>
+        <p class="note">${route}, ${fmtDate(p.start)} to ${fmtDate(addDays(p.start, p.nights))}, ${p.group} ${p.group === 1 ? 'person' : 'people'}.${d.options.length > 1 ? ` Cheapest of ${d.options.length} ways to go; all are compared below.` : ''}</p>
+        <ul class="cost-lines">${lines}</ul>
+        <p class="note">${esc(r.carNote)} Car: ${r.carNeeded === 'no' ? 'not needed' : r.carNeeded}.</p>
+        ${tripForm(p, r)}
+        <p><a href="#compare">Book or compare prices on ${new Set(d.links.map((l) => l.label)).size} sites</a></p>
+      </section>`;
+}
+
+/** Trip settings inside the cost card. Changes are saved like the header settings and reprice in place. */
+function tripForm(p, r) {
+  const today = todayIso();
+  const passes = Object.entries(PASS_OPTIONS).map(([k, v]) => `<label><input type="checkbox" name="pass" value="${k}"${p.pass.includes(k) ? ' checked' : ''} /><span>${esc(v)}${r.passes.includes(k) ? '' : ' <i>not here</i>'}</span></label>`).join('');
+  return `<details class="trip-form"${tripFormOpen ? ' open' : ''}><summary>Change trip: dates, home airport, people, passes</summary>
+      <form id="trip-form">
+        <label class="tf-home">Home airport<select name="origin" aria-label="Home airport"><option value="${esc(p.origin)}">${esc(p.origin)}</option></select></label>
+        <label>Arrive<input type="date" name="start" value="${esc(p.start)}" min="${addDays(today, 1)}" max="${addDays(today, 180)}" required /></label>
+        <label>Nights<input type="number" name="nights" value="${p.nights}" min="2" max="10" inputmode="numeric" required /></label>
+        <label>People<input type="number" name="group" value="${p.group}" min="1" max="8" inputmode="numeric" required /></label>
+        <fieldset class="seg tf-passes"><legend>Ski passes you have</legend>${passes}</fieldset>
+        <p class="set-note tf-status" role="status"></p>
+      </form>
+    </details>`;
+}
+let tripFormOpen = false;
+
+/** Fill the home airport list and reprice the page when a trip setting changes. */
+async function wireTripForm() {
+  const form = $('#trip-form');
+  if (!form) return;
+  form.closest('details').addEventListener('toggle', (e) => { tripFormOpen = e.target.open; });
+  api('/api/resorts').then((d) => {
+    if (!d?.homes) return;
+    const sel = form.elements.origin;
+    const cur = sel.value;
+    sel.innerHTML = homeOptions(d.homes);
+    sel.value = cur;
+  }).catch(() => {});
+  form.addEventListener('change', async () => {
+    const f = form.elements;
+    const status = form.querySelector('.tf-status');
+    if (!form.checkValidity()) { status.textContent = 'Pick an arrival date from tomorrow up to 6 months out, 2 to 10 nights and 1 to 8 people.'; return; }
+    const list = [...form.querySelectorAll('input[name=pass]:checked')].map((x) => x.value);
+    q.set('origin', f.origin.value);
+    q.set('start', f.start.value);
+    q.set('nights', f.nights.value);
+    q.set('group', f.group.value);
+    q.set('pass', list.length ? list.join(',') : 'none');
+    try { localStorage.setItem('origin', f.origin.value); } catch { /* storage blocked */ }
+    setHeaderHome(f.origin.value);
+    saveTrip(f.start.value, Number(f.nights.value));
+    saveGroup(Number(f.group.value));
+    savePasses(list);
+    history.replaceState(null, '', '/resort?' + new URLSearchParams([['id', id], ...q]));
+    $('#back').href = '/?' + q;
+    status.textContent = 'Updating prices...';
+    await main();
+  });
+}
+
 async function main() {
   let d;
   try {
@@ -85,11 +180,7 @@ async function main() {
         </table>
         <p class="note">Weights for a trip this far out: now ${s.weights[0]}, forecast ${s.weights[1]}, season ${s.weights[2]}. Updated ${ago(d.generatedAt)}.</p>
       </section>
-      <section class="panel"><h2>Trip cost: ${best ? usd(best.total) : 'n/a'} per person</h2>
-        <p class="note">${best?.flightSource === 'live' ? `Flight is a real Google Flights fare checked ${fmtDate(best.flightChecked)}.` : best?.flightSource === 'route' ? `Flight is based on ${best.flightSamples} real Google Flights fares for this route, adjusted for your dates.` : best?.flightSource === 'model' ? 'Flight is an estimate: we have no real fares for this route yet.' : ''} Lodging, car and lift prices are estimates.</p>
-        <p class="note">${esc(r.carNote)} Car: ${r.carNeeded === 'no' ? 'not needed' : r.carNeeded}.${best?.peakLabel ? ` ${esc(best.peakLabel)} pricing applied.` : ''}</p>
-        <p><a href="#compare">Book or compare prices on ${new Set(d.links.map((l) => l.label)).size} sites</a></p>
-      </section>
+      ${costCard(d, best)}
     </div>
     <section class="panel" id="compare"><h2>Book and compare prices</h2>
       <p class="note">Each link opens that site's search with your route, dates (${fmtDate(p.start)} to ${fmtDate(new Date(Date.parse(p.start + 'T00:00:00Z') + p.nights * 864e5).toISOString().slice(0, 10))}) and group of ${p.group} filled in, sorted by lowest price where the site allows it. We earn nothing from these links.</p>
@@ -99,13 +190,14 @@ async function main() {
     ${conditionsHtml(d)}
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
-      <p class="note">Flight prices are the cheapest round-trip economy fare per person on Google Flights. "Checked" means we read that exact fare for your dates; "based on real fares" means your dates were not read yet, so we use this route's recent real fares adjusted for holidays and short notice. Fares change daily, so confirm with the Google Flights or Kayak link above. Lodging, ground and lift prices are estimates. Lifts are zero when your pass covers this resort.</p>
+      <p class="note">Flight prices are the cheapest round-trip economy fare per person on Google Flights. "Checked" means we read that exact fare for your dates; "based on real fares" means your dates were not read yet, so we use this route's recent real fares adjusted for holidays and short notice. Fares change daily, so confirm with the Google Flights or Kayak link above. Hotel prices are the middle of the hotels Google Hotels lists for the town, 2 people a room, when we have them; lift tickets are the resort's posted day price where OnTheSnow lists it. Rental cars and shuttles are still estimates. Epic and Ikon cover every day here; Indy and Mountain Collective cover 2 days.</p>
     </section>
     <div class="grid2">
       <section class="panel"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>
       <section class="panel"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>
     </div>`;
   saveButton(r);
+  wireTripForm();
 }
 
 /** "Save to My mountains" next to the name. Logged out, it goes to the log in page and saves after. */

@@ -2,6 +2,13 @@ import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag,
 import { terrainHero } from './terrain.js';
 import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses } from './finder.js';
 
+/** Which parts of a price are real: 'real flight + hotel', 'real flight + est. stay', 'real hotel + est. flight' or 'estimated'. */
+function realLabel(c) {
+  const f = c.flightSource === 'live' || c.flightSource === 'route';
+  const h = c.lodgingSource === 'live' || c.lodgingSource === 'resort';
+  return f && h ? 'real flight + hotel' : f ? 'real flight + est. stay' : h ? 'real hotel + est. flight' : 'estimated';
+}
+
 const form = $('#search');
 const results = $('#results');
 let lastQuery = null;
@@ -124,7 +131,7 @@ function bar(label, v) {
 }
 
 function render(data, q) {
-  $('#meta').textContent = `${data.results.length} resorts · snow data updated ${ago(data.generatedAt)} · ${data.faresUpdatedAt ? `flight prices from Google Flights, updated ${ago(data.faresUpdatedAt)}; lodging, cars and lifts are estimates` : 'prices are estimates, not live fares'}`;
+  $('#meta').textContent = `${data.results.length} resorts · snow data updated ${ago(data.generatedAt)} · ${data.faresUpdatedAt ? `flight prices from Google Flights, updated ${ago(data.faresUpdatedAt)}; hotels from Google Hotels where read; cars are estimates` : 'prices are estimates, not live fares'}`;
   if (!data.results.length) {
     results.innerHTML = '<div class="empty">No resorts match. Try a higher budget, another pass or more regions.</div>';
     return;
@@ -148,7 +155,7 @@ function render(data, q) {
         <div class="why">${esc(localizeSnow(r.why)) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
       </div>
-      <div class="price"><small>${r.cost.flightSource === 'live' ? 'real flight + est. stay' : 'estimated'}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') && q.get('pass') !== 'none' ? 'pass covers lifts' : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
+      <div class="price"><small>${realLabel(r.cost)}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') && q.get('pass') !== 'none' ? (r.cost.liftFreeDays === r.cost.liftDays ? 'pass covers lifts' : `pass covers ${r.cost.liftFreeDays} lift days`) : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
       <div class="book"><span>Book:</span>${book}<a href="/resort?id=${r.resort.id}&${detail}#compare">Compare more sites</a></div>
     </article>`;
   }).join('');

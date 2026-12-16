@@ -6,6 +6,7 @@ import { AIRPORTS, AIRPORT_BY_IATA, type Airport } from '../data/airports';
 import { RESORTS, type Resort } from '../data/resorts';
 import { addDays } from './dates';
 import type { FareStore } from './fares';
+import type { PriceStore } from './prices';
 import { nearest } from './geo';
 import { rankTrips, type Result, type SearchParams } from './rank';
 import type { Climatology, Snapshot } from './types';
@@ -61,12 +62,13 @@ export function topThisWeek(
   resorts: Resort[] = RESORTS,
   airports: Record<string, Airport> = AIRPORT_BY_IATA,
   n = WEEK_TOP_N,
+  prices: PriceStore | null = null,
 ): WeekTop {
   const anyWeather = Object.values(snap.resorts)[0];
   const today = anyWeather ? anyWeather.dates[anyWeather.todayIndex] : new Date().toISOString().slice(0, 10);
   const p = weekParams(origin, today);
   // Thin-snow trips are never a "best place to go", even if cheap.
-  const ranked = rankTrips(p, snap, climo, resorts, airports, fares).filter((r) => !r.belowFloor);
+  const ranked = rankTrips(p, snap, climo, resorts, airports, fares, prices).filter((r) => !r.belowFloor);
   const picks = ranked.slice(0, n).map((r, i) => {
     const w = snap.resorts[r.resort.id];
     let new72hCm = 0;

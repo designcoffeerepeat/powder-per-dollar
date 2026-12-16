@@ -255,7 +255,7 @@ function reasons(p, data) {
     out.push({ k: 'travel', t: `Round trip ${esc(c.from ?? state.origin)} to ${esc(c.gateway)} for ${usd(c.flight)} (${src}), then ${hrs(c.transferMin)} to the slopes${c.groundType === 'shuttle' ? ' by shuttle' : ''}` });
   }
   out.push({ k: 'stay', t: `${c.lodgingType === 'rental' ? 'Vacation rental' : 'Hotel'} about ${usd(c.lodging)} per person for ${data.nights} nights` });
-  if (c.lift === 0 && state.pass !== 'none') out.push({ k: 'pass', t: `Your ${PASS_NAME[state.pass]} pass covers the lift tickets` });
+  if (c.liftFreeDays > 0 && state.pass !== 'none') out.push({ k: 'pass', t: c.liftFreeDays >= c.liftDays ? `Your ${PASS_NAME[state.pass]} pass covers the lift tickets` : `Your ${PASS_NAME[state.pass]} pass covers ${c.liftFreeDays} of ${c.liftDays} ski days` });
   if (p.beat > 0) out.push({ k: 'rank', t: `Best snow for the money out of ${p.beat + 1} resorts${state.pass !== 'none' ? ` on your pass` : ''} for ${data.weeks.length === 1 ? 'that week' : 'those weeks'}` });
   return out;
 }
@@ -313,7 +313,7 @@ function renderPick(data, q) {
       <table class="costs">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v === 0 ? (k === 'Lift tickets' ? 'Covered' : usd(0)) : usd(v)}</td></tr>`).join('')}
         <tr class="total"><td>Total per person</td><td>${usd(c.total)}</td></tr>
         ${data.group > 1 ? `<tr><td>For ${data.group} people</td><td>${usd(c.total * data.group)}</td></tr>` : ''}</table>
-      <p class="muted small">${{ live: 'Flight is a real Google Flights fare.', route: 'Flight is based on real fares for this route.', model: 'Flight is an estimate.' }[c.flightSource] || ''} Lodging, car and lift prices are estimates. Check the booking sites before you buy.</p>
+      <p class="muted small">${{ live: 'Flight is a real Google Flights fare.', route: 'Flight is based on real fares for this route.', model: 'Flight is an estimate.' }[c.flightSource] || ''} ${c.lodgingSource && c.lodgingSource !== 'model' ? 'Hotel is from real Google Hotels prices.' : 'Lodging is an estimate.'} Car prices are estimates. Check the booking sites before you buy.</p>
     </details>
     <a class="full" href="/resort?${detail}">Full forecast, webcams and details</a>
   </article>

@@ -1,0 +1,41 @@
+name: Fetch hotel and lift prices
+on:
+  schedule:
+    # Twice a day. Each run reads lift ticket prices and, for every resort, hotels for the default trip and one other week.
+    - cron: '20 7,19 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/prices.ts', 'src/lib/prices.ts', '.github/workflows/prices.yml']
+permissions:
+  contents: read
+concurrency: prices
+jobs:
+  # On pull requests: read 3 resorts to check the pages still parse. Writes nothing.
+  probe:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: echo '{}' > prices.json && npx tsx scripts/prices.ts prices.json out.json --probe
+
+  fetch:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Fetch current prices
+        run: npx wrangler kv key get prices:v1 --binding SNOW_KV --remote > prices.json 2>/dev/null || echo '{}' > prices.json
+      - run: npx tsx scripts/prices.ts prices.json prices-out.json
+      - name: Upload to Workers KV
+        run: npx wrangler kv key put prices:v1 --path=prices-out.json --binding SNOW_KV --remote

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIRPORT_BY_IATA } from '../src/data/airports';
 import { RESORT_BY_ID } from '../src/data/resorts';
-import { cheapestOption, costOptions, estimateFare, estimateLodging, liftCost } from '../src/lib/cost';
+import { cheapestOption, costOptions, estimateFare, estimateLodging, liftCost, liftQuote } from '../src/lib/cost';
 import { peakFor } from '../src/lib/dates';
 
 const A = AIRPORT_BY_IATA;
@@ -31,6 +31,25 @@ describe('cost model', () => {
   it('zeroes lift tickets when the pass covers the resort', () => {
     expect(liftCost(RESORT_BY_ID.alta, 'ikon', 4)).toBe(0);
     expect(liftCost(RESORT_BY_ID.alta, 'epic', 4)).toBeGreaterThan(0);
+  });
+
+  it('limits Mountain Collective and Indy to 2 free days', () => {
+    const alta = RESORT_BY_ID.alta;
+    const mc = liftQuote(alta, 'mountain_collective', 5);
+    expect(mc.freeDays).toBe(2);
+    expect(mc.usd).toBe(Math.round((3 * alta.liftTicketUsd * 0.5) / 5) * 5);
+    const indyResort = Object.values(RESORT_BY_ID).find((r) => r.passes.includes('indy'))!;
+    const indy = liftQuote(indyResort, 'indy', 4);
+    expect(indy.freeDays).toBe(2);
+    expect(indy.usd).toBeGreaterThan(0);
+    expect(liftQuote(indyResort, 'indy', 2).usd).toBe(0);
+  });
+
+  it('uses the best of several passes', () => {
+    const alta = RESORT_BY_ID.alta;
+    const q = liftQuote(alta, ['mountain_collective', 'ikon'], 5);
+    expect(q).toMatchObject({ usd: 0, pass: 'ikon', freeDays: 5 });
+    expect(liftQuote(alta, null, 3)).toMatchObject({ pass: null, freeDays: 0, days: 3 });
   });
 
   it('offers a drive option from nearby origins and picks the cheapest', () => {
