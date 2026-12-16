@@ -36,7 +36,9 @@ jobs:
           agent-reach version || true
       - run: echo '{}' > fares.json && npx tsx scripts/fare-plan.ts fares.json plan.json 0 --probe
       - run: python scripts/fares/fetch_fares.py plan.json samples.json
-        env: { FARE_COMPARE: '1' }
+        env:
+          FARE_COMPARE: '1'
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
       - run: cat samples.json
 
   fetch:
