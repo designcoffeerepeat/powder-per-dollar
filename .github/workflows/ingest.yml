@@ -9,6 +9,8 @@ permissions:
 concurrency: ingest
 jobs:
   ingest:
+    # Only while the repo is public: GitHub Actions minutes are free for public repos but billed past the free quota on private ones.
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

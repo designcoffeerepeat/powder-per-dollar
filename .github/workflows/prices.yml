@@ -12,7 +12,8 @@ concurrency: prices
 jobs:
   # On pull requests: read 3 resorts to check the pages still parse. Writes nothing.
   probe:
-    if: github.event_name == 'pull_request'
+    # Only while the repo is public: GitHub Actions minutes are free for public repos but billed past the free quota on private ones.
+    if: github.event_name == 'pull_request' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -23,7 +24,8 @@ jobs:
       - run: echo '{}' > prices.json && npx tsx scripts/prices.ts prices.json out.json --probe
 
   fetch:
-    if: github.event_name != 'pull_request'
+    # Only while the repo is public: GitHub Actions minutes are free for public repos but billed past the free quota on private ones.
+    if: github.event_name != 'pull_request' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
