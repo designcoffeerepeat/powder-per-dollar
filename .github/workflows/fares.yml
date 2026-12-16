@@ -16,7 +16,8 @@ concurrency: fares
 jobs:
   # On pull requests: read 8 JFK routes with both readers to check they still work. Writes nothing.
   probe:
-    if: github.event_name == 'pull_request'
+    # Only while the repo is public: GitHub Actions minutes are free for public repos but billed past the free quota on private ones.
+    if: github.event_name == 'pull_request' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -39,7 +40,8 @@ jobs:
       - run: cat samples.json
 
   fetch:
-    if: github.event_name != 'pull_request'
+    # Only while the repo is public: GitHub Actions minutes are free for public repos but billed past the free quota on private ones.
+    if: github.event_name != 'pull_request' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
