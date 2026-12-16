@@ -24,20 +24,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-import fast_flights.parser as ff_parser
 from fast_flights import FlightQuery, Passengers, create_query, get_flights
-
-
-def _parse_js(js: str):
-    """fast-flights 3.8.0 cuts the page's flight data at the last comma, which fails since Google
-    added more fields after it ("Extra data" JSON errors on nearly every route in Dec 2026).
-    Read just the first JSON value after 'data:' instead."""
-    start = js.index("data:") + len("data:")
-    payload, _ = json.JSONDecoder().raw_decode(js[start:].lstrip())
-    return ff_parser.parse_payload(payload)
-
-
-ff_parser.parse_js = _parse_js
 
 MIN_USD, MAX_USD = 49, 5000
 SLEEP_S = float(os.environ.get("FARE_SLEEP", "2.5"))
