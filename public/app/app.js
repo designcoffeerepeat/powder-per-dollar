@@ -18,6 +18,22 @@ const LENGTHS = [
   { nights: 7, label: 'Full week', sub: '7 nights' },
 ];
 const PASS_NAME = Object.fromEntries(PASSES.map((p) => [p.id, p.label]));
+// state.pass is a comma list of held passes ('ikon,epic') or 'none'. Older saves hold one id, which still reads fine.
+const SITE_PASSES_KEY = 'ppd-passes'; // the full site's pass setting, kept in step
+const passList = (v) => String(v || '').split(',').filter((x) => x && x !== 'none' && PASS_NAME[x]);
+const passValue = (list) => (list.length ? list.join(',') : 'none');
+const passWords = (v) => {
+  const l = passList(v).map((x) => PASS_NAME[x]);
+  return !l.length ? 'no pass' : l.length === 1 ? `${l[0]} pass` : `${l.slice(0, -1).join(', ')} and ${l.at(-1)} passes`;
+};
+function sitePasses() {
+  try {
+    const v = localStorage.getItem(SITE_PASSES_KEY);
+    return v == null ? null : passValue(passList(v));
+  } catch {
+    return null;
+  }
+}
 const WEEKS_SHOWN = 20;
 
 let meta = null;
@@ -69,15 +85,18 @@ async function boot() {
 const STEPS = ['pass', 'home', 'group', 'length'];
 
 async function showSetup(step) {
-  const draft = { pass: state.pass, origin: state.origin, group: state.group ?? 2, nights: state.nights ?? 5, ...(showSetup.draft || {}) };
+  const draft = { pass: state.pass ?? sitePasses() ?? undefined, origin: state.origin, group: state.group ?? 2, nights: state.nights ?? 5, ...(showSetup.draft || {}) };
   showSetup.draft = draft;
   const dots = STEPS.map((_, i) => `<i class="${i === step ? 'on' : i < step ? 'done' : ''}"></i>`).join('');
   const back = step > 0 ? '<button type="button" class="ghost" data-back>Back</button>' : state.setupDone ? '<button type="button" class="ghost" data-cancel>Cancel</button>' : '<span></span>';
   let body = '';
   if (STEPS[step] === 'pass') {
-    body = `<h1>Which ski pass do you have?</h1>
-      <p class="lede">We'll only show resorts your pass covers, and leave lift tickets out of the price.</p>
-      <div class="choices">${PASSES.map((p) => `<button type="button" class="choice${draft.pass === p.id ? ' on' : ''}" data-pass="${p.id}">${esc(p.label)}</button>`).join('')}</div>`;
+    const held = passList(draft.pass);
+    const on = (id) => (id === 'none' ? draft.pass === 'none' : held.includes(id));
+    body = `<h1>Which ski passes do you have?</h1>
+      <p class="lede">Pick all that you hold. We'll only show resorts they cover, and leave lift tickets out of the price.</p>
+      <div class="choices">${PASSES.map((p) => `<button type="button" class="choice${on(p.id) ? ' on' : ''}" data-pass="${p.id}" aria-pressed="${on(p.id)}">${esc(p.label)}</button>`).join('')}</div>
+      <button type="button" class="primary" data-next${draft.pass == null ? ' disabled' : ''}>Next</button>`;
   } else if (STEPS[step] === 'home') {
     if (!draft.origin) draft.origin = 'JFK-LGA'; // New York, JFK or LaGuardia
     body = `<h1>Where do you live?</h1>
@@ -105,7 +124,18 @@ async function showSetup(step) {
   const next = () => (step + 1 < STEPS.length ? showSetup(step + 1) : finishSetup());
   root.querySelector('[data-back]')?.addEventListener('click', () => showSetup(step - 1));
   root.querySelector('[data-cancel]')?.addEventListener('click', () => { showSetup.draft = null; showMain(); });
-  root.querySelectorAll('[data-pass]').forEach((b) => b.addEventListener('click', () => { draft.pass = b.dataset.pass; next(); }));
+  root.querySelectorAll('[data-pass]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.pass;
+    const held = passList(draft.pass);
+    draft.pass = id === 'none' ? 'none' : passValue(held.includes(id) ? held.filter((x) => x !== id) : [...held, id]);
+    if (id !== 'none' && draft.pass === 'none') draft.pass = undefined; // unticked the last one: nothing chosen yet
+    root.querySelectorAll('[data-pass]').forEach((x) => {
+      const isOn = x.dataset.pass === 'none' ? draft.pass === 'none' : passList(draft.pass).includes(x.dataset.pass);
+      x.classList.toggle('on', isOn);
+      x.setAttribute('aria-pressed', String(isOn));
+    });
+    root.querySelector('[data-next]').disabled = draft.pass == null;
+  }));
   root.querySelectorAll('[data-nights]').forEach((b) => b.addEventListener('click', () => { draft.nights = Number(b.dataset.nights); next(); }));
   root.querySelector('#origin')?.addEventListener('change', (e) => { draft.origin = e.target.value; });
   root.querySelectorAll('[data-group]').forEach((b) => b.addEventListener('click', () => {
@@ -119,16 +149,17 @@ async function showSetup(step) {
 function finishSetup() {
   const d = showSetup.draft;
   showSetup.draft = null;
-  state = { ...state, pass: d.pass, origin: d.origin, group: d.group, nights: d.nights, setupDone: true };
+  state = { ...state, pass: passValue(passList(d.pass)), origin: d.origin, group: d.group, nights: d.nights, setupDone: true };
   if (!state.weeks?.length) state.weeks = [weekOf(addDays(today(), 14))]; // a starting point: two weeks out
   save();
+  try { localStorage.setItem(SITE_PASSES_KEY, passList(state.pass).join(',')); } catch { /* storage blocked */ }
   showMain();
 }
 
 // ---------- Main screen: weeks in, #1 trip out ----------
 
 function showMain() {
-  const passText = state.pass === 'none' ? 'no pass' : `${PASS_NAME[state.pass]} pass`;
+  const passText = passWords(state.pass);
   const home = meta.origins.find((o) => o.iata === state.origin);
   root.innerHTML = `<div class="screen main">
     <header class="bar">
@@ -255,8 +286,8 @@ function reasons(p, data) {
     out.push({ k: 'travel', t: `Round trip ${esc(c.from ?? state.origin)} to ${esc(c.gateway)} for ${usd(c.flight)} (${src}), then ${hrs(c.transferMin)} to the slopes${c.groundType === 'shuttle' ? ' by shuttle' : ''}` });
   }
   out.push({ k: 'stay', t: `${c.lodgingType === 'rental' ? 'Vacation rental' : 'Hotel'} about ${usd(c.lodging)} per person for ${data.nights} nights` });
-  if (c.liftFreeDays > 0 && state.pass !== 'none') out.push({ k: 'pass', t: c.liftFreeDays >= c.liftDays ? `Your ${PASS_NAME[state.pass]} pass covers the lift tickets` : `Your ${PASS_NAME[state.pass]} pass covers ${c.liftFreeDays} of ${c.liftDays} ski days` });
-  if (p.beat > 0) out.push({ k: 'rank', t: `Best snow for the money out of ${p.beat + 1} resorts${state.pass !== 'none' ? ` on your pass` : ''} for ${data.weeks.length === 1 ? 'that week' : 'those weeks'}` });
+  if (c.liftFreeDays > 0 && state.pass !== 'none') out.push({ k: 'pass', t: c.liftFreeDays >= c.liftDays ? `Your ${PASS_NAME[c.liftPass] ?? ''} pass covers the lift tickets` : `Your ${PASS_NAME[c.liftPass] ?? ''} pass covers ${c.liftFreeDays} of ${c.liftDays} ski days` });
+  if (p.beat > 0) out.push({ k: 'rank', t: `Best snow for the money out of ${p.beat + 1} resorts${state.pass !== 'none' ? ` on your ${passList(state.pass).length > 1 ? 'passes' : 'pass'}` : ''} for ${data.weeks.length === 1 ? 'that week' : 'those weeks'}` });
   return out;
 }
 
