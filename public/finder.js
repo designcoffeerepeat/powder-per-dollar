@@ -67,6 +67,13 @@ export function saveNoFlight(on) {
   store.set(NOFLIGHT_KEY, on ? '1' : '0');
 }
 
+/** "I have my own skis or board" from the last search or trip card. */
+const OWNGEAR_KEY = 'trip-owngear';
+export const savedOwnGear = () => store.get(OWNGEAR_KEY) === '1';
+export function saveOwnGear(on) {
+  store.set(OWNGEAR_KEY, on ? '1' : '0');
+}
+
 /** Group size from the last trip card change or search, 1 to 8; null if never set. */
 const GROUP_KEY = 'trip-group';
 export function savedGroup() {
@@ -125,7 +132,7 @@ export function wirePrefs(root) {
   }
 }
 
-const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar', 'noflight'];
+const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar', 'noflight', 'owngear'];
 
 /** Trip settings to carry over. The homepage sets window.tripQuery to read its search form;
  * anything missing comes from the header settings. */
@@ -141,6 +148,7 @@ export function tripQuery() {
   if (!q.get('pass') && passes) q.set('pass', passes.length ? passes.join(',') : 'none');
   if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
   if (!q.has('noflight') && savedNoFlight()) q.set('noflight', '1');
+  if (!q.has('owngear') && savedOwnGear()) q.set('owngear', '1');
   return q;
 }
 

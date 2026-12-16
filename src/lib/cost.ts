@@ -1,5 +1,6 @@
 import type { Airport } from '../data/airports';
-import { inEurope, type Pass, type Resort } from '../data/resorts';
+import { inEurope, RESORTS, type Pass, type Region, type Resort } from '../data/resorts';
+import { AREA_COSTS } from '../data/extras';
 import { haversineKm } from './geo';
 import { peakFor } from './dates';
 import { realFare, type FareQuote, type FareSource, type FareStore } from './fares';
@@ -23,6 +24,10 @@ export interface CostOption {
   ground: number;
   groundType: 'rental car' | 'shuttle' | 'own car';
   lift: number;
+  food: number; // eating out, estimate
+  rentals: number; // ski or board rental, estimate; 0 with own gear
+  rentalShopDay: number; // independent shop in the area, per day
+  rentalResortDay: number; // the resort's own rental shop, per day
   liftDays: number;
   liftFreeDays: number; // ski days covered by a pass
   liftPass: Pass | null;
@@ -44,6 +49,7 @@ export interface TripInput {
   fares?: FareStore | null; // real fares from the fare job
   prices?: PriceStore | null; // real hotel and lift prices from the price job
   noFlight?: boolean; // flights not needed (driving, or already booked): flight cost left out
+  ownGear?: boolean; // brings own skis or board: no rentals
   today?: string; // needed with fares
 }
 
@@ -166,12 +172,48 @@ export function liftCost(resort: Resort, pass: Pass | Pass[] | null, skiDays: nu
   return liftQuote(resort, pass, skiDays).usd;
 }
 
+/** How pricey a resort's town is against its region: its hotel estimate over the region's middle one, kept to 0.85 to 1.4. */
+const regionHotelMedian = (() => {
+  const by = new Map<Region, number[]>();
+  for (const r of RESORTS) by.set(r.region, [...(by.get(r.region) ?? []), r.hotelNightlyUsd]);
+  const out = new Map<Region, number>();
+  for (const [k, xs] of by) {
+    const s = [...xs].sort((a, b) => a - b);
+    out.set(k, s[s.length >> 1]);
+  }
+  return out;
+})();
+export function priceLevel(resort: Resort): number {
+  const mid = regionHotelMedian.get(resort.region) ?? resort.hotelNightlyUsd;
+  return Math.min(1.4, Math.max(0.85, resort.hotelNightlyUsd / mid));
+}
+
+/**
+ * Food and drink and ski rentals per person. Estimates from regional prices (src/data/extras.ts),
+ * scaled by how pricey the town is. Rentals use the cheaper of an independent shop in the area
+ * (booked ahead) and the resort's own shop; zero when bringing your own gear.
+ */
+export function extrasCost(resort: Resort, nights: number, skiDays: number, ownGear = false) {
+  const a = AREA_COSTS[resort.region];
+  const lvl = priceLevel(resort);
+  const shopDay = Math.round(a.shopRentalDay * Math.sqrt(lvl));
+  const resortDay = Math.round(a.resortRentalDay * lvl);
+  return {
+    food: round5(a.foodDay * lvl * Math.max(nights, 1)),
+    rentals: ownGear ? 0 : round5(Math.min(shopDay, resortDay) * skiDays),
+    rentalShopDay: shopDay,
+    rentalResortDay: resortDay,
+  };
+}
+
 export function costOptions(resort: Resort, trip: TripInput, airports: Record<string, Airport>): CostOption[] {
-  const { origins, start, nights, group, pass, leadDays, fares, prices, today, noFlight } = trip;
+  const { origins, start, nights, group, pass, leadDays, fares, prices, today, noFlight, ownGear } = trip;
   const lodging = estimateLodging(resort, start, nights, group, prices, today);
   const skiDays = Math.max(nights, 1);
   const lq = liftQuote(resort, pass, skiDays, prices && today ? realLiftDays(prices, resort.id, start, skiDays, today) : null);
   const lift = lq.usd;
+  const extras = extrasCost(resort, nights, skiDays, ownGear);
+  const more = extras.food + extras.rentals;
   const liftInfo = { liftDays: lq.days, liftFreeDays: lq.freeDays, liftPass: lq.pass, liftSource: lq.source, liftChecked: lq.checked, liftDayUsd: lq.dayUsd };
   const lodgingInfo = { lodgingSource: lodging.source, lodgingChecked: lodging.checked, lodgingSamples: lodging.samples, lodgingNightly: lodging.nightly };
   // Label whichever peak costs more: US travel dates (flights) or local holidays (lodging in Europe).
@@ -204,7 +246,7 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
     for (const origin of origins) {
       const fare = quoteFare(origin, airport, start, nights, leadDays, fares, today);
       const flight = noFlight ? 0 : fare.usd;
-      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, flightExcluded: !!noFlight && fare.usd > 0, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType, lift, ...liftInfo, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
+      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, flightExcluded: !!noFlight && fare.usd > 0, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType, lift, ...extras, ...liftInfo, total: flight + lodging.usd + ground + lift + more, transferMin: g.driveMin, peakLabel });
     }
   });
 
@@ -213,7 +255,7 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
   const roadKm = haversineKm(origin.lat, origin.lon, resort.lat, resort.lon) * ROAD_FACTOR;
   if (roadKm <= DRIVE_MAX_ROAD_KM) {
     const ground = round5((roadKm * 2 * COST_PER_CAR_KM) / group);
-    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, flightExcluded: false, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType: 'own car', lift, ...liftInfo, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
+    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, flightExcluded: false, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType: 'own car', lift, ...extras, ...liftInfo, total: lodging.usd + ground + lift + more, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
   }
   return out;
 }
