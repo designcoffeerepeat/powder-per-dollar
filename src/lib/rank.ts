@@ -71,7 +71,7 @@ function whyLine(snow: SnowParts, cost: CostOption, origin: string): string {
 function flightPhrase(c: CostOption): string {
   const route = `${c.from} to ${c.gateway}`;
   if (c.flightSource === 'live') return `Google Flights fare $${c.flight} round trip ${route}`;
-  if (c.flightSource === 'route') return `flight ~$${c.flight} round trip ${route}, based on real fares`;
+  if (c.flightSource === 'route') return `flight ~$${c.flight} round trip ${route}, estimated from real fares for other dates`;
   return `flight estimate ~$${c.flight} round trip ${route}`;
 }
 

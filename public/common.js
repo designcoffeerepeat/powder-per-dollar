@@ -69,7 +69,7 @@ export function fmtDate(iso) {
 export function flightLabel(o) {
   if (!o || !o.flightSource) return '';
   if (o.flightSource === 'live') return `Google Flights fare, checked ${fmtDate(o.flightChecked)}`;
-  if (o.flightSource === 'route') return `based on ${o.flightSamples} real fare${o.flightSamples === 1 ? '' : 's'} for this route`;
+  if (o.flightSource === 'route') return `estimate from ${o.flightSamples} real fare${o.flightSamples === 1 ? '' : 's'} for other dates on this route`;
   return 'estimate, no real fares for this route yet';
 }
 
