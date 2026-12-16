@@ -225,6 +225,9 @@ footer { padding-right: max(56px, 420px); }
 .loc-row { margin: 4px 0 2px; }
 .loc { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 1px 9px 1px 8px; border-radius: 99px;
   color: hsl(var(--h) 70% 25%); background: hsl(var(--h) 75% 94%); border: 1px solid hsl(var(--h) 45% 60%); }
+a.loc { position: relative; z-index: 1; text-decoration: none; cursor: pointer; }
+a.loc:hover { background: hsl(var(--h) 75% 88%); border-color: hsl(var(--h) 55% 45%); text-decoration: underline; text-underline-offset: 2px; }
+a.loc:focus-visible { outline: 2px solid hsl(var(--h) 65% 40%); outline-offset: 2px; }
 .loc::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--h) 65% 45%); }
 .loc-utah { --h: 5; }
 .loc-southern-rockies { --h: 28; }
@@ -258,6 +261,8 @@ footer { padding-right: max(56px, 420px); }
 .finder li.finder-none { color: var(--muted); cursor: default; }
 
 /* All mountains */
+.area-back { margin: 32px 0 -32px; font-size: 15px; }
+.area-back a { color: var(--ink); }
 .sec-head h1.hl { font-size: clamp(30px, 4vw, 48px); }
 .mtn-filters { margin-bottom: 18px; }
 .mtn-filters .wide label { flex-direction: row; align-items: center; gap: 6px; font-weight: 400; }
