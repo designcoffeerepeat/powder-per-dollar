@@ -60,6 +60,16 @@ export function saveTrip(start, nights) {
   showTripEnd();
 }
 
+/** Group size from the last trip card change or search, 1 to 8; null if never set. */
+const GROUP_KEY = 'trip-group';
+export function savedGroup() {
+  const n = Number(store.get(GROUP_KEY));
+  return Number.isInteger(n) && n >= 1 && n <= 8 ? n : null;
+}
+export function saveGroup(n) {
+  if (Number.isInteger(n) && n >= 1 && n <= 8) store.set(GROUP_KEY, String(n));
+}
+
 // ---- Ski passes, currency and units: one set of controls in the header settings and on My mountains ----
 export const PASS_OPTIONS = { epic: 'Epic', ikon: 'Ikon', indy: 'Indy', mountain_collective: 'Mountain Collective' };
 const PASSES_KEY = 'ppd-passes';
@@ -122,6 +132,7 @@ export function tripQuery() {
   if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
   const passes = savedPasses();
   if (!q.get('pass') && passes) q.set('pass', passes.length ? passes.join(',') : 'none');
+  if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
   return q;
 }
 

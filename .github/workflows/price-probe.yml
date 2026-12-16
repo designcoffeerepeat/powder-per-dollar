@@ -26,5 +26,10 @@ jobs:
           get kayak-den.html 'https://www.kayak.com/cars/DEN/2027-01-10/2027-01-15?sort=price_a'
           get gs-cars.html 'https://www.google.com/search?q=car+rental+DEN+airport+Jan+10+to+Jan+15+2027&hl=en&gl=us'
           ls -la
-      - uses: actions/upload-artifact@v4
-        with: { name: pages, path: pages, retention-days: 3 }
+      - name: Extract
+        working-directory: pages
+        run: |
+          for f in ots-*.html; do echo "=== $f"; grep -oiE '.{0,200}(adult|liftTicket|ticketPrice|"price)[^,]{0,40}.{0,200}' "$f" | head -8; done
+          for f in gh-*.html; do echo "=== $f"; grep -oE 'aria-label="Prices starting from \$[0-9,]+, [^"]{0,60}"' "$f" | head -40; grep -oE '\$[0-9,]+ total</div><div class="CQYfx">[^<]{0,40}' "$f" | head -5; done
+          echo "=== kayak"; grep -oiE '.{0,120}(dailyPrice|totalPrice|"price"|perDay).{0,160}' kayak-den.html | head -10
+          echo "=== gs-cars"; grep -oE '.{0,100}\$[0-9,]+.{0,60}' gs-cars.html | head -10
