@@ -6,7 +6,7 @@ import { pruneStore, type FareSample, type FareStore } from '../src/lib/fares';
 export function mergeSamples(store: FareStore | null, samples: (FareSample & { key: string })[], today: string, now: string): FareStore {
   const routes: Record<string, FareSample[]> = { ...(store?.routes ?? {}) };
   for (const { key, ...s } of samples) routes[key] = [s, ...(routes[key] ?? [])];
-  return pruneStore({ generatedAt: now, source: 'Google Flights results pages, read by Agent-Reach and fast-flights', routes }, today);
+  return pruneStore({ generatedAt: now, source: 'Aviasales Data API (Travelpayouts) and Google Flights results pages', routes }, today);
 }
 
 function main() {

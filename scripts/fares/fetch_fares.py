@@ -10,6 +10,10 @@ Readers (set FARE_READERS, comma separated, tried in order):
                   Google Flights results page and we pull the round-trip prices from its text.
   google-flights  fast-flights (faster-flights on PyPI) fetches the same page and parses the
                   structured flight list Google embeds in it.
+  travelpayouts   Aviasales Data API (free Travelpayouts account; token in TRAVELPAYOUTS_TOKEN).
+                  Real round-trip fares that Aviasales users found in the last 48 hours. When the
+                  token is set it runs first, and a month sweep per route adds every cached fare
+                  with a 2 to 10 night stay.
 With FARE_COMPARE=1 every reader runs on every route, for checking that they agree.
 """
 
@@ -85,19 +89,76 @@ def read_agent_reach(item: dict) -> int | None:
     return sane(prices)
 
 
-READERS = {"agent-reach": read_agent_reach, "google-flights": read_google_flights}
+TP_TOKEN = os.environ.get("TRAVELPAYOUTS_TOKEN", "").strip()
+TP_URL = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates"
+
+
+def tp_query(origin: str, dest: str, depart: str, ret: str) -> list[dict]:
+    """Cached round-trip fares (USD, one adult) from the Aviasales Data API."""
+    import urllib.parse
+    import urllib.request
+
+    q = urllib.parse.urlencode({"origin": origin, "destination": dest, "departure_at": depart, "return_at": ret,
+                                "one_way": "false", "currency": "usd", "market": "us", "sorting": "price", "limit": 1000})
+    req = urllib.request.Request(f"{TP_URL}?{q}", headers={"X-Access-Token": TP_TOKEN, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        body = json.loads(res.read().decode())
+    if not body.get("success", False):
+        raise RuntimeError(f"travelpayouts: {str(body.get('error'))[:160]}")
+    return [x for x in body.get("data", []) if isinstance(x.get("price"), (int, float)) and x.get("departure_at") and x.get("return_at")]
+
+
+def read_travelpayouts(item: dict) -> int | None:
+    if not TP_TOKEN:
+        return None
+    ret = (date.fromisoformat(item["d"]) + timedelta(days=item["n"])).isoformat()
+    prices = [int(x["price"]) for x in tp_query(item["from"], item["to"], item["d"], ret)
+              if x["departure_at"][:10] == item["d"] and x["return_at"][:10] == ret]
+    return sane(prices)
+
+
+def travelpayouts_sweep(plan: list[dict]) -> list[dict]:
+    """Every cached round trip of 2 to 10 nights on each planned route, this month and the next two."""
+    if not TP_TOKEN:
+        return []
+    today = date.today()
+    months = [(today.replace(day=1) + timedelta(days=32 * k)).strftime("%Y-%m") for k in range(3)]
+    out: list[dict] = []
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for o, d in sorted({(i["from"], i["to"]) for i in plan}):
+        for m in months:
+            try:
+                rows = tp_query(o, d, m, m)
+            except Exception as e:  # noqa: BLE001
+                print(f"{o}-{d} {m} travelpayouts sweep: error {str(e)[:120]}")
+                continue
+            best: dict[tuple[str, int], int] = {}
+            for x in rows:
+                dep, back = x["departure_at"][:10], x["return_at"][:10]
+                n = (date.fromisoformat(back) - date.fromisoformat(dep)).days
+                usd = int(x["price"])
+                if dep > today.isoformat() and 2 <= n <= 10 and MIN_USD <= usd <= MAX_USD:
+                    best[(dep, n)] = min(usd, best.get((dep, n), usd))
+            for (dep, n), usd in best.items():
+                out.append({"key": f"{o}-{d}", "d": dep, "n": n, "usd": usd, "at": now, "via": "travelpayouts"})
+            time.sleep(0.2)
+    print(f"travelpayouts sweep: {len(out)} fares")
+    return out
+
+
+READERS = {"travelpayouts": read_travelpayouts, "agent-reach": read_agent_reach, "google-flights": read_google_flights}
 
 
 def main() -> int:
     plan_path, out_path = sys.argv[1], sys.argv[2]
     plan = json.load(open(plan_path))
-    names = [r.strip() for r in os.environ.get("FARE_READERS", "agent-reach,google-flights").split(",") if r.strip()]
+    names = [r.strip() for r in os.environ.get("FARE_READERS", ("travelpayouts," if TP_TOKEN else "") + "agent-reach,google-flights").split(",") if r.strip()]
     for n in names:
         if n not in READERS:
             raise SystemExit(f"unknown reader {n}")
     compare = os.environ.get("FARE_COMPARE") == "1"
     started = time.monotonic()
-    samples: list[dict] = []
+    samples: list[dict] = travelpayouts_sweep(plan)
     stats = {n: {"ok": 0, "empty": 0, "error": 0} for n in names}
     fails_in_a_row = 0
 

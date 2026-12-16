@@ -64,7 +64,9 @@ jobs:
         run: npx wrangler kv key get fares:v1 --binding SNOW_KV --remote > fares.json 2>/dev/null || echo '{}' > fares.json
       - run: npx tsx scripts/fare-plan.ts fares.json plan.json "${{ github.event.inputs.max || '450' }}"
       - run: python scripts/fares/fetch_fares.py plan.json samples.json
-        env: { FARE_TIME_BUDGET: '3600' }
+        env:
+          FARE_TIME_BUDGET: '3600'
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
       - run: npx tsx scripts/fare-merge.ts fares.json samples.json fares-out.json
       - name: Upload to Workers KV
         run: npx wrangler kv key put fares:v1 --path=fares-out.json --binding SNOW_KV --remote

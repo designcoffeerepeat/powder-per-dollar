@@ -119,3 +119,7 @@ npm test
 - **Lift tickets:** each North American resort's OnTheSnow lift ticket page lists the resort's adult weekday and weekend day ticket. Weekend days use the weekend price. European pages use local currencies and are skipped for now.
 - **Passes:** Epic and Ikon cover every day; Indy and Mountain Collective cover 2 days, then full price or half the window price (`PASS_RULES` in `src/lib/cost.ts`).
 - **Rental cars** have no free source that works from Actions (Kayak and Expedia block or render prices in the browser), so they remain estimates.
+
+## Real flight fares: Travelpayouts token
+
+The fare job reads the Aviasales Data API first when the repository has a `TRAVELPAYOUTS_TOKEN` Actions secret: real round-trip fares (one adult, USD) that Aviasales users found in the last 48 hours, for exact dates and, per route, every cached 2 to 10 night stay over this month and the next two. It is free with a Travelpayouts account (app.travelpayouts.com, Profile > API token). Without the token the job uses the Google Flights readers, which Google blocks on many runs.
