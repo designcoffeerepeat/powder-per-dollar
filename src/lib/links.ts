@@ -33,6 +33,9 @@ export function deepLinks(resort: Resort, origin: string, gateway: string | null
   const end = addDays(start, nights);
   const rooms = Math.ceil(group / 2);
   const town = resort.town;
+  // Lodging searches use the resort's own name and state or country ("Alta, UT"), since the town field
+  // for some resorts is a city an hour away (Alta's is Salt Lake City).
+  const stay = `${resort.name}, ${town.split(',').pop()!.trim()}`;
   const links: DeepLink[] = [];
 
   if (gateway && gateway !== origin) {
@@ -47,12 +50,12 @@ export function deepLinks(resort: Resort, origin: string, gateway: string | null
   }
 
   links.push(
-    { kind: 'hotel', primary: true, label: 'Booking.com', url: `https://www.booking.com/searchresults.html?ss=${enc(town)}&checkin=${start}&checkout=${end}&group_adults=${group}&no_rooms=${rooms}&order=price` },
-    { kind: 'hotel', label: 'Google Hotels', url: `https://www.google.com/travel/search?q=${enc(`hotels in ${town} ${start} to ${end} ${group} adults`)}` },
-    { kind: 'hotel', label: 'Expedia', url: `https://www.expedia.com/Hotel-Search?destination=${enc(town)}&startDate=${start}&endDate=${end}&adults=${group}&rooms=${rooms}&sort=PRICE_LOW_TO_HIGH` },
-    { kind: 'hotel', label: 'Hotels.com', url: `https://www.hotels.com/Hotel-Search?destination=${enc(town)}&startDate=${start}&endDate=${end}&adults=${group}&rooms=${rooms}&sort=PRICE_LOW_TO_HIGH` },
-    { kind: 'home', primary: group >= 3, label: 'Airbnb', url: `https://www.airbnb.com/s/${enc(town)}/homes?checkin=${start}&checkout=${end}&adults=${group}` },
-    { kind: 'home', label: 'Vrbo', url: `https://www.vrbo.com/search?destination=${enc(town)}&startDate=${start}&endDate=${end}&adults=${group}&sort=PRICE_LOW_TO_HIGH` },
+    { kind: 'hotel', primary: true, label: 'Booking.com', url: `https://www.booking.com/searchresults.html?ss=${enc(stay)}&checkin=${start}&checkout=${end}&group_adults=${group}&no_rooms=${rooms}&order=price` },
+    { kind: 'hotel', label: 'Google Hotels', url: `https://www.google.com/travel/search?q=${enc(`hotels in ${stay} ${start} to ${end} ${group} adults`)}` },
+    { kind: 'hotel', label: 'Expedia', url: `https://www.expedia.com/Hotel-Search?destination=${enc(stay)}&startDate=${start}&endDate=${end}&adults=${group}&rooms=${rooms}&sort=PRICE_LOW_TO_HIGH` },
+    { kind: 'hotel', label: 'Hotels.com', url: `https://www.hotels.com/Hotel-Search?destination=${enc(stay)}&startDate=${start}&endDate=${end}&adults=${group}&rooms=${rooms}&sort=PRICE_LOW_TO_HIGH` },
+    { kind: 'home', primary: true, label: 'Airbnb', url: `https://www.airbnb.com/s/${enc(stay)}/homes?checkin=${start}&checkout=${end}&adults=${group}` },
+    { kind: 'home', primary: true, label: 'Vrbo', url: `https://www.vrbo.com/search?destination=${enc(stay)}&startDate=${start}&endDate=${end}&adults=${group}&sort=PRICE_LOW_TO_HIGH` },
   );
 
   const europe = inEurope(resort);

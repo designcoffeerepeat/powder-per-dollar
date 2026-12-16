@@ -13,6 +13,7 @@ export interface CostOption {
   flightSource: FareSource | null; // null when there is no flight
   flightChecked: string | null; // date the real fare(s) were read
   flightSamples: number;
+  flightExcluded: boolean; // the visitor said flights aren't needed, so flight is 0 here
   lodging: number;
   lodgingType: 'hotel' | 'rental';
   lodgingSource: PriceSource;
@@ -42,6 +43,7 @@ export interface TripInput {
   leadDays: number; // days from today until departure
   fares?: FareStore | null; // real fares from the fare job
   prices?: PriceStore | null; // real hotel and lift prices from the price job
+  noFlight?: boolean; // flights not needed (driving, or already booked): flight cost left out
   today?: string; // needed with fares
 }
 
@@ -165,7 +167,7 @@ export function liftCost(resort: Resort, pass: Pass | Pass[] | null, skiDays: nu
 }
 
 export function costOptions(resort: Resort, trip: TripInput, airports: Record<string, Airport>): CostOption[] {
-  const { origins, start, nights, group, pass, leadDays, fares, prices, today } = trip;
+  const { origins, start, nights, group, pass, leadDays, fares, prices, today, noFlight } = trip;
   const lodging = estimateLodging(resort, start, nights, group, prices, today);
   const skiDays = Math.max(nights, 1);
   const lq = liftQuote(resort, pass, skiDays, prices && today ? realLiftDays(prices, resort.id, start, skiDays, today) : null);
@@ -201,8 +203,8 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
     // One option per home airport, so a city with several airports shows the price from each.
     for (const origin of origins) {
       const fare = quoteFare(origin, airport, start, nights, leadDays, fares, today);
-      const flight = fare.usd;
-      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType, lift, ...liftInfo, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
+      const flight = noFlight ? 0 : fare.usd;
+      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, flightExcluded: !!noFlight && fare.usd > 0, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType, lift, ...liftInfo, total: flight + lodging.usd + ground + lift, transferMin: g.driveMin, peakLabel });
     }
   });
 
@@ -211,7 +213,7 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
   const roadKm = haversineKm(origin.lat, origin.lon, resort.lat, resort.lon) * ROAD_FACTOR;
   if (roadKm <= DRIVE_MAX_ROAD_KM) {
     const ground = round5((roadKm * 2 * COST_PER_CAR_KM) / group);
-    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType: 'own car', lift, ...liftInfo, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
+    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, flightExcluded: false, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType: 'own car', lift, ...liftInfo, total: lodging.usd + ground + lift, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
   }
   return out;
 }

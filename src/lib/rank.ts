@@ -21,6 +21,7 @@ export interface SearchParams {
   budget: number | null; // max per person
   regions: Region[];
   noCar: boolean;
+  noFlight?: boolean; // visitor drives or already has flights: leave flights out of the price
   priority: Priority;
   flex: Flex;
   sort: 'value' | 'snow' | 'cost';
@@ -89,7 +90,7 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
     let best: Result | null = null;
     for (const start of candidateStarts(p, today)) {
       const snow = snowScore(w, start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-      const cost = cheapestOption(costOptions(resort, { origins, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start), fares, prices, today }, airports));
+      const cost = cheapestOption(costOptions(resort, { origins, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start), fares, prices, today, noFlight: p.noFlight }, airports));
       if (!cost || cost.total <= 0) continue;
       const raw = Math.pow(snow.score, exp) / cost.total;
       if (!best || raw > best.raw) {

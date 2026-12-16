@@ -175,7 +175,7 @@ app.get('/api/resort/:id', async (c) => {
     const p = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
     const today = w.dates[w.todayIndex];
     const snow = snowScore(w, p.start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-    const options = costOptions(resort, { origins: originAirports(p.origin)!, start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, prices, today }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
+    const options = costOptions(resort, { origins: originAirports(p.origin)!, start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, prices, today, noFlight: p.noFlight }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
     return c.json({
       generatedAt: snap.generatedAt,
       faresUpdatedAt: fares?.generatedAt ?? null,

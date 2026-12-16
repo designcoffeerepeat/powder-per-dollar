@@ -1,6 +1,6 @@
 import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, PASS_OPTIONS, addDays, homeOptions, savedGroup, savedTrip, savedPasses, saveGroup, savePasses, saveTrip, setHeaderHome, todayIso } from './finder.js';
+import { DEFAULT_HOME, PASS_OPTIONS, addDays, homeOptions, savedGroup, savedNoFlight, savedTrip, savedPasses, saveGroup, saveNoFlight, savePasses, saveTrip, setHeaderHome, todayIso } from './finder.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
@@ -13,6 +13,7 @@ if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
 const passes = savedPasses();
 if (!q.get('pass') && passes?.length) q.set('pass', passes.join(','));
 if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
+if (!q.has('noflight') && savedNoFlight()) q.set('noflight', '1');
 const back = new URLSearchParams(q);
 $('#back').href = '/?' + back;
 
@@ -58,15 +59,15 @@ function terrainTop(t) {
 const DAY = (n) => `${n} day${n === 1 ? '' : 's'}`;
 
 /** One line of the cost breakdown: what it is, the price, and where the price comes from. */
-function costLine(label, amount, src, kind) {
-  return `<li><span>${label}</span><b>${usd(amount)}</b><small class="src src-${kind}">${src}</small></li>`;
+function costLine(label, amount, src, kind, extra = '') {
+  return `<li><span>${label}</span><b>${usd(amount)}</b><small class="src src-${kind}">${src}</small>${extra}</li>`;
 }
 
 /** "Trip cost" card: the cheapest way to go, split into its parts, with the trip settings to change. */
 function costCard(d, best) {
   const r = d.resort, p = d.params;
   if (!best) return `<section class="panel trip-cost"><h2>Trip cost: n/a</h2>${tripForm(p, r)}</section>`;
-  const route = best.mode === 'drive' ? 'Driving your own car from home' : best.flight === 0 ? `Starting at ${esc(best.gateway)} airport` : `Flying ${esc(best.from)} to ${esc(best.gateway)}`;
+  const route = best.mode === 'drive' ? 'Driving your own car from home' : best.flightExcluded ? `Flights not included, arriving at ${esc(best.gateway)}` : best.flight === 0 ? `Starting at ${esc(best.gateway)} airport` : `Flying ${esc(best.from)} to ${esc(best.gateway)}`;
   const flightSrc = best.flightSource === 'model' ? 'estimate, no real fares for this route yet' : esc(flightLabel(best));
   const stay = best.lodgingType === 'rental' ? 'vacation rental shared by the group' : `hotel, ${p.group === 1 ? '1 room' : '2 people a room'}`;
   const lodgingSrc = best.lodgingSource === 'live'
@@ -82,9 +83,11 @@ function costCard(d, best) {
   const liftSrc = passName
     ? (paid ? `your ${esc(passName)} pass covers ${DAY(best.liftFreeDays)}; ${DAY(paid)} ${best.liftPass === 'mountain_collective' ? 'at half the window price' : `at ${dayPrice}`}` : `your ${esc(passName)} pass covers all ${DAY(best.liftDays)}`)
     : `${DAY(best.liftDays)} at ${dayPrice}${r.passes.length ? `. Covered by ${r.passes.map((x) => PASS_OPTIONS[x]).join(', ')}` : ''}`;
+  const linkTo = (kinds) => d.links.filter((l) => kinds.includes(l.kind)).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('');
+  const stayLinks = `<span class="cost-links"><span>Hotels:</span>${linkTo(['hotel'])}<span>Rentals:</span>${linkTo(['home'])}</span>`;
   const lines = [
-    best.mode === 'fly' && best.flight > 0 ? costLine('Flight', best.flight, flightSrc, best.flightSource) : '',
-    costLine('Lodging', best.lodging, lodgingSrc, best.lodgingSource),
+    best.mode === 'fly' && best.flight > 0 ? costLine('Flight', best.flight, flightSrc, best.flightSource) : best.flightExcluded ? costLine('Flight', 0, 'not included: you said flights aren\'t needed', 'pass') : '',
+    costLine('Lodging', best.lodging, lodgingSrc, best.lodgingSource, stayLinks),
     costLine(groundLabel, best.ground, groundSrc, 'model'),
     costLine('Lift tickets', best.lift, liftSrc, passName ? 'pass' : best.liftSource),
   ].join('');
@@ -101,12 +104,13 @@ function costCard(d, best) {
 function tripForm(p, r) {
   const today = todayIso();
   const passes = Object.entries(PASS_OPTIONS).map(([k, v]) => `<label><input type="checkbox" name="pass" value="${k}"${p.pass.includes(k) ? ' checked' : ''} /><span>${esc(v)}${r.passes.includes(k) ? '' : ' <i>not here</i>'}</span></label>`).join('');
-  return `<details class="trip-form"${tripFormOpen ? ' open' : ''}><summary>Change trip: dates, home airport, people, passes</summary>
+  return `<details class="trip-form"${tripFormOpen ? ' open' : ''}><summary>Change trip: dates, home airport, people, passes, flights</summary>
       <form id="trip-form">
         <label class="tf-home">Home airport<select name="origin" aria-label="Home airport"><option value="${esc(p.origin)}">${esc(p.origin)}</option></select></label>
         <label>Arrive<input type="date" name="start" value="${esc(p.start)}" min="${addDays(today, 1)}" max="${addDays(today, 180)}" required /></label>
         <label>Nights<input type="number" name="nights" value="${p.nights}" min="2" max="10" inputmode="numeric" required /></label>
         <label>People<input type="number" name="group" value="${p.group}" min="1" max="8" inputmode="numeric" required /></label>
+        <label class="tf-check"><input type="checkbox" name="noflight" value="1"${p.noFlight ? ' checked' : ''} /> Flights not needed <span>(driving, or already have them)</span></label>
         <fieldset class="seg tf-passes"><legend>Ski passes you have</legend>${passes}</fieldset>
         <p class="set-note tf-status" role="status"></p>
       </form>
@@ -136,11 +140,13 @@ async function wireTripForm() {
     q.set('nights', f.nights.value);
     q.set('group', f.group.value);
     q.set('pass', list.length ? list.join(',') : 'none');
+    if (f.noflight.checked) q.set('noflight', '1'); else q.delete('noflight');
     try { localStorage.setItem('origin', f.origin.value); } catch { /* storage blocked */ }
     setHeaderHome(f.origin.value);
     saveTrip(f.start.value, Number(f.nights.value));
     saveGroup(Number(f.group.value));
     savePasses(list);
+    saveNoFlight(f.noflight.checked);
     history.replaceState(null, '', '/resort?' + new URLSearchParams([['id', id], ...q]));
     $('#back').href = '/?' + q;
     status.textContent = 'Updating prices...';
@@ -160,7 +166,7 @@ async function main() {
   document.title = `${r.name} · Powdayz`;
   const passes = r.passes.map((x) => `<span class="badge">${PASS_LABELS[x]}</span>`).join('') || '<span class="note">No multi-resort pass</span>';
   const best = d.options[0];
-  const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from home` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(o.from)} to ${esc(o.gateway)}`}</td><td class="num">${usd(o.flight)}${o.flightSource ? `<br><span class="note src-${o.flightSource}">${esc(flightLabel(o))}</span>` : ''}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
+  const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from home` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(o.from)} to ${esc(o.gateway)}`}</td><td class="num">${o.flightExcluded ? '<span class="note">not included</span>' : usd(o.flight)}${o.flightSource ? `<br><span class="note src-${o.flightSource}">${esc(flightLabel(o))}</span>` : ''}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
   const climoMonth = d.climatology ? d.climatology[Number(p.start.slice(5, 7)) - 1] : null;
   const gw = d.gateways.map((g) => `<tr><td>${esc(g.name)} (${g.iata})</td><td class="num">${Math.floor(g.driveMin / 60)}h ${g.driveMin % 60}m</td><td class="num">${Math.floor(g.stormMin / 60)}h ${g.stormMin % 60}m</td></tr>`).join('');
   const KINDS = { flight: `Flights${best?.gateway && best.mode === 'fly' ? `, ${esc(best.from)} to ${esc(best.gateway)}` : ''}`, hotel: 'Hotels', home: 'Vacation rentals', car: `Rental cars${best?.gateway ? ` at ${esc(best.gateway)}` : ''}`, transfer: `Trains, buses and transfers${best?.gateway ? ` from ${esc(best.gateway)}` : ''}` };

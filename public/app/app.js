@@ -85,7 +85,7 @@ async function boot() {
 const STEPS = ['pass', 'home', 'group', 'length'];
 
 async function showSetup(step) {
-  const draft = { pass: state.pass ?? sitePasses() ?? undefined, origin: state.origin, group: state.group ?? 2, nights: state.nights ?? 5, ...(showSetup.draft || {}) };
+  const draft = { pass: state.pass ?? sitePasses() ?? undefined, origin: state.origin, group: state.group ?? 2, nights: state.nights ?? 5, noFlight: state.noFlight ?? false, ...(showSetup.draft || {}) };
   showSetup.draft = draft;
   const dots = STEPS.map((_, i) => `<i class="${i === step ? 'on' : i < step ? 'done' : ''}"></i>`).join('');
   const back = step > 0 ? '<button type="button" class="ghost" data-back>Back</button>' : state.setupDone ? '<button type="button" class="ghost" data-cancel>Cancel</button>' : '<span></span>';
@@ -104,6 +104,7 @@ async function showSetup(step) {
       <label class="field"><span>Home airport</span>
         <select id="origin">${meta.origins.map((o) => `<option value="${o.iata}"${o.iata === draft.origin ? ' selected' : ''}>${esc(o.label ?? `${o.name} (${o.iata})`)}</option>`).join('')}</select>
       </label>
+      <label class="check"><input type="checkbox" id="noflight"${draft.noFlight ? ' checked' : ''} /> <span>I don't need flights<small>Driving, or already have them. We'll leave flights out of the price.</small></span></label>
       <button type="button" class="primary" data-next>Next</button>`;
   } else if (STEPS[step] === 'group') {
     body = `<h1>How many people usually go?</h1>
@@ -138,6 +139,7 @@ async function showSetup(step) {
   }));
   root.querySelectorAll('[data-nights]').forEach((b) => b.addEventListener('click', () => { draft.nights = Number(b.dataset.nights); next(); }));
   root.querySelector('#origin')?.addEventListener('change', (e) => { draft.origin = e.target.value; });
+  root.querySelector('#noflight')?.addEventListener('change', (e) => { draft.noFlight = e.target.checked; });
   root.querySelectorAll('[data-group]').forEach((b) => b.addEventListener('click', () => {
     draft.group = Math.max(1, Math.min(8, draft.group + Number(b.dataset.group)));
     root.querySelector('#group').textContent = draft.group;
@@ -149,7 +151,7 @@ async function showSetup(step) {
 function finishSetup() {
   const d = showSetup.draft;
   showSetup.draft = null;
-  state = { ...state, pass: passValue(passList(d.pass)), origin: d.origin, group: d.group, nights: d.nights, setupDone: true };
+  state = { ...state, pass: passValue(passList(d.pass)), origin: d.origin, group: d.group, nights: d.nights, noFlight: !!d.noFlight, setupDone: true };
   if (!state.weeks?.length) state.weeks = [weekOf(addDays(today(), 14))]; // a starting point: two weeks out
   save();
   try { localStorage.setItem(SITE_PASSES_KEY, passList(state.pass).join(',')); } catch { /* storage blocked */ }
@@ -163,7 +165,7 @@ function showMain() {
   const home = meta.origins.find((o) => o.iata === state.origin);
   root.innerHTML = `<div class="screen main">
     <header class="bar">
-      <div><div class="brand">Powdayz</div><div class="who">${esc(home?.name ?? state.origin)} · ${esc(passText)} · ${state.group} ${state.group === 1 ? 'person' : 'people'} · ${state.nights} nights</div></div>
+      <div><div class="brand">Powdayz</div><div class="who">${esc(home?.name ?? state.origin)} · ${esc(passText)} · ${state.group} ${state.group === 1 ? 'person' : 'people'} · ${state.nights} nights${state.noFlight ? ' · no flights' : ''}</div></div>
       <button type="button" class="ghost icon" id="edit" aria-label="Change your answers">Edit</button>
     </header>
     ${installHint()}
@@ -248,6 +250,7 @@ async function loadPick() {
   box.classList.add('busy');
   if (!box.firstElementChild) box.innerHTML = '<div class="empty">Finding your best trip...</div>';
   const q = new URLSearchParams({ origin: state.origin, pass: state.pass, group: String(state.group), nights: String(state.nights), weeks: ws.join(',') });
+  if (state.noFlight) q.set('noflight', '1');
   try {
     const data = await api('/api/pick?' + q);
     if (seq !== pickSeq) return;
@@ -285,6 +288,7 @@ function reasons(p, data) {
     const src = c.flightSource === 'live' ? 'real Google Flights fare' : c.flightSource === 'route' ? 'based on real fares' : 'estimate';
     out.push({ k: 'travel', t: `Round trip ${esc(c.from ?? state.origin)} to ${esc(c.gateway)} for ${usd(c.flight)} (${src}), then ${hrs(c.transferMin)} to the slopes${c.groundType === 'shuttle' ? ' by shuttle' : ''}` });
   }
+  else if (c.flightExcluded) out.push({ k: 'travel', t: `Flights left out of the price. From ${esc(c.gateway)} airport it's ${hrs(c.transferMin)} to the slopes${c.groundType === 'shuttle' ? ' by shuttle' : ''}` });
   out.push({ k: 'stay', t: `${c.lodgingType === 'rental' ? 'Vacation rental' : 'Hotel'} about ${usd(c.lodging)} per person for ${data.nights} nights` });
   if (c.liftFreeDays > 0 && state.pass !== 'none') out.push({ k: 'pass', t: c.liftFreeDays >= c.liftDays ? `Your ${PASS_NAME[c.liftPass] ?? ''} pass covers the lift tickets` : `Your ${PASS_NAME[c.liftPass] ?? ''} pass covers ${c.liftFreeDays} of ${c.liftDays} ski days` });
   if (p.beat > 0) out.push({ k: 'rank', t: `Best snow for the money out of ${p.beat + 1} resorts${state.pass !== 'none' ? ` on your ${passList(state.pass).length > 1 ? 'passes' : 'pass'}` : ''} for ${data.weeks.length === 1 ? 'that week' : 'those weeks'}` });
@@ -297,7 +301,7 @@ function renderPick(data, q) {
   const p = data.best;
   if (!p) return '<div class="empty">No resort on your pass has a trip in those weeks. Try other weeks, or change your pass with Edit.</div>';
   const c = p.cost;
-  const detail = new URLSearchParams({ id: p.resort.id, origin: q.get('origin'), start: p.start, nights: q.get('nights'), group: q.get('group'), pass: q.get('pass') });
+  const detail = new URLSearchParams({ id: p.resort.id, origin: q.get('origin'), start: p.start, nights: q.get('nights'), group: q.get('group'), pass: q.get('pass'), ...(q.get('noflight') ? { noflight: '1' } : {}) });
   const warn = [p.snow.details.rainRisk ? 'Rain is possible on some days.' : '', c.peakLabel ? `Peak prices for ${c.peakLabel === 'Holidays' ? 'the holidays' : c.peakLabel}.` : '', data.thin ? 'Snow is thin everywhere on your pass for these weeks; this is the best of a weak set.' : ''].filter(Boolean).join(' ');
   const multi = data.weeks.length > 1 ? `<span class="tag">Best of your ${data.weeks.length} weeks</span>` : '';
   const forecast = p.days.filter((d) => d.snowCm != null);
@@ -318,7 +322,7 @@ function renderPick(data, q) {
     [groundLabel, c.ground],
     ['Lift tickets', c.lift],
   ].filter(Boolean);
-  const runners = data.runnersUp.map((r) => `<a class="runner" href="/resort?${new URLSearchParams({ id: r.resort.id, origin: q.get('origin'), start: r.start, nights: q.get('nights'), group: q.get('group'), pass: q.get('pass') })}">
+  const runners = data.runnersUp.map((r) => `<a class="runner" href="/resort?${new URLSearchParams({ id: r.resort.id, origin: q.get('origin'), start: r.start, nights: q.get('nights'), group: q.get('group'), pass: q.get('pass'), ...(q.get('noflight') ? { noflight: '1' } : {}) })}">
       <span><b>${esc(r.resort.name)}</b><small>${esc(r.resort.regionLabel)} · ${short(r.start)} to ${short(r.end)}</small></span>
       <span class="r-price">${usd(r.cost.total)}<small>snow ${r.snow.score}</small></span>
     </a>`).join('');

@@ -344,6 +344,10 @@ header.site .set-links a { text-decoration: underline; text-decoration-color: va
 .trip-cost .cost-lines small.src-live, .trip-cost .cost-lines small.src-pass { color: var(--good); }
 .trip-cost .cost-lines small.src-model { font-style: italic; }
 .trip-cost .cost-lines small.src-resort { color: var(--ink); }
+.trip-cost .cost-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 14px; }
+.trip-cost .cost-links span { color: var(--muted); }
+.trip-cost .cost-links a { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.trip-cost .cost-links span + span, .trip-cost .cost-links a + span { margin-left: 8px; }
 .trip-form { margin: 6px 0 14px; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; }
 .trip-form summary { cursor: pointer; padding: 10px 14px; font-size: 15px; font-weight: 500; }
 .trip-form[open] summary { border-bottom: 1px solid var(--hair); }
@@ -354,6 +358,9 @@ header.site .set-links a { text-decoration: underline; text-decoration-color: va
 .trip-form select:focus, .trip-form input:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
 .trip-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .trip-form legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.trip-form .tf-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+.trip-form .tf-check input { width: 18px; height: 18px; accent-color: var(--ink); }
+.trip-form .tf-check span { color: var(--muted); font-size: 13px; }
 .trip-form .seg i { font-style: normal; font-size: 12px; color: var(--muted); }
 
 /* Header breakpoints (kept last so they win over the rules above). */
