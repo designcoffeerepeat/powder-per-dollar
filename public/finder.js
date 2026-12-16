@@ -240,7 +240,7 @@ function mountMountains(nav) {
     }
     shown = match(resorts, input.value);
     list.innerHTML = shown.length
-      ? shown.map((r, i) => `<li role="option" id="finder-${esc(r.id)}" aria-selected="false" data-i="${i}"><span class="finder-name">${esc(r.name)}</span>${locTag(r)}</li>`).join('')
+      ? shown.map((r, i) => `<li role="option" id="finder-${esc(r.id)}" aria-selected="false" data-i="${i}"><span class="finder-name">${esc(r.name)}</span>${locTag(r, { link: false })}</li>`).join('')
       : `<li class="finder-none">${resorts.length ? 'No mountain matches' : 'Could not load the mountains'}</li>`;
     setActive(input.value.trim() && shown.length ? 0 : -1);
   }

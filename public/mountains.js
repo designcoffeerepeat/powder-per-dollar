@@ -101,14 +101,36 @@ function row(m, i, key, trip) {
   </article>`;
 }
 
+const ALL_INTRO = $('#page-intro').textContent;
+
+// With a region picked, the page becomes that area's page: its own title, intro and a way back.
+function heading(s) {
+  const region = s.region && data.regions.find((r) => r.id === s.region);
+  const back = $('#area-back');
+  if (!region) {
+    $('#page-title').textContent = 'All mountains';
+    $('#page-intro').textContent = ALL_INTRO;
+    document.title = 'All mountains · Powdayz';
+    back.hidden = true;
+    return;
+  }
+  const count = data.mountains.filter((m) => m.region === region.id).length;
+  $('#page-title').textContent = `${region.label} mountains`;
+  $('#page-intro').textContent = `All ${count} ${count === 1 ? 'resort' : 'resorts'} we track in ${region.label}, with today's terrain open, recent snow and storms on the way.`;
+  document.title = `${region.label} mountains · Powdayz`;
+  back.hidden = false;
+}
+
 function render() {
   const s = stateFromForm();
+  heading(s);
   const qs = new URLSearchParams(s).toString();
   history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
   const key = s.sort || DEFAULT_SORT;
   const list = sorted(filtered(s), key);
   const total = data.mountains.length;
-  $('#meta').textContent = `${list.length === total ? `All ${total}` : `${list.length} of ${total}`} mountains · snow data updated ${ago(data.generatedAt)}${data.terrainCheckedAt ? ` · lift reports checked ${ago(data.terrainCheckedAt)}` : ''}`;
+  const inArea = s.region ? data.mountains.filter((m) => m.region === s.region).length : total;
+  $('#meta').textContent = `${list.length === inArea ? `All ${inArea}` : `${list.length} of ${inArea}`} mountains · snow data updated ${ago(data.generatedAt)}${data.terrainCheckedAt ? ` · lift reports checked ${ago(data.terrainCheckedAt)}` : ''}`;
   const trip = tripQuery();
   $('#list').innerHTML = list.length
     ? list.map((m, i) => row(m, i, key, trip)).join('')

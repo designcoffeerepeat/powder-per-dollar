@@ -74,8 +74,16 @@ export function flightLabel(o) {
 }
 
 /** Color coded tag with the resort's region and state or province, e.g. "Utah · UT". */
-export function locTag(r) {
+// The region pill. By default it links to the area page (All mountains filtered to that region);
+// pass { link: false } where it sits inside another control, like the search dropdown.
+export function locTag(r, { link = true } = {}) {
   const label = [r.regionLabel, r.state || r.town?.split(',').pop().trim()].filter(Boolean).join(' · ');
   if (!label) return '';
+  if (link && r.region) {
+    const where = r.regionLabel || label;
+    return `<a class="loc loc-${esc(r.region)}" href="${areaUrl(r.region)}" title="${esc(`${r.town ? `${r.town}. ` : ''}See every mountain in ${where}`)}">${esc(label)}</a>`;
+  }
   return `<span class="loc loc-${esc(r.region)}" title="${esc(r.town)}">${esc(label)}</span>`;
 }
+
+export const areaUrl = (region) => `/mountains?region=${encodeURIComponent(region)}`;
