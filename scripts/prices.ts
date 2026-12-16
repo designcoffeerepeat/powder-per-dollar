@@ -2,7 +2,7 @@
 // Usage: npx tsx scripts/prices.ts prices.json out.json [--probe]
 //   prices.json: the current store from KV ('{}' if none). --probe reads 3 resorts and prints, for pull requests.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { RESORTS } from '../src/data/resorts';
+import { RESORTS, type Resort } from '../src/data/resorts';
 import { addDays } from '../src/lib/dates';
 import { ONTHESNOW_BASE, ONTHESNOW_PATHS } from '../src/lib/lifts';
 import { DEFAULT_NIGHTS, defaultStart } from '../src/lib/params';
@@ -17,6 +17,14 @@ async function fetchHtml(url: string): Promise<string> {
   const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9', Accept: 'text/html' }, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
+}
+
+/**
+ * Where to look for hotels: the resort's own name with its state or country ("Alta, UT"), not the
+ * nearest big town, which for some resorts is a city an hour away (Alta's town field is Salt Lake City).
+ */
+export function hotelPlace(r: Resort): string {
+  return `${r.name}, ${r.town.split(',').pop()!.trim()}`;
 }
 
 /** Trip windows to price: Sunday arrivals for 5 nights over the next 8 weeks. The first is the site's default trip. */
@@ -37,7 +45,7 @@ async function main() {
     if (j?.hotels && j?.lifts) store = j;
   } catch { /* start fresh */ }
 
-  const resorts = probe ? RESORTS.filter((r) => ['breckenridge', 'alta', 'zermatt'].includes(r.id)) : RESORTS;
+  const resorts = probe ? RESORTS.filter((r) => ['breckenridge', 'alta', 'zermatt', 'snowbird', 'park-city'].includes(r.id)) : RESORTS;
 
   // Lift tickets: North American pages only (European pages list prices in local currencies).
   let liftsOk = 0;
@@ -71,7 +79,7 @@ async function main() {
         break outer;
       }
       try {
-        const p = parseGoogleHotels(await fetchHtml(googleHotelsUrl(r.town, w.d, w.n)), w.n);
+        const p = parseGoogleHotels(await fetchHtml(googleHotelsUrl(hotelPlace(r), w.d, w.n)), w.n);
         if (p) {
           const s: HotelSample = { d: w.d, n: w.n, ...p, at: now.toISOString() };
           store.hotels[r.id] = [s, ...(store.hotels[r.id] ?? [])];
