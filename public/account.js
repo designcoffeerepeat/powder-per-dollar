@@ -2,7 +2,7 @@
 // the next days of weather, webcams, forecasts and each resort's own website. The admin (mxk)
 // also gets a list of every account with a delete button.
 import { $, PASS_LABELS, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp } from './common.js';
-import { tripQuery } from './finder.js';
+import { tripQuery, prefsHtml, wirePrefs } from './finder.js';
 import { terrainHero } from './terrain.js';
 
 const main = $('#main');
@@ -179,6 +179,8 @@ async function homeView() {
     <div class="grid2 acct-settings">
       <section class="panel" id="account"><h2>Account</h2>
         <p>Logged in as <b>${esc(me.username)}</b>${me.admin ? ' (admin)' : ''} since ${esc(new Date(me.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}.</p>
+        <div class="acct-prefs" id="acct-prefs">${prefsHtml('acct')}</div>
+        <p class="note">Also in the settings (gear) menu at the top of every page. Saved on this device.</p>
         <button type="button" id="logout">Log out</button>
       </section>
       <section class="panel"><h2>Change password</h2>
@@ -214,6 +216,8 @@ async function homeView() {
       wireAddBox();
     } catch (err) { b.disabled = false; alertIn(b.closest('.fav-card'), err.message); }
   });
+
+  wirePrefs($('#acct-prefs'));
 
   $('#logout').addEventListener('click', async () => {
     await send('POST', '/api/account/logout', {}).catch(() => {});

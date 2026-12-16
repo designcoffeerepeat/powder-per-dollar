@@ -16,7 +16,7 @@ export interface SearchParams {
   start: string;
   nights: number;
   group: number;
-  pass: Pass | null;
+  pass: Pass[]; // passes the visitor holds; empty for none. Resorts on any of them qualify.
   budget: number | null; // max per person
   regions: Region[];
   noCar: boolean;
@@ -79,7 +79,7 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
   const results: Result[] = [];
 
   for (const resort of resorts) {
-    if (p.pass && !resort.passes.includes(p.pass)) continue;
+    if (p.pass.length && !p.pass.some((x) => resort.passes.includes(x))) continue;
     if (p.regions.length && !p.regions.includes(resort.region)) continue;
     if (p.noCar && resort.carNeeded !== 'no') continue;
     const w = snap.resorts[resort.id];

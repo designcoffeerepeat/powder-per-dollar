@@ -43,7 +43,7 @@ export function weekParams(origin: string, today: string): SearchParams {
     start: addDays(today, 1),
     nights: WEEK_TRIP.nights,
     group: WEEK_TRIP.group,
-    pass: null,
+    pass: [],
     budget: null,
     regions: [],
     noCar: false,

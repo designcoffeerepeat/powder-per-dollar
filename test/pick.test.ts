@@ -6,7 +6,7 @@ import { rankTrips, type SearchParams } from '../src/lib/rank';
 
 const TODAY = '2027-01-10'; // a Sunday
 const { snap, climo } = makeFixture(TODAY);
-const base: SearchParams = { origin: 'DEN', start: addDays(TODAY, 1), nights: 5, group: 2, pass: 'ikon', budget: null, regions: [], noCar: false, priority: 'balanced', flex: 'exact', sort: 'value' };
+const base: SearchParams = { origin: 'DEN', start: addDays(TODAY, 1), nights: 5, group: 2, pass: ['ikon'], budget: null, regions: [], noCar: false, priority: 'balanced', flex: 'exact', sort: 'value' };
 
 describe('weeks', () => {
   it('snaps dates to the Sunday that starts their week', () => {

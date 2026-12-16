@@ -32,6 +32,16 @@ describe('rankTrips', () => {
     expect(nocar.every((r) => r.resort.carNeeded === 'no')).toBe(true);
   });
 
+  it('takes several passes: resorts on any of them, with lifts free', () => {
+    expect(q('origin=DEN&pass=ikon,epic').pass).toEqual(['ikon', 'epic']);
+    const both = rankTrips(q('origin=BOS&start=2027-01-15&pass=ikon,epic'), snap, climo);
+    expect(both.every((r) => r.resort.passes.some((p) => p === 'ikon' || p === 'epic'))).toBe(true);
+    expect(both.some((r) => r.resort.passes.includes('epic') && !r.resort.passes.includes('ikon'))).toBe(true);
+    expect(both.some((r) => r.resort.passes.includes('ikon') && !r.resort.passes.includes('epic'))).toBe(true);
+    expect(both.every((r) => r.cost.lift === 0)).toBe(true);
+    expect(() => q('origin=DEN&pass=ikon,gold')).toThrow(ParamError);
+  });
+
   it('labels each result with its region and state or province', () => {
     const res = rankTrips(q('origin=DEN&start=2027-01-15'), snap, climo);
     const taos = res.find((r) => r.resort.id === 'taos')!;
@@ -82,7 +92,7 @@ describe('parseSearch', () => {
   });
   it('defaults to the Sunday two weeks out, 5 nights, 1 person', () => {
     const p = q('origin=den');
-    expect(p).toMatchObject({ origin: 'DEN', start: '2027-01-24', nights: 5, group: 1, pass: null });
+    expect(p).toMatchObject({ origin: 'DEN', start: '2027-01-24', nights: 5, group: 1, pass: [] });
   });
 });
 
