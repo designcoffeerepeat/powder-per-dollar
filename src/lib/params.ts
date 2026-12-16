@@ -44,7 +44,7 @@ export function parseSearch(q: URLSearchParams, today: string): SearchParams {
   if (!FLEX.includes(flex)) throw new ParamError('unknown flex');
   const sort = (q.get('sort') || 'value') as SearchParams['sort'];
   if (!SORTS.includes(sort)) throw new ParamError('unknown sort');
-  return { origin, start, nights, group, pass, budget, regions, noCar: q.get('nocar') === '1', priority, flex, sort };
+  return { origin, start, nights, group, pass, budget, regions, noCar: q.get('nocar') === '1', noFlight: q.get('noflight') === '1', priority, flex, sort };
 }
 
 export function nextSunday(today: string): string {

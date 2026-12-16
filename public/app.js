@@ -1,9 +1,10 @@
 import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses } from './finder.js';
+import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight } from './finder.js';
 
 /** Which parts of a price are real: 'real flight + hotel', 'real flight + est. stay', 'real hotel + est. flight' or 'estimated'. */
 function realLabel(c) {
+  if (c.flightExcluded) return c.lodgingSource === 'live' || c.lodgingSource === 'resort' ? 'no flights · real hotel' : 'no flights · estimated';
   const f = c.flightSource === 'live' || c.flightSource === 'route';
   const h = c.lodgingSource === 'live' || c.lodgingSource === 'resort';
   return f && h ? 'real flight + hotel' : f ? 'real flight + est. stay' : h ? 'real hotel + est. flight' : 'estimated';
@@ -60,9 +61,11 @@ async function init() {
   // pass; otherwise the passes picked in the header settings.
   const passes = q.get('pass') ? q.get('pass').split(',') : q.get('origin') ? [] : savedPasses() ?? [];
   setPasses(passes);
+  if (!q.get('origin') && savedNoFlight()) form.noflight.checked = true;
   for (const [k, v] of q) {
     if (k === 'regions') v.split(',').forEach((r) => { const el = form.querySelector(`input[name=regions][value="${r}"]`); if (el) el.checked = true; });
     else if (k === 'nocar') form.nocar.checked = v === '1';
+    else if (k === 'noflight') form.noflight.checked = v === '1';
     else if (k === 'pass') { /* handled above */ }
     else if (k === 'budget') form.budget.value = fromUsd(Number(v)) || ''; // links always carry dollars
     else if (form[k] && k !== 'origin' && k !== 'start') form[k].value = v;
@@ -103,6 +106,7 @@ function queryFromForm(sort) {
   const allRegions = form.querySelectorAll('input[name=regions]').length;
   if (regions.length && regions.length < allRegions) q.set('regions', regions.join(','));
   if (fd.get('nocar')) q.set('nocar', '1');
+  if (fd.get('noflight')) q.set('noflight', '1');
   if (sort && sort !== 'value') q.set('sort', sort);
   return q;
 }
@@ -113,6 +117,7 @@ async function search(sort = 'value') {
   localStorage.setItem('origin', q.get('origin'));
   saveTrip(q.get('start'), q.get('nights'));
   savePasses(q.get('pass').split(','));
+  saveNoFlight(q.get('noflight') === '1');
   history.replaceState(null, '', '?' + q);
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
   $('#tabs').hidden = false;

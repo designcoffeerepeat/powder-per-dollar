@@ -110,9 +110,14 @@ describe('deepLinks', () => {
     expect(url('flight', 'Expedia')).toContain('departure%3A01%2F15%2F2027TANYT');
     expect(url('hotel', 'Booking.com')).toContain('checkin=2027-01-15&checkout=2027-01-19&group_adults=3&no_rooms=2');
     expect(url('car', 'Kayak')).toBe('https://www.kayak.com/cars/EGE/2027-01-15/2027-01-19?sort=price_a');
-    // One primary link per kind on result cards; groups of 3+ get the vacation rental too.
-    expect(links.filter((l) => l.primary).map((l) => l.kind)).toEqual(['flight', 'hotel', 'home', 'car']);
-    expect(deepLinks(RESORTS[0], 'JFK', 'EGE', '2027-01-15', 4, 2).filter((l) => l.primary).map((l) => l.kind)).toEqual(['flight', 'hotel', 'car']);
+    // Result cards get one flight, hotel and car link, plus both Airbnb and Vrbo for any group size.
+    const primary = (g: number) => deepLinks(RESORTS[0], 'JFK', 'EGE', '2027-01-15', 4, g).filter((l) => l.primary).map((l) => `${l.kind}:${l.label}`);
+    expect(primary(3)).toEqual(['flight:Google Flights', 'hotel:Booking.com', 'home:Airbnb', 'home:Vrbo', 'car:Kayak']);
+    expect(primary(1)).toEqual(primary(3));
+    // Lodging searches name the resort, not a city an hour away.
+    const alta = deepLinks(RESORTS.find((r) => r.id === 'alta')!, 'JFK', 'SLC', '2027-01-15', 4, 2);
+    expect(alta.find((l) => l.label === 'Airbnb')!.url).toContain('/s/Alta%2C%20UT/homes?checkin=2027-01-15&checkout=2027-01-19&adults=2');
+    expect(alta.find((l) => l.label === 'Vrbo')!.url).toContain('destination=Alta%2C%20UT');
   });
 
   it('leaves out flights and cars when driving from home', () => {

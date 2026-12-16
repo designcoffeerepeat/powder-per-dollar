@@ -60,6 +60,13 @@ export function saveTrip(start, nights) {
   showTripEnd();
 }
 
+/** "Flights not needed" from the last search or trip card: '1' or nothing. */
+const NOFLIGHT_KEY = 'trip-noflight';
+export const savedNoFlight = () => store.get(NOFLIGHT_KEY) === '1';
+export function saveNoFlight(on) {
+  store.set(NOFLIGHT_KEY, on ? '1' : '0');
+}
+
 /** Group size from the last trip card change or search, 1 to 8; null if never set. */
 const GROUP_KEY = 'trip-group';
 export function savedGroup() {
@@ -118,7 +125,7 @@ export function wirePrefs(root) {
   }
 }
 
-const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar'];
+const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar', 'noflight'];
 
 /** Trip settings to carry over. The homepage sets window.tripQuery to read its search form;
  * anything missing comes from the header settings. */
@@ -133,6 +140,7 @@ export function tripQuery() {
   const passes = savedPasses();
   if (!q.get('pass') && passes) q.set('pass', passes.length ? passes.join(',') : 'none');
   if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
+  if (!q.has('noflight') && savedNoFlight()) q.set('noflight', '1');
   return q;
 }
 

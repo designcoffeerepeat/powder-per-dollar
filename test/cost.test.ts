@@ -76,3 +76,15 @@ describe('fare calibration', () => {
     expect(estimateFare(A.JFK, A.DEN, '2027-01-08', 4, 27)).toBeGreaterThan(380);
   });
 });
+
+describe('flights not needed', () => {
+  it('leaves the flight out of every flying option and keeps driving', () => {
+    const trip = { origins: [A.JFK], start: '2027-01-26', nights: 4, group: 2, pass: null, leadDays: 30 };
+    const withFlights = costOptions(RESORT_BY_ID.alta, trip, A);
+    const without = costOptions(RESORT_BY_ID.alta, { ...trip, noFlight: true }, A);
+    expect(without.every((o) => o.flight === 0)).toBe(true);
+    expect(without.filter((o) => o.mode === 'fly').every((o) => o.flightExcluded)).toBe(true);
+    const fly = withFlights.find((o) => o.mode === 'fly')!;
+    expect(without.find((o) => o.gateway === fly.gateway)!.total).toBe(fly.total - fly.flight);
+  });
+});
