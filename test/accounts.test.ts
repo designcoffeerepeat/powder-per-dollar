@@ -56,6 +56,7 @@ describe('accounts', () => {
     expect(s.setCookie).toMatch(/HttpOnly/i);
     expect(s.setCookie).toMatch(/SameSite=Lax/i);
     expect(s.setCookie).toMatch(/Secure/i);
+    expect(s.setCookie).toMatch(/Path=\/pow(;|$)/);
     expect(s.body.account).toMatchObject({ username: 'skier_1', favorites: [], admin: false });
     expect((await call('POST', '/account/favorites/vail')).body.account.favorites).toEqual(['vail']);
     expect((await call('POST', '/account/favorites/zermatt')).body.account.favorites).toEqual(['vail', 'zermatt']);

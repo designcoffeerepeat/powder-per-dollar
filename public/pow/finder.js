@@ -119,7 +119,7 @@ export function wirePrefs(root) {
     const list = savePasses([...root.querySelectorAll('input[data-pref=pass]:checked')].map((x) => x.value));
     if (!window.dispatchEvent(new CustomEvent('passchange', { detail: list, cancelable: true }))) return;
     const q = new URLSearchParams(location.search);
-    if (q.has('pass') || q.has('origin') || location.pathname.startsWith('/resort')) {
+    if (q.has('pass') || q.has('origin') || location.pathname.startsWith('/pow/resort')) {
       if (list.length) q.set('pass', list.join(',')); else q.set('pass', 'none');
       location.search = q.toString();
     }
@@ -204,7 +204,7 @@ function mount() {
 
 /** "All mountains" becomes a dropdown: search every resort, or open the full list. */
 function mountMountains(nav) {
-  const link = nav.querySelector('a[href="/mountains"]');
+  const link = nav.querySelector('a[href="/pow/mountains"]');
   const current = link?.getAttribute('aria-current') === 'page';
   const drop = document.createElement('div');
   drop.className = 'nav-drop';
@@ -217,7 +217,7 @@ function mountMountains(nav) {
           placeholder="Find a mountain" aria-autocomplete="list" aria-expanded="true" aria-controls="finder-list" />
         <ul id="finder-list" role="listbox" aria-label="Mountains"></ul>
       </div>
-      <a class="see-all" href="/mountains"${current ? ' aria-current="page"' : ''}>See every mountain with today's conditions</a>
+      <a class="see-all" href="/pow/mountains"${current ? ' aria-current="page"' : ''}>See every mountain with today's conditions</a>
     </div>`;
   if (link) link.replaceWith(drop); else nav.prepend(drop);
 
@@ -229,7 +229,7 @@ function mountMountains(nav) {
   let shown = [];
   let active = -1;
 
-  const go = (r) => { location.href = `/resort?id=${encodeURIComponent(r.id)}&${tripQuery()}`; };
+  const go = (r) => { location.href = `/pow/resort?id=${encodeURIComponent(r.id)}&${tripQuery()}`; };
 
   function setActive(i) {
     active = i;
@@ -287,11 +287,11 @@ function mountMountains(nav) {
 /** "My mountains" link to the account area, on every page with the header tools. */
 function accountLink(header) {
   const nav = header.querySelector('nav');
-  if (!nav || nav.querySelector('a[href="/account"]')) return;
+  if (!nav || nav.querySelector('a[href="/pow/account"]')) return;
   const a = document.createElement('a');
-  a.href = '/account';
+  a.href = '/pow/account';
   a.textContent = 'My mountains';
-  if (location.pathname.replace(/\.html$/, '') === '/account') a.setAttribute('aria-current', 'page');
+  if (location.pathname.replace(/\.html$/, '') === '/pow/account') a.setAttribute('aria-current', 'page');
   const cta = nav.querySelector('a.cta');
   if (cta) cta.before(a); else nav.append(a);
 }
@@ -363,7 +363,7 @@ function mountSettings(header) {
     const detail = { start: s.value, nights: Number(n.value) };
     if (!window.dispatchEvent(new CustomEvent('tripchange', { detail, cancelable: true }))) return;
     const q = new URLSearchParams(location.search);
-    if (q.has('start') || q.has('origin') || location.pathname.startsWith('/resort')) {
+    if (q.has('start') || q.has('origin') || location.pathname.startsWith('/pow/resort')) {
       q.set('start', detail.start);
       q.set('nights', String(detail.nights));
       location.search = q.toString();
@@ -381,25 +381,25 @@ function mountSettings(header) {
 async function mountAccount(box) {
   let acct = null;
   try {
-    const res = await fetch('/api/account', { credentials: 'same-origin' });
+    const res = await fetch('/pow/api/account', { credentials: 'same-origin' });
     if (!res.ok) return;
     acct = (await res.json()).account;
   } catch { return; }
   box.innerHTML = acct
     ? `<p class="set-note">Signed in as <b>${esc(acct.username)}</b></p>
-       <div class="set-links"><a href="/account#account">Account settings</a><button type="button" class="linkbtn" id="sign-out">Sign out</button></div>`
-    : `<div class="set-links"><a href="/account">Log in</a><a href="/account?mode=signup">Create an account</a></div>`;
+       <div class="set-links"><a href="/pow/account#account">Account settings</a><button type="button" class="linkbtn" id="sign-out">Sign out</button></div>`
+    : `<div class="set-links"><a href="/pow/account">Log in</a><a href="/pow/account?mode=signup">Create an account</a></div>`;
   box.hidden = false;
   box.querySelector('#sign-out')?.addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
-    await fetch('/api/account/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' }).catch(() => {});
-    if (location.pathname.replace(/\.html$/, '') === '/account') location.replace('/account');
+    await fetch('/pow/api/account/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' }).catch(() => {});
+    if (location.pathname.replace(/\.html$/, '') === '/pow/account') location.replace('/pow/account');
     else location.reload();
   });
 }
 
 let dataPromise = null;
-export const resortsData = () => (dataPromise ??= api('/api/resorts').catch(() => null));
+export const resortsData = () => (dataPromise ??= api('/pow/api/resorts').catch(() => null));
 
 /**
  * The settings panel's home picker. A change is saved and announced as a cancelable 'homechange' event on
@@ -417,7 +417,7 @@ async function mountHome(sel) {
     const ev = new CustomEvent('homechange', { detail: sel.value, cancelable: true });
     if (!window.dispatchEvent(ev)) return;
     const q = new URLSearchParams(location.search);
-    if (q.has('origin') || location.pathname.startsWith('/resort')) {
+    if (q.has('origin') || location.pathname.startsWith('/pow/resort')) {
       q.set('origin', sel.value);
       location.search = q.toString();
     }
@@ -428,4 +428,4 @@ mount();
 
 // The floating trip settings bar, on pages that price or link trips: search results, resorts,
 // All mountains and area pages.
-if (/^\/(index(\.html)?|resort(\.html)?|mountains(\.html)?)?$/.test(location.pathname)) import('./tripbar.js');
+if (/^\/pow\/(index(\.html)?|resort(\.html)?|mountains(\.html)?)?$/.test(location.pathname)) import('./tripbar.js');

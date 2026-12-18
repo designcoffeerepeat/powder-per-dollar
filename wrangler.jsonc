@@ -5,9 +5,11 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./public",
+    // Pages live in public/pow so the site works at https://mx-k.com/pow (a route on the mx-k.com zone).
+    // The Worker runs first for the API and for old root paths, which it redirects under /pow.
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/pow/api/*", "/", "/index.html", "/resort", "/resort.html", "/mountains", "/mountains.html", "/about", "/about.html", "/account", "/account.html", "/privacy", "/privacy.html", "/terms", "/terms.html", "/app", "/app/*", "/api/*"]
   },
   "kv_namespaces": [
     // Namespace "powder-per-dollar-SNOW_KV"

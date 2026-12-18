@@ -10,7 +10,7 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     env:
-      SITE: https://powder-per-dollar.design-coffee-repeat.workers.dev
+      SITE: https://powder-per-dollar.design-coffee-repeat.workers.dev/pow
     steps:
       - name: Pages load
         run: |

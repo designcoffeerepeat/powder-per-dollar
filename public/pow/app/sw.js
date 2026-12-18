@@ -1,7 +1,7 @@
 // Offline support for the phone app. Network first, so a deploy shows up on the next launch;
 // the last good copy of each page, script and API answer is used when there is no signal.
 const CACHE = 'ppd-app-v4';
-const SHELL = ['/app/', '/app/app.css', '/app/app.js', '/common.js', '/app/manifest.webmanifest', '/app/icons/icon-192.png', '/fonts/space-grotesk-latin-400-normal.woff2', '/fonts/space-grotesk-latin-500-normal.woff2', '/img/logo.svg'];
+const SHELL = ['/pow/app/', '/pow/app/app.css', '/pow/app/app.js', '/pow/common.js', '/pow/app/manifest.webmanifest', '/pow/app/icons/icon-192.png', '/pow/fonts/space-grotesk-latin-400-normal.woff2', '/pow/fonts/space-grotesk-latin-500-normal.woff2', '/pow/img/logo.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,6 +25,6 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(e.request).then((hit) => hit || (e.request.mode === 'navigate' ? caches.match('/app/') : Response.error()))),
+      .catch(() => caches.match(e.request).then((hit) => hit || (e.request.mode === 'navigate' ? caches.match('/pow/app/') : Response.error()))),
   );
 });

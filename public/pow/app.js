@@ -17,7 +17,7 @@ let lastQuery = null;
 async function init() {
   let meta;
   try {
-    meta = await api('/api/meta');
+    meta = await api('/pow/api/meta');
   } catch (e) {
     results.innerHTML = `<div class="error">Could not load the site data: ${esc(e.message)}</div>`;
     return;
@@ -127,7 +127,7 @@ async function search(sort = 'value') {
   $('#tabs').hidden = false;
   results.innerHTML = '<div class="empty">Ranking trips...</div>';
   try {
-    const data = await api('/api/search?' + q);
+    const data = await api('/pow/api/search?' + q);
     render(data, q);
   } catch (e) {
     results.innerHTML = `<div class="error">${esc(e.message)}</div>`;
@@ -158,26 +158,26 @@ function render(data, q) {
     return `<article class="card ${r.belowFloor || r.overBudget ? 'dim' : ''}">
       <div class="value"><b>${r.value}</b><span>value</span></div>
       <div>
-        <h3><a class="stretch" href="/resort?id=${r.resort.id}&${detail}">${esc(r.resort.name)}</a><span class="badges">${passes}${flags}</span></h3>
+        <h3><a class="stretch" href="/pow/resort?id=${r.resort.id}&${detail}">${esc(r.resort.name)}</a><span class="badges">${passes}${flags}</span></h3>
         ${terrainHero(data.terrain?.resorts?.[r.resort.id], data.terrain?.checkedAt)}
         <div class="loc-row">${locTag(r.resort)}</div>
         <div class="why">${esc(localizeSnow(r.why)) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
       </div>
       <div class="price"><small>${realLabel(r.cost)}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') && q.get('pass') !== 'none' ? (r.cost.liftFreeDays === r.cost.liftDays ? 'pass covers lifts' : `pass covers ${r.cost.liftFreeDays} lift days`) : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
-      <div class="book"><span>Book:</span>${book}<a href="/resort?id=${r.resort.id}&${detail}#compare">Compare more sites</a></div>
+      <div class="book"><span>Book:</span>${book}<a href="/pow/resort?id=${r.resort.id}&${detail}#compare">Compare more sites</a></div>
     </article>`;
   }).join('');
 }
 
 async function loadStrip() {
   try {
-    const now = await api('/api/now');
+    const now = await api('/pow/api/now');
     const items = now.stormsComing.filter((r) => r.next7Cm >= 10).slice(0, 5);
     const fresh = now.snowingNow.filter((r) => r.last72hCm >= 5).slice(0, 5);
     $('#strip').innerHTML =
-      fresh.map((r) => `<a href="/resort?id=${r.id}"><b>${snow(r.last72hCm)}</b> last 3 days · ${esc(r.name)}</a>`).join('') +
-      items.map((r) => `<a href="/resort?id=${r.id}"><b>${snow(r.next7Cm)}</b> next 7 days · ${esc(r.name)}</a>`).join('');
+      fresh.map((r) => `<a href="/pow/resort?id=${r.id}"><b>${snow(r.last72hCm)}</b> last 3 days · ${esc(r.name)}</a>`).join('') +
+      items.map((r) => `<a href="/pow/resort?id=${r.id}"><b>${snow(r.next7Cm)}</b> next 7 days · ${esc(r.name)}</a>`).join('');
   } catch {
     /* strip is optional */
   }
@@ -238,7 +238,7 @@ function initWeek(meta) {
 async function loadWeek(origin) {
   const box = $('#week-cards');
   try {
-    const w = await api(`/api/week?origin=${encodeURIComponent(origin)}`);
+    const w = await api(`/pow/api/week?origin=${encodeURIComponent(origin)}`);
     weekSel.value = w.origin;
     $('#week-note').textContent = `Arriving ${fmtDate(w.from)} to ${fmtDate(w.to)} · ${w.nights} night${w.nights === 1 ? '' : 's'}, ${w.group} people`;
     if (!w.picks.length) {
@@ -259,7 +259,7 @@ function weekCard(r, w) {
   const flight = r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : '';
   return `<article class="week-card">
     <div class="week-rank">#${r.rank}</div>
-    <h3><a class="stretch" href="/resort?id=${r.resort.id}&${q}">${esc(r.resort.name)}</a></h3>
+    <h3><a class="stretch" href="/pow/resort?id=${r.resort.id}&${q}">${esc(r.resort.name)}</a></h3>
     <div class="loc-row">${locTag(r.resort)}</div>
     <div class="note">${fmtDate(r.start)} to ${fmtDate(r.end)}</div>
     <div class="week-stats">
