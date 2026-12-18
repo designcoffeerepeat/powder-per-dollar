@@ -1,6 +1,6 @@
 import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight, savedOwnGear, saveOwnGear } from './finder.js';
+import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight, savedOwnGear, saveOwnGear, savedGroup } from './finder.js';
 
 /** Which parts of a price are real: 'real flight + hotel', 'real flight + est. stay', 'real hotel + est. flight' or 'estimated'. */
 function realLabel(c) {
@@ -55,6 +55,7 @@ async function init() {
   const trip = savedTrip();
   start.value = q.get('start') || (trip.start && trip.start <= start.max ? trip.start : defStart);
   if (!q.get('nights') && trip.nights) form.nights.value = String(trip.nights);
+  if (!q.get('group') && savedGroup()) form.group.value = String(savedGroup());
   // Defaults: all regions. A saved search link with no regions or pass meant all regions and no pass.
   if (!q.get('regions')) form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = true; });
   // Passes: the link's (one or several, comma separated); a saved search link without one meant no

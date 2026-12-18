@@ -13,6 +13,25 @@ export const CURRENCY_OPTIONS = { usd: 'US dollars ($)', eur: 'Euros (€)' };
 export const TEMP_OPTIONS = { f: '°F and inches', c: '°C and centimeters' };
 const OLD_UNITS_KEY = 'ppd-units'; // before currency and units were split: us | metric | eu
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+
+// Phones used to get a separate app at /app/ with first-run questions, saved under 'ppd.app.v1'.
+// Phones now get this same site, so carry those answers over once into the site's own settings.
+// A setting the site already has wins. Runs before any page script reads its settings.
+(function carryOverPhoneAppSettings() {
+  try {
+    const raw = localStorage.getItem('ppd.app.v1');
+    if (!raw || localStorage.getItem('ppd.app.carried') === '1') return;
+    const s = JSON.parse(raw) || {};
+    const put = (k, v) => { if (v != null && localStorage.getItem(k) == null) localStorage.setItem(k, String(v)); };
+    if (/^[A-Z]{3}(-[A-Z]{3})*$/.test(s.origin || '')) put('origin', s.origin);
+    if (typeof s.pass === 'string') put('ppd-passes', s.pass.split(',').filter((p) => ['epic', 'ikon', 'indy', 'mountain_collective'].includes(p)).join(','));
+    if (Number.isInteger(s.nights) && s.nights >= 1 && s.nights <= 10) put('trip-nights', s.nights);
+    if (Number.isInteger(s.group) && s.group >= 1 && s.group <= 8) put('trip-group', s.group);
+    if (typeof s.noFlight === 'boolean') put('trip-noflight', s.noFlight ? '1' : '0');
+    if (typeof s.ownGear === 'boolean') put('trip-owngear', s.ownGear ? '1' : '0');
+    localStorage.setItem('ppd.app.carried', '1');
+  } catch { /* storage blocked or bad save: keep site defaults */ }
+})();
 export function currency() {
   const v = read(CURRENCY_KEY);
   if (v in CURRENCY_OPTIONS) return v;

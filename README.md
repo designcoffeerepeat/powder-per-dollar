@@ -26,7 +26,7 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `public/account.html` | My mountains: log in, saved mountain cards, admin |
 | `src/lib/week.ts` | Homepage "Top 3 this week": best value trips arriving in the next 7 days |
 | `public/` | The website (plain HTML, CSS and JS; no build step) |
-| `public/app/` | Phone app at `/app/` (installable PWA): first-run questions, a week calendar, and the #1 trip. Phones opening `/` are sent here by `public/mobile.js` |
+| `public/app/` | Old phone app address. `/app/` now sends people to the main site, and `sw.js` removes the old offline worker from phones that installed it. Saved phone app answers are carried into the site settings by `public/common.js` |
 | `src/lib/pick.ts` | `/api/pick`: the single best trip across chosen weeks, reusing the main ranking |
 | `scripts/ingest.ts` | Fetches forecasts and season-to-date snowfall |
 | `src/lib/fares.ts` | Turns stored real fares into a price for any date: exact ("checked") or route-based |
