@@ -16,7 +16,7 @@ if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
 if (!q.has('noflight') && savedNoFlight()) q.set('noflight', '1');
 if (!q.has('owngear') && savedOwnGear()) q.set('owngear', '1');
 const back = new URLSearchParams(q);
-$('#back').href = '/?' + back;
+$('#back').href = '/pow/?' + back;
 
 import { conditionsHtml } from './conditions.js';
 
@@ -187,7 +187,7 @@ async function wireTripForm() {
   const form = $('#trip-form');
   if (!form) return;
   form.closest('details').addEventListener('toggle', (e) => { tripFormOpen = e.target.open; });
-  api('/api/resorts').then((d) => {
+  api('/pow/api/resorts').then((d) => {
     if (!d?.homes) return;
     const sel = form.elements.origin;
     const cur = sel.value;
@@ -213,8 +213,8 @@ async function wireTripForm() {
     savePasses(list);
     saveNoFlight(f.noflight.checked);
     saveOwnGear(f.owngear.checked);
-    history.replaceState(null, '', '/resort?' + new URLSearchParams([['id', id], ...q]));
-    $('#back').href = '/?' + q;
+    history.replaceState(null, '', '/pow/resort?' + new URLSearchParams([['id', id], ...q]));
+    $('#back').href = '/pow/?' + q;
     status.textContent = 'Updating prices...';
     await main();
   });
@@ -231,15 +231,15 @@ window.addEventListener('tripsettings', (e) => {
   q.set('pass', t.pass.length ? t.pass.join(',') : 'none');
   if (t.noflight) q.set('noflight', '1'); else q.delete('noflight');
   if (t.owngear) q.set('owngear', '1'); else q.delete('owngear');
-  history.replaceState(null, '', '/resort?' + new URLSearchParams([['id', id], ...q]));
-  $('#back').href = '/?' + q;
+  history.replaceState(null, '', '/pow/resort?' + new URLSearchParams([['id', id], ...q]));
+  $('#back').href = '/pow/?' + q;
   main();
 });
 
 async function main() {
   let d;
   try {
-    d = await api(`/api/resort/${encodeURIComponent(id)}?${q}`);
+    d = await api(`/pow/api/resort/${encodeURIComponent(id)}?${q}`);
   } catch (e) {
     $('#main').innerHTML = `<div class="error">${esc(e.message)}</div>`;
     return;
@@ -295,10 +295,10 @@ async function saveButton(r) {
   const h1 = $('#main h1');
   let acct = null;
   try {
-    acct = (await (await fetch('/api/account', { credentials: 'same-origin' })).json()).account;
+    acct = (await (await fetch('/pow/api/account', { credentials: 'same-origin' })).json()).account;
   } catch { /* still offer the link */ }
   if (!acct) {
-    h1.insertAdjacentHTML('beforeend', `<a class="save-mtn" href="/account?save=${encodeURIComponent(r.id)}">&#9734; Save</a>`);
+    h1.insertAdjacentHTML('beforeend', `<a class="save-mtn" href="/pow/account?save=${encodeURIComponent(r.id)}">&#9734; Save</a>`);
     return;
   }
   const btn = document.createElement('button');
@@ -314,7 +314,7 @@ async function saveButton(r) {
     const on = acct.favorites.includes(r.id);
     btn.disabled = true;
     try {
-      const res = await fetch(`/api/account/favorites/${encodeURIComponent(r.id)}`, { method: on ? 'DELETE' : 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' });
+      const res = await fetch(`/pow/api/account/favorites/${encodeURIComponent(r.id)}`, { method: on ? 'DELETE' : 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin' });
       const out = await res.json();
       if (res.ok) acct = out.account;
       else btn.title = out.error || 'Could not save';

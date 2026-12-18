@@ -17,13 +17,20 @@ export interface AccountEnv {
 type Ctx = Context<{ Bindings: AccountEnv; Variables: { acct: Account | null } }>;
 
 export const COOKIE = 'pdz_session';
+/** The site lives under /pow (mx-k.com/pow), so the session cookie stays there and is never sent to the rest of the domain. */
+export const COOKIE_PATH = '/pow';
+/** Sign out also clears a cookie set at '/' before the site moved under /pow. */
+const clearSession = (c: Ctx) => {
+  deleteCookie(c, COOKIE, { path: COOKIE_PATH });
+  deleteCookie(c, COOKIE, { path: '/' });
+};
 const store = (c: Ctx) => c.env.SNOW_KV as unknown as Store;
 const secret = (c: Ctx) => sessionSecret(store(c), c.env.SESSION_SECRET);
 
 async function startSession(c: Ctx, acct: Account) {
   const secure = new URL(c.req.url).protocol === 'https:';
   await setSignedCookie(c, COOKIE, sessionValue(acct), await secret(c), {
-    path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: SESSION_DAYS * 86400,
+    path: COOKIE_PATH, httpOnly: true, secure, sameSite: 'Lax', maxAge: SESSION_DAYS * 86400,
   });
 }
 
@@ -91,7 +98,7 @@ accountApi.post('/account/login', async (c) => {
 });
 
 accountApi.post('/account/logout', (c) => {
-  deleteCookie(c, COOKIE, { path: '/' });
+  clearSession(c);
   return c.json({ ok: true });
 });
 
@@ -137,7 +144,7 @@ accountApi.delete('/account', async (c) => {
     const acct = me(c);
     if (!(await verifyPassword(acct, String((await body(c)).password ?? '')))) throw new AccountError('Your password is wrong.', 403);
     await deleteAccount(store(c), acct, acct.username);
-    deleteCookie(c, COOKIE, { path: '/' });
+    clearSession(c);
     return c.json({ ok: true });
   } catch (e) {
     return fail(c, e);

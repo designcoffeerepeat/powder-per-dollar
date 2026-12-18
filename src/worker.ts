@@ -20,6 +20,7 @@ import type { Climatology, Snapshot } from './lib/types';
 import type { FareStore } from './lib/fares';
 import type { PriceStore } from './lib/prices';
 import type { LiftsSnapshot } from './lib/lifts';
+import { BASE, legacyRedirect } from './lib/base';
 
 export interface Env extends AccountEnv {
   SNOW_KV: KVNamespace;
@@ -54,12 +55,12 @@ const todayOf = (snap: Snapshot) => {
   return any ? any.dates[any.todayIndex] : new Date().toISOString().slice(0, 10);
 };
 
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<{ Bindings: Env }>().basePath(BASE);
 
 // Edge cache for GET API responses, keyed by the full URL plus the deployed version, so a deploy
 // never serves API data shaped for the previous version of the pages.
 // Account and admin answers are per person, so they skip this cache.
-const PRIVATE_API = /^\/api\/(account|admin)(\/|$)/;
+const PRIVATE_API = /^\/pow\/api\/(account|admin)(\/|$)/;
 app.use('/api/*', async (c, next) => {
   if (c.req.method !== 'GET' || PRIVATE_API.test(new URL(c.req.url).pathname)) return next();
   const cache = (caches as unknown as { default: Cache }).default;
@@ -158,7 +159,7 @@ app.get('/api/search', async (c) => {
 app.get('/api/week', async (c) => {
   const url = new URL(c.req.url);
   const origin = (url.searchParams.get('origin') || '').toUpperCase();
-  if (!originAirports(origin)) return c.redirect(`/api/week?origin=${DEFAULT_ORIGIN}`, 302);
+  if (!originAirports(origin)) return c.redirect(`${BASE}/api/week?origin=${DEFAULT_ORIGIN}`, 302);
   const { snap, climo, fares, prices } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const week = topThisWeek(origin, snap, climo, fares, undefined, undefined, undefined, prices);
@@ -230,4 +231,8 @@ app.get('/api/pick', async (c) => {
 
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 
-export default app;
+export default {
+  fetch(req: Request, env: Env, ctx: ExecutionContext) {
+    return legacyRedirect(new URL(req.url), req.method) ?? app.fetch(req, env, ctx);
+  },
+} satisfies ExportedHandler<Env>;
