@@ -216,6 +216,22 @@ function initWeek(meta) {
     if (form.flex.value === 'next3weeks') form.flex.value = 'exact';
     if (lastQuery) search(lastQuery.get('sort') || 'value');
   });
+  // The floating trip settings bar: fill the search form and search again.
+  window.addEventListener('tripsettings', (e) => {
+    e.preventDefault();
+    const t = e.detail;
+    const dates = t.start !== form.start.value || String(t.nights) !== form.nights.value;
+    if (t.origin !== $('#origin').value) { weekSel.value = t.origin; loadWeek(t.origin); }
+    $('#origin').value = t.origin;
+    form.start.value = t.start;
+    form.nights.value = String(t.nights);
+    form.group.value = String(t.group);
+    if (dates && form.flex.value === 'next3weeks') form.flex.value = 'exact';
+    setPasses(t.pass);
+    form.noflight.checked = t.noflight;
+    form.owngear.checked = t.owngear;
+    search(lastQuery?.get('sort') || 'value');
+  });
   loadWeek(new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin') || DEFAULT_HOME);
 }
 
