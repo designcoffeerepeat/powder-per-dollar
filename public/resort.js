@@ -57,6 +57,19 @@ function terrainTop(t) {
 }
 
 
+/** The resort's own live trail map, which marks open trails and lifts. Falls back to links. */
+function trailMapHtml(r, m) {
+  if (!m) return '';
+  const links = [m.page ? `<a href="${esc(m.page)}" target="_blank" rel="noopener">Full screen map on ${esc(r.name)}'s site ↗</a>` : '', m.pdf ? `<a href="${esc(m.pdf)}" target="_blank" rel="noopener">Printable trail map (PDF) ↗</a>` : ''].filter(Boolean).join('');
+  if (!m.embed) return `<section class="panel" id="trail-map"><h2>Trail map</h2><div class="links">${links}</div></section>`;
+  return `<section class="panel" id="trail-map"><h2>Trail map: what's open now</h2>
+      <p class="note">Bright trails and moving green lifts are open right now. Faded ones are closed. Drag or pinch to look around.</p>
+      <div class="trail-map-frame"><iframe src="${esc(m.embed)}" title="${esc(r.name)} live trail map" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe></div>
+      <p class="note">This is ${esc(r.name)}'s own live map${m.provider ? ` (by ${esc(m.provider)})` : ''}, so trail status updates as soon as the resort updates it.</p>
+      <div class="links">${links}</div>
+    </section>`;
+}
+
 const DAY = (n) => `${n} day${n === 1 ? '' : 's'}`;
 
 /** Cost lines the user unchecked, kept in this browser so every resort page leaves out the same parts. */
@@ -222,6 +235,7 @@ async function main() {
     <div class="loc-row">${locTag(r)}</div>
     <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} nights, ${p.group} ${p.group === 1 ? 'person' : 'people'}${r.website ? ` · <a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a>` : ''}${r.mountainReport ? ` · <a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a>` : ''}</p>
     ${terrainTop(d.terrain)}
+    ${trailMapHtml(r, d.trailMap)}
     <div class="grid2">
       <section class="panel"><h2>Snow score: ${s.score} / 100</h2>
         <table>

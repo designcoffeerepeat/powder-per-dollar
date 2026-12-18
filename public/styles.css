@@ -471,3 +471,8 @@ header.site:not(:has(.menu-toggle)) nav { display: flex; }
 .acct-prefs fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .acct-prefs legend { font-size: 15px; font-weight: 700; padding: 0; margin-bottom: 6px; }
 .acct-prefs .set-note { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* Resort page: the resort's own live trail map */
+#trail-map .trail-map-frame { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 640px; margin: 8px 0 10px; border: 1px solid var(--hair); border-radius: var(--radius-sm); overflow: hidden; background: #eef3f7; }
+#trail-map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (max-width: 640px) { #trail-map .trail-map-frame { aspect-ratio: 3 / 4; } }
