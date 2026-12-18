@@ -23,10 +23,10 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `src/lib/rank.ts` | Value Score = Snow^1.5 / cost, filters and sorting |
 | `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now`, `/api/week`, `/api/cards` |
 | `src/account.ts`, `src/lib/accounts.ts` | Accounts, saved mountains and the admin list (see Accounts below) |
-| `public/pow/account.html` | My mountains: log in, saved mountain cards, admin |
+| `public/account.html` | My mountains: log in, saved mountain cards, admin |
 | `src/lib/week.ts` | Homepage "Top 3 this week": best value trips arriving in the next 7 days |
-| `public/pow/` | The website (plain HTML, CSS and JS; no build step), served under `/pow` |
-| `public/pow/app/` | Phone app at `/pow/app/` (installable PWA): first-run questions, a week calendar, and the #1 trip. Phones opening `/` are sent here by `public/pow/mobile.js` |
+| `public/` | The website (plain HTML, CSS and JS; no build step) |
+| `public/app/` | Phone app at `/app/` (installable PWA): first-run questions, a week calendar, and the #1 trip. Phones opening `/` are sent here by `public/mobile.js` |
 | `src/lib/pick.ts` | `/api/pick`: the single best trip across chosen weeks, reusing the main ranking |
 | `scripts/ingest.ts` | Fetches forecasts and season-to-date snowfall |
 | `src/lib/fares.ts` | Turns stored real fares into a price for any date: exact ("checked") or route-based |
@@ -37,21 +37,12 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `scripts/climatology.ts` | One-time job: 10-winter monthly snowfall averages |
 | `scripts/fixture.ts` | Fake data for local development and tests only |
 
-## Address: mx-k.com/pow
-
-The site lives under the path `/pow`, so it can be served at **https://mx-k.com/pow** next to whatever serves the rest of mx-k.com.
-
-- Pages are in `public/pow/` and every link, script, font and API call starts with `/pow/`. The API is at `/pow/api/...` (the routes below are listed without the prefix).
-- `BASE` in `src/lib/base.ts` is the path. The session cookie is set with `Path=/pow`, so it is never sent to the rest of the domain.
-- Old links without `/pow` (for example `/resort?id=alta` or `/api/search`) redirect to the same place under `/pow`. Only the paths listed in `run_worker_first` in `wrangler.jsonc` reach the Worker for that.
-- To serve it on the domain, the `mx-k.com` zone needs a Worker route `mx-k.com/pow*` pointing to `powder-per-dollar`, in the same Cloudflare account as the Worker. See "Domain" below.
-
 ## Run it locally
 
 ```bash
 npm install
 npm run dev:seed   # loads FAKE snow data into the local KV
-npm run dev        # http://localhost:8787/pow/
+npm run dev        # http://localhost:8787
 npm test
 ```
 
@@ -61,18 +52,19 @@ npm test
 2. **KV namespace**: already created (`powder-per-dollar-SNOW_KV`) and set in `wrangler.jsonc`.
 3. **API token**: in the Cloudflare dashboard, My Profile > API Tokens > Create Token > "Edit Cloudflare Workers" template. Also note your Account ID (Workers & Pages overview, right sidebar).
 4. **GitHub secrets**: in this repo, Settings > Secrets and variables > Actions, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-5. **Deploy**: push to `main` (or run the "Test and deploy" workflow). The site appears at `https://powder-per-dollar.<your-subdomain>.workers.dev/pow/`.
+5. **Deploy**: push to `main` (or run the "Test and deploy" workflow). The site appears at `https://powder-per-dollar.<your-subdomain>.workers.dev`.
 6. **Load data**: in the Actions tab, run "Build climatology" once (re-run it if it stops early; it resumes), then run "Ingest snow data". After that, ingest runs on its own 4 times a day.
 
-## Domain
+## pow.mx-k.com (Cloudflare Pages)
 
-To serve the site at https://mx-k.com/pow, add this to `wrangler.jsonc` once `mx-k.com` is a zone in the Cloudflare account the Worker deploys to:
+The site is also deployed as the Cloudflare Pages project `powder-per-dollar` and served at **https://pow.mx-k.com**. mx-k.com's DNS and email stay at DreamHost; the only DNS change is one CNAME record.
 
-```jsonc
-"routes": [{ "pattern": "mx-k.com/pow*", "zone_name": "mx-k.com" }]
-```
-
-The route covers `/pow` and everything under it and nothing else, so the rest of mx-k.com is untouched. A DNS record for `mx-k.com` must exist and be proxied (orange cloud).
+- `pages/wrangler.jsonc` is the Pages config: the same `public/` folder and the same KV namespace as the Worker.
+- `pages/functions/api/[[path]].ts` runs the same Hono app for every `/api/*` request. Everything else is a static file served by Pages.
+- The "Test and deploy" workflow deploys the Worker and then the Pages project on every push to `main`, creating the project the first time. Branch pushes upload a Pages preview too. The API token needs the Account permission "Cloudflare Pages: Edit" as well as the Workers permissions.
+- Domain setup (one time): in Workers & Pages > powder-per-dollar > Custom domains, add `pow.mx-k.com` first. Then at DreamHost add `pow` as a CNAME to `powder-per-dollar.pages.dev` (or the project's pages.dev address if Cloudflare gave it a different one). Adding the CNAME before the custom domain shows a 522 error.
+- `public/_redirects` sends `/pow/...` links, from the short time the site lived under that path, to the same page at the root.
+- Local run of the Pages version: `cd pages && npx wrangler pages dev --persist-to ../.wrangler/state` (uses the same local data as `npm run dev`).
 
 ## Lifts and trails open
 
@@ -86,7 +78,7 @@ The route covers `/pow` and everything under it and nothing else, so the rest of
 - **Lifts and trails:** OnTheSnow keeps European reports on onthesnow.co.uk (paths prefixed `uk:` in `src/lib/lifts.ts`). Many give only a percent of runs open, which the parser turns into a count. The lifts job now also runs 06:00 to 11:00 UTC for Alpine mornings (about 22 runs a day).
 - **Webcams and forecasts:** skiresort.com webcam pages (they collect each resort's official cams), Meteoblue, Snow-Forecast.com and the national avalanche bulletin. OpenSnow and road cams are North America only.
 - **Prices:** lift tickets and hotels are converted to USD at about 1.15 per euro and 1.25 per franc. Lodging uses European peaks (Christmas, February school holidays, Easter); flights keep US peaks. Most resorts are reached by train or coach, so ground cost is a transfer, and result cards link Rome2rio for the route from the airport. Turo is not offered in Europe.
-- **Currency and units:** the settings (gear) panel in the header picks dollars or euros (fixed rate `EUR_PER_USD` in `public/pow/common.js`) and °F and inches or °C and centimeters, separately. Prices are still computed in USD. The same panel holds the home airport and trip dates, which every page uses for prices and the forecast window.
+- **Currency and units:** the settings (gear) panel in the header picks dollars or euros (fixed rate `EUR_PER_USD` in `public/common.js`) and °F and inches or °C and centimeters, separately. Prices are still computed in USD. The same panel holds the home airport and trip dates, which every page uses for prices and the forecast window.
 - **Seasonal outlook:** ENSO has little skill for European snow, so European regions get no tilt.
 - **After deploying:** run "Build climatology" once (and again the next day if it stops at the Open-Meteo daily limit) so European resorts get their 10-winter averages.
 

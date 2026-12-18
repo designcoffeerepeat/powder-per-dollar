@@ -1,0 +1,3 @@
+# The site briefly lived under /pow; send those links to the same page at the root.
+/pow / 301
+/pow/* /:splat 301

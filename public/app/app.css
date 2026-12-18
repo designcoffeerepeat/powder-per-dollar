@@ -1,8 +1,8 @@
 /* Phone app styles. Self-contained (does not load /styles.css) and themed only through the
    variables below, so a site restyle can re-skin it by changing this one block. */
-@font-face { font-family: 'Space Grotesk'; font-weight: 400; font-display: swap; src: url('/pow/fonts/space-grotesk-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Space Grotesk'; font-weight: 500; font-display: swap; src: url('/pow/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Space Grotesk'; font-weight: 700; font-display: swap; src: url('/pow/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 400; font-display: swap; src: url('/fonts/space-grotesk-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 500; font-display: swap; src: url('/fonts/space-grotesk-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 700; font-display: swap; src: url('/fonts/space-grotesk-latin-700-normal.woff2') format('woff2'); }
 /* Yellow theme, matching the full site (adapted from the Positivus Figma template). */
 :root {
   --app-bg: #ffffff;
@@ -141,7 +141,7 @@ a { text-decoration-color: var(--app-yellow); text-decoration-thickness: 3px; te
 .setup h1 { display: inline; background: var(--app-yellow); border-radius: 7px; padding: 0 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; line-height: 1.35; }
 .setup h1 + .lede { margin-top: 14px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
-.brand::before { content: ''; width: 26px; height: 26px; background: url('/pow/img/logo.svg') center / contain no-repeat; }
+.brand::before { content: ''; width: 26px; height: 26px; background: url('/img/logo.svg') center / contain no-repeat; }
 .primary { border-radius: 14px; font-weight: 500; }
 .choice { border-radius: 16px; font-weight: 500; background: #fff; }
 .choice.on { background: var(--app-yellow); box-shadow: var(--app-lift); }

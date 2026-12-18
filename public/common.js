@@ -86,4 +86,4 @@ export function locTag(r, { link = true } = {}) {
   return `<span class="loc loc-${esc(r.region)}" title="${esc(r.town)}">${esc(label)}</span>`;
 }
 
-export const areaUrl = (region) => `/pow/mountains?region=${encodeURIComponent(region)}`;
+export const areaUrl = (region) => `/mountains?region=${encodeURIComponent(region)}`;

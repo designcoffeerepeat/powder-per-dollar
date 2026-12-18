@@ -17,12 +17,10 @@ export interface AccountEnv {
 type Ctx = Context<{ Bindings: AccountEnv; Variables: { acct: Account | null } }>;
 
 export const COOKIE = 'pdz_session';
-/** The site lives under /pow (mx-k.com/pow), so the session cookie stays there and is never sent to the rest of the domain. */
-export const COOKIE_PATH = '/pow';
-/** Sign out also clears a cookie set at '/' before the site moved under /pow. */
+/** Sign out clears the session cookie, including one set at /pow while the site briefly lived there. */
 const clearSession = (c: Ctx) => {
-  deleteCookie(c, COOKIE, { path: COOKIE_PATH });
   deleteCookie(c, COOKIE, { path: '/' });
+  deleteCookie(c, COOKIE, { path: '/pow' });
 };
 const store = (c: Ctx) => c.env.SNOW_KV as unknown as Store;
 const secret = (c: Ctx) => sessionSecret(store(c), c.env.SESSION_SECRET);
@@ -30,7 +28,7 @@ const secret = (c: Ctx) => sessionSecret(store(c), c.env.SESSION_SECRET);
 async function startSession(c: Ctx, acct: Account) {
   const secure = new URL(c.req.url).protocol === 'https:';
   await setSignedCookie(c, COOKIE, sessionValue(acct), await secret(c), {
-    path: COOKIE_PATH, httpOnly: true, secure, sameSite: 'Lax', maxAge: SESSION_DAYS * 86400,
+    path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: SESSION_DAYS * 86400,
   });
 }
 

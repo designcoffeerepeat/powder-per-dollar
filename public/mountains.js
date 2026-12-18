@@ -88,7 +88,7 @@ function row(m, i, key, trip) {
   return `<article class="card mtn${noLead ? ' no-lead' : ''}">
     ${lead}
     <div class="mtn-main">
-      <h3><span class="mtn-rank">${i + 1}.</span> <a class="stretch" href="/pow/resort?id=${encodeURIComponent(m.id)}&${trip}">${esc(m.name)}</a><span class="badges">${passes}${flags}</span></h3>
+      <h3><span class="mtn-rank">${i + 1}.</span> <a class="stretch" href="/resort?id=${encodeURIComponent(m.id)}&${trip}">${esc(m.name)}</a><span class="badges">${passes}${flags}</span></h3>
       <div class="loc-row">${locTag(m)}</div>
       ${terrain}
     </div>
@@ -140,7 +140,7 @@ function render() {
 async function init() {
   $('#sort').innerHTML = Object.entries(SORTS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
   try {
-    data = await api('/pow/api/mountains');
+    data = await api('/api/mountains');
   } catch (e) {
     $('#list').innerHTML = `<div class="error">Could not load the mountains: ${esc(e.message)}</div>`;
     return;
