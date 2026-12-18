@@ -23,6 +23,8 @@ export interface CostOption {
   lodgingNightly: number; // per hotel room (2 people), before splitting
   ground: number;
   groundType: 'rental car' | 'shuttle' | 'own car';
+  carRental: number | null; // a rental car at the gateway per person, even when a shuttle is cheaper; null when driving from home
+  carDailyUsd: number | null; // that airport's daily rental rate, before splitting
   lift: number;
   food: number; // eating out, estimate
   rentals: number; // ski or board rental, estimate; 0 with own gear
@@ -242,11 +244,12 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
       groundType = 'rental car';
     }
     ground = round5(ground);
+    const carInfo = { carRental: round5(car), carDailyUsd: airport.carDailyUsd };
     // One option per home airport, so a city with several airports shows the price from each.
     for (const origin of origins) {
       const fare = quoteFare(origin, airport, start, nights, leadDays, fares, today);
       const flight = noFlight ? 0 : fare.usd;
-      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, flightExcluded: !!noFlight && fare.usd > 0, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType, lift, ...extras, ...liftInfo, total: flight + lodging.usd + ground + lift + more, transferMin: g.driveMin, peakLabel });
+      out.push({ mode: 'fly', from: origin.iata, gateway: g.iata, flight, flightSource: flight > 0 ? fare.source : null, flightChecked: fare.checked, flightSamples: fare.samples, flightExcluded: !!noFlight && fare.usd > 0, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType, ...carInfo, lift, ...extras, ...liftInfo, total: flight + lodging.usd + ground + lift + more, transferMin: g.driveMin, peakLabel });
     }
   });
 
@@ -255,7 +258,7 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
   const roadKm = haversineKm(origin.lat, origin.lon, resort.lat, resort.lon) * ROAD_FACTOR;
   if (roadKm <= DRIVE_MAX_ROAD_KM) {
     const ground = round5((roadKm * 2 * COST_PER_CAR_KM) / group);
-    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, flightExcluded: false, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType: 'own car', lift, ...extras, ...liftInfo, total: lodging.usd + ground + lift + more, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
+    out.push({ mode: 'drive', from: null, gateway: null, flight: 0, flightSource: null, flightChecked: null, flightSamples: 0, flightExcluded: false, lodging: lodging.usd, lodgingType: lodging.type, ...lodgingInfo, ground, groundType: 'own car', carRental: null, carDailyUsd: null, lift, ...extras, ...liftInfo, total: lodging.usd + ground + lift + more, transferMin: Math.round((roadKm / 75) * 60), peakLabel });
   }
   return out;
 }

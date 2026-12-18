@@ -106,7 +106,7 @@ function wireCostToggles() {
   list.addEventListener('change', (e) => {
     const li = e.target.closest('li');
     if (!li) return;
-    // A line your pass covers starts unchecked here only; ticking it doesn't change other resorts.
+    // Lines your pass covers, and an optional rental car, start unchecked here only; ticking them doesn't change other resorts.
     const off = costOff();
     if ('covered' in li.dataset) { /* not remembered */ } else if (e.target.checked) off.delete(li.dataset.key); else off.add(li.dataset.key);
     saveCostOff(off);
@@ -128,7 +128,7 @@ function costCard(d, best) {
       ? `based on ${best.lodgingSamples} real Google Hotels searches here, adjusted for your dates: about ${usd(best.lodgingNightly)} a night; ${stay}`
       : `estimate: ${stay}, ${p.nights} night${p.nights === 1 ? '' : 's'}${best.peakLabel ? `, ${esc(best.peakLabel)} pricing` : ''}`;
   const groundLabel = best.groundType === 'rental car' ? 'Rental car' : best.groundType === 'shuttle' ? 'Shuttle' : 'Gas';
-  const groundSrc = best.groundType === 'rental car' ? `estimate: ${p.nights + 1} days at ${esc(best.gateway)}${p.group > 1 ? `, split ${p.group} ways` : ''}` : best.groundType === 'shuttle' ? `estimate: round trip from ${esc(best.gateway)}` : `estimate: gas for the round trip, about ${metric() ? '8 cents a km' : '13 cents a mile'}${p.group > 1 ? `, split ${p.group} ways` : ''}`;
+  const groundSrc = best.groundType === 'rental car' ? `estimate: ${p.nights + 1} days at ${esc(best.gateway)}, about ${usd(best.carDailyUsd)} a day${p.group > 1 ? `, split ${p.group} ways` : ''}` : best.groundType === 'shuttle' ? `estimate: round trip from ${esc(best.gateway)}` : `estimate: gas for the round trip, about ${metric() ? '8 cents a km' : '13 cents a mile'}${p.group > 1 ? `, split ${p.group} ways` : ''}`;
   const passName = best.liftPass ? PASS_OPTIONS[best.liftPass] : null;
   const paid = best.liftDays - best.liftFreeDays;
   const dayPrice = best.liftSource === 'live' ? `the resort's posted ${usd(best.liftDayUsd)} day ticket (checked ${fmtDate(best.liftChecked)})` : `about ${usd(best.liftDayUsd)} a day, an estimate`;
@@ -145,6 +145,7 @@ function costCard(d, best) {
     best.mode === 'fly' && best.flight > 0 ? costLine('flight', 'Flight', best.flight, flightSrc, best.flightSource) : best.flightExcluded ? costLine('flight', 'Flight', 0, 'not included: you said flights aren\'t needed', 'pass') : '',
     costLine('lodging', 'Lodging', best.lodging, lodgingSrc, best.lodgingSource, stayLinks),
     costLine('ground', groundLabel, best.ground, groundSrc, 'model'),
+    best.groundType === 'shuttle' && best.carRental ? costLine('car', 'Rental car', best.carRental, `optional: ${DAY(p.nights + 1)} at ${esc(best.gateway)}, about ${usd(best.carDailyUsd)} a day${p.group > 1 ? `, split ${p.group} ways` : ''}. The shuttle above gets you there; tick this to add a car too`, 'model', '', '', true) : '',
     costLine('lift', 'Lift tickets', liftCovered ? Math.round((best.liftDayUsd * best.liftDays) / 5) * 5 : best.lift, liftSrc, passName ? 'pass' : best.liftSource, '', '', liftCovered),
     costLine('rentals', 'Ski rentals', best.rentals, p.ownGear ? 'none: you have your own skis or board' : `estimate: ${DAY(best.liftDays)} at an independent shop in the area, about ${usd(best.rentalShopDay)} a day booked ahead (the resort's own shop is about ${usd(best.rentalResortDay)})`, p.ownGear ? 'pass' : 'model', p.ownGear ? '' : `<span class="cost-links"><a href="https://www.google.com/maps/search/${encodeURIComponent(`ski rental near ${r.name}, ${r.town.split(',').pop().trim()}`)}" target="_blank" rel="noopener">Find ski rental shops nearby</a></span>`),
     costLine('food', 'Food and drink', best.food, `estimate: about ${usd(Math.round(best.food / Math.max(p.nights, 1)))} a day for breakfast, lunch on the mountain, dinner in town and a drink, at ${esc(r.town.split(',')[0])} prices`, 'model'),

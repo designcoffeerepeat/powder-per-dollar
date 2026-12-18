@@ -115,4 +115,12 @@ describe('food and ski rentals', () => {
     expect(one.lodging).toBeLessThan(two.lodging);
     expect(one.total).toBe(one.flight + one.lodging + one.ground + one.lift + one.food + one.rentals);
   });
+
+  it('prices a rental car at the gateway even when a shuttle is cheaper', () => {
+    const o = costOptions(RESORT_BY_ID.vail, { origins: [A.BOS], start: '2027-01-26', nights: 3, group: 2, pass: null, leadDays: 30 }, A).find((x) => x.gateway === 'EGE')!;
+    expect(o.groundType).toBe('shuttle');
+    expect(o.carDailyUsd).toBe(A.EGE.carDailyUsd);
+    expect(o.carRental).toBe(Math.round((A.EGE.carDailyUsd * 4 + 30) / 2 / 5) * 5);
+    expect(o.total).toBe(o.flight + o.lodging + o.ground + o.lift + o.food + o.rentals); // the car is not in the total
+  });
 });
