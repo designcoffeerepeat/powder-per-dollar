@@ -82,9 +82,9 @@ function saveCostOff(set) {
 }
 
 /** One line of the cost breakdown, with a checkbox to count it or leave it out of the total. */
-function costLine(key, label, amount, src, kind, extra = '', title = '') {
-  const on = !costOff().has(key);
-  return `<li data-key="${key}" data-amt="${amount}"${on ? '' : ' class="off"'}><label${title ? ` title="${esc(title)}"` : ''}><input type="checkbox"${on ? ' checked' : ''} aria-label="Count ${esc(label)} in the total" /><span>${label}</span></label><b>${usd(amount)}</b><small class="src src-${kind}">${src}</small>${extra}</li>`;
+function costLine(key, label, amount, src, kind, extra = '', title = '', covered = false) {
+  const on = !covered && !costOff().has(key);
+  return `<li data-key="${key}" data-amt="${amount}"${covered ? ' data-covered' : ''}${on ? '' : ' class="off"'}><label${title ? ` title="${esc(title)}"` : ''}><input type="checkbox"${on ? ' checked' : ''} aria-label="Count ${esc(label)} in the total" /><span>${label}</span></label><b>${usd(amount)}</b><small class="src src-${kind}">${src}</small>${extra}</li>`;
 }
 
 /** Heading total for the checked lines only. */
@@ -106,8 +106,9 @@ function wireCostToggles() {
   list.addEventListener('change', (e) => {
     const li = e.target.closest('li');
     if (!li) return;
+    // A line your pass covers starts unchecked here only; ticking it doesn't change other resorts.
     const off = costOff();
-    if (e.target.checked) off.delete(li.dataset.key); else off.add(li.dataset.key);
+    if ('covered' in li.dataset) { /* not remembered */ } else if (e.target.checked) off.delete(li.dataset.key); else off.add(li.dataset.key);
     saveCostOff(off);
     li.classList.toggle('off', !e.target.checked);
     h2.innerHTML = costTotal(card);
@@ -131,7 +132,11 @@ function costCard(d, best) {
   const passName = best.liftPass ? PASS_OPTIONS[best.liftPass] : null;
   const paid = best.liftDays - best.liftFreeDays;
   const dayPrice = best.liftSource === 'live' ? `the resort's posted ${usd(best.liftDayUsd)} day ticket (checked ${fmtDate(best.liftChecked)})` : `about ${usd(best.liftDayUsd)} a day, an estimate`;
-  const liftSrc = passName
+  // Your pass covers every ski day here: show what tickets would cost, unchecked, so the total leaves them out.
+  const liftCovered = !!passName && paid === 0 && best.liftDays > 0;
+  const liftSrc = liftCovered
+    ? `your ${esc(passName)} pass covers all ${DAY(best.liftDays)}, so lift tickets are left out. Day tickets here are ${dayPrice}`
+    : passName
     ? (paid ? `your ${esc(passName)} pass covers ${DAY(best.liftFreeDays)}; ${DAY(paid)} ${best.liftPass === 'mountain_collective' ? 'at half the window price' : `at ${dayPrice}`}` : `your ${esc(passName)} pass covers all ${DAY(best.liftDays)}`)
     : `${DAY(best.liftDays)} at ${dayPrice}${r.passes.length ? `. Covered by ${r.passes.map((x) => PASS_OPTIONS[x]).join(', ')}` : ''}`;
   const linkTo = (kinds) => d.links.filter((l) => kinds.includes(l.kind)).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('');
@@ -140,7 +145,7 @@ function costCard(d, best) {
     best.mode === 'fly' && best.flight > 0 ? costLine('flight', 'Flight', best.flight, flightSrc, best.flightSource) : best.flightExcluded ? costLine('flight', 'Flight', 0, 'not included: you said flights aren\'t needed', 'pass') : '',
     costLine('lodging', 'Lodging', best.lodging, lodgingSrc, best.lodgingSource, stayLinks),
     costLine('ground', groundLabel, best.ground, groundSrc, 'model'),
-    costLine('lift', 'Lift tickets', best.lift, liftSrc, passName ? 'pass' : best.liftSource),
+    costLine('lift', 'Lift tickets', liftCovered ? Math.round((best.liftDayUsd * best.liftDays) / 5) * 5 : best.lift, liftSrc, passName ? 'pass' : best.liftSource, '', '', liftCovered),
     costLine('rentals', 'Ski rentals', best.rentals, p.ownGear ? 'none: you have your own skis or board' : `estimate: ${DAY(best.liftDays)} at an independent shop in the area, about ${usd(best.rentalShopDay)} a day booked ahead (the resort's own shop is about ${usd(best.rentalResortDay)})`, p.ownGear ? 'pass' : 'model', p.ownGear ? '' : `<span class="cost-links"><a href="https://www.google.com/maps/search/${encodeURIComponent(`ski rental near ${r.name}, ${r.town.split(',').pop().trim()}`)}" target="_blank" rel="noopener">Find ski rental shops nearby</a></span>`),
     costLine('food', 'Food and drink', best.food, `estimate: about ${usd(Math.round(best.food / Math.max(p.nights, 1)))} a day for breakfast, lunch on the mountain, dinner in town and a drink, at ${esc(r.town.split(',')[0])} prices`, 'model'),
   ].join('');
