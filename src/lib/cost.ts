@@ -57,7 +57,7 @@ const round5 = (x: number) => Math.round(x / 5) * 5;
 export const KM_PER_MILE = 1.609;
 export const DRIVE_MAX_ROAD_KM = 500;
 const ROAD_FACTOR = 1.3; // straight line to road distance
-const COST_PER_CAR_KM = 0.2; // fuel plus wear, USD
+const COST_PER_CAR_KM = 0.08; // gas only, USD: about 25 mpg at $3.10 a gallon (13 cents a mile)
 const RENTAL_SLEEPS = 6;
 
 /**
