@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { AIRPORT_BY_IATA, HOME_CHOICES, originAirports } from './data/airports';
 import { CONTINENT_LABELS, REGION_LABELS, RESORTS, RESORT_BY_ID, continentOf, midElevation, stateOf, type Region } from './data/resorts';
 import { MOUNTAIN_REPORTS } from './data/mountain-reports';
-import { TRAIL_MAPS } from './data/trail-maps';
+import { trailMapFor } from './lib/trail-maps';
 import { OUTLOOK } from './data/outlook';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
@@ -192,7 +192,7 @@ app.get('/api/resort/:id', async (c) => {
       outlook: { phase: OUTLOOK.phase, updated: OUTLOOK.updated, summary: OUTLOOK.summary[resort.region] },
       terrain: lifts?.resorts[resort.id] ? { checkedAt: lifts.checkedAt, ...lifts.resorts[resort.id] } : null,
       conditions: conditionLinks(resort),
-      trailMap: TRAIL_MAPS[resort.id] ?? null,
+      trailMap: trailMapFor(resort.id, resort.name, MOUNTAIN_REPORTS[resort.id] ?? null),
     });
   } catch (e) {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
