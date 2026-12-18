@@ -26,4 +26,10 @@ describe('search defaults', () => {
     const p = parseSearch(new URLSearchParams('origin=JFK'), '2026-12-13');
     expect(p).toMatchObject({ start: '2026-12-27', nights: 5, group: 1, pass: [], regions: [] });
   });
+
+  it('allows one-night trips and still rejects zero or more than 10', () => {
+    expect(parseSearch(new URLSearchParams('origin=JFK&nights=1'), '2026-12-13').nights).toBe(1);
+    expect(() => parseSearch(new URLSearchParams('origin=JFK&nights=0'), '2026-12-13')).toThrow(/1 to 10/);
+    expect(() => parseSearch(new URLSearchParams('origin=JFK&nights=11'), '2026-12-13')).toThrow(/1 to 10/);
+  });
 });

@@ -112,7 +112,7 @@ function costCard(d, best) {
     ? `real Google Hotels prices for your dates, checked ${fmtDate(best.lodgingChecked)}: middle hotel ${usd(best.lodgingNightly)} a night with taxes; ${stay}`
     : best.lodgingSource === 'resort'
       ? `based on ${best.lodgingSamples} real Google Hotels searches here, adjusted for your dates: about ${usd(best.lodgingNightly)} a night; ${stay}`
-      : `estimate: ${stay}, ${p.nights} nights${best.peakLabel ? `, ${esc(best.peakLabel)} pricing` : ''}`;
+      : `estimate: ${stay}, ${p.nights} night${p.nights === 1 ? '' : 's'}${best.peakLabel ? `, ${esc(best.peakLabel)} pricing` : ''}`;
   const groundLabel = best.groundType === 'rental car' ? 'Rental car' : best.groundType === 'shuttle' ? 'Shuttle' : 'Gas';
   const groundSrc = best.groundType === 'rental car' ? `estimate: ${p.nights + 1} days at ${esc(best.gateway)}${p.group > 1 ? `, split ${p.group} ways` : ''}` : best.groundType === 'shuttle' ? `estimate: round trip from ${esc(best.gateway)}` : `estimate: gas for the round trip, about ${metric() ? '8 cents a km' : '13 cents a mile'}${p.group > 1 ? `, split ${p.group} ways` : ''}`;
   const passName = best.liftPass ? PASS_OPTIONS[best.liftPass] : null;
@@ -149,7 +149,7 @@ function tripForm(p, r) {
       <form id="trip-form">
         <label class="tf-home">Home airport<select name="origin" aria-label="Home airport"><option value="${esc(p.origin)}">${esc(p.origin)}</option></select></label>
         <label>Arrive<input type="date" name="start" value="${esc(p.start)}" min="${addDays(today, 1)}" max="${addDays(today, 180)}" required /></label>
-        <label>Nights<input type="number" name="nights" value="${p.nights}" min="2" max="10" inputmode="numeric" required /></label>
+        <label>Nights<input type="number" name="nights" value="${p.nights}" min="1" max="10" inputmode="numeric" required /></label>
         <label>People<input type="number" name="group" value="${p.group}" min="1" max="8" inputmode="numeric" required /></label>
         <label class="tf-check"><input type="checkbox" name="noflight" value="1"${p.noFlight ? ' checked' : ''} /> Flights not needed <span>(driving, or already have them)</span></label>
         <label class="tf-check"><input type="checkbox" name="owngear" value="1"${p.ownGear ? ' checked' : ''} /> I have my own skis or board <span>(no rentals)</span></label>
@@ -175,7 +175,7 @@ async function wireTripForm() {
   form.addEventListener('change', async () => {
     const f = form.elements;
     const status = form.querySelector('.tf-status');
-    if (!form.checkValidity()) { status.textContent = 'Pick an arrival date from tomorrow up to 6 months out, 2 to 10 nights and 1 to 8 people.'; return; }
+    if (!form.checkValidity()) { status.textContent = 'Pick an arrival date from tomorrow up to 6 months out, 1 to 10 nights and 1 to 8 people.'; return; }
     const list = [...form.querySelectorAll('input[name=pass]:checked')].map((x) => x.value);
     q.set('origin', f.origin.value);
     q.set('start', f.start.value);
@@ -219,7 +219,7 @@ async function main() {
   $('#main').innerHTML = `
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
     <div class="loc-row">${locTag(r)}</div>
-    <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} nights, ${p.group} ${p.group === 1 ? 'person' : 'people'}${r.website ? ` · <a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a>` : ''}${r.mountainReport ? ` · <a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a>` : ''}</p>
+    <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}${r.website ? ` · <a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a>` : ''}${r.mountainReport ? ` · <a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a>` : ''}</p>
     ${terrainTop(d.terrain)}
     <div class="grid2">
       <section class="panel"><h2>Snow score: ${s.score} / 100</h2>
