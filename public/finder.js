@@ -399,7 +399,7 @@ async function mountAccount(box) {
 }
 
 let dataPromise = null;
-const resortsData = () => (dataPromise ??= api('/api/resorts').catch(() => null));
+export const resortsData = () => (dataPromise ??= api('/api/resorts').catch(() => null));
 
 /**
  * The settings panel's home picker. A change is saved and announced as a cancelable 'homechange' event on
@@ -425,3 +425,7 @@ async function mountHome(sel) {
 }
 
 mount();
+
+// The floating trip settings bar, on pages that price or link trips: search results, resorts,
+// All mountains and area pages.
+if (/^\/(index(\.html)?|resort(\.html)?|mountains(\.html)?)?$/.test(location.pathname)) import('./tripbar.js');

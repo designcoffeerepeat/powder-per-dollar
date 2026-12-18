@@ -217,6 +217,22 @@ async function wireTripForm() {
   });
 }
 
+// The floating trip settings bar (tripbar.js) has already saved the trip; reprice in place.
+window.addEventListener('tripsettings', (e) => {
+  e.preventDefault();
+  const t = e.detail;
+  q.set('origin', t.origin);
+  q.set('start', t.start);
+  q.set('nights', String(t.nights));
+  q.set('group', String(t.group));
+  q.set('pass', t.pass.length ? t.pass.join(',') : 'none');
+  if (t.noflight) q.set('noflight', '1'); else q.delete('noflight');
+  if (t.owngear) q.set('owngear', '1'); else q.delete('owngear');
+  history.replaceState(null, '', '/resort?' + new URLSearchParams([['id', id], ...q]));
+  $('#back').href = '/?' + q;
+  main();
+});
+
 async function main() {
   let d;
   try {

@@ -152,6 +152,8 @@ async function init() {
   $('#reset').addEventListener('click', () => { apply({}); render(); });
   // Links carry the home city, so redraw them when it changes.
   window.addEventListener('homechange', (e) => { e.preventDefault(); render(); });
+  // The floating trip settings bar saves the trip; the resort links pick it up.
+  window.addEventListener('tripsettings', (e) => { e.preventDefault(); render(); });
   render();
 }
 init();
