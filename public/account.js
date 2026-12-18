@@ -37,7 +37,7 @@ function authView(mode = 'login', message = '') {
       <form class="auth-form" id="auth" novalidate>
         <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24" /></label>
         <label>Password<input name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required minlength="${signup ? 10 : 1}" maxlength="200" /></label>
-        ${signup ? `<label>Access code<input name="accessCode" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="200" /></label>
+        ${signup ? `<label><span class="label-row">Access code <small class="label-hint">contact MxK</small></span><input name="accessCode" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="200" /></label>
         <p class="note">Usernames are 3 to 24 letters, numbers, dots, dashes or underscores. Passwords need at least 10 characters. You need an access code from the Powdayz admin to create an account. Powdayz has room for ${info.maxAccounts} accounts. We do not ask for your email, so write your password down: there is no reset link.</p>` : ''}
         <p class="form-msg" role="alert">${esc(message)}</p>
         <button type="submit">${signup ? 'Create account' : 'Log in'}</button>
