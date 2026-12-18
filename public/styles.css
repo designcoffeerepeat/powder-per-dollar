@@ -344,6 +344,13 @@ header.site .set-links a { text-decoration: underline; text-decoration-color: va
 .trip-cost .cost-lines { list-style: none; margin: 4px 0 14px; padding: 0; display: grid; gap: 0; }
 .trip-cost .cost-lines li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--hair); }
 .trip-cost .cost-lines li:last-child { border-bottom: 0; }
+.trip-cost .cost-lines label { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.trip-cost .cost-lines label input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ink); cursor: pointer; }
+.trip-cost .cost-lines li.off > label span, .trip-cost .cost-lines li.off > b { color: var(--muted); }
+.trip-cost .cost-lines li.off > b { text-decoration: line-through; }
+.trip-cost .cost-lines li > small, .trip-cost .cost-lines li > .cost-links { margin-left: 28px; }
+.trip-cost .cost-left { font-size: 0.55em; font-weight: 500; vertical-align: middle; }
+.trip-cost .cost-tip { margin: 8px 0 0; }
 .trip-cost .cost-lines b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .trip-cost .cost-lines small { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .trip-cost .cost-lines small.src-live, .trip-cost .cost-lines small.src-pass { color: var(--good); }

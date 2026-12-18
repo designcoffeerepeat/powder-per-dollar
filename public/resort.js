@@ -59,9 +59,46 @@ function terrainTop(t) {
 
 const DAY = (n) => `${n} day${n === 1 ? '' : 's'}`;
 
-/** One line of the cost breakdown: what it is, the price, and where the price comes from. */
-function costLine(label, amount, src, kind, extra = '') {
-  return `<li><span>${label}</span><b>${usd(amount)}</b><small class="src src-${kind}">${src}</small>${extra}</li>`;
+/** Cost lines the user unchecked, kept in this browser so every resort page leaves out the same parts. */
+const COST_OFF_KEY = 'trip-cost-off';
+function costOff() {
+  try { return new Set(JSON.parse(localStorage.getItem(COST_OFF_KEY) || '[]')); } catch { return new Set(); }
+}
+function saveCostOff(set) {
+  try { localStorage.setItem(COST_OFF_KEY, JSON.stringify([...set])); } catch { /* storage blocked */ }
+}
+
+/** One line of the cost breakdown, with a checkbox to count it or leave it out of the total. */
+function costLine(key, label, amount, src, kind, extra = '', title = '') {
+  const on = !costOff().has(key);
+  return `<li data-key="${key}" data-amt="${amount}"${on ? '' : ' class="off"'}><label${title ? ` title="${esc(title)}"` : ''}><input type="checkbox"${on ? ' checked' : ''} aria-label="Count ${esc(label)} in the total" /><span>${label}</span></label><b>${usd(amount)}</b><small class="src src-${kind}">${src}</small>${extra}</li>`;
+}
+
+/** Heading total for the checked lines only. */
+function costTotal(card) {
+  const lis = [...card.querySelectorAll('.cost-lines li')];
+  const on = lis.filter((li) => li.querySelector('input').checked);
+  const total = on.reduce((t, li) => t + Number(li.dataset.amt), 0);
+  const left = lis.length - on.length;
+  return `Trip cost: ${usd(total)} per person${left ? ` <span class="cost-left">(${left} ${left === 1 ? 'part' : 'parts'} left out)</span>` : ''}`;
+}
+
+/** Checking or unchecking a line updates the total and is remembered for other resorts. */
+function wireCostToggles() {
+  const card = $('.trip-cost');
+  const list = card?.querySelector('.cost-lines');
+  if (!list) return;
+  const h2 = card.querySelector('h2');
+  h2.innerHTML = costTotal(card);
+  list.addEventListener('change', (e) => {
+    const li = e.target.closest('li');
+    if (!li) return;
+    const off = costOff();
+    if (e.target.checked) off.delete(li.dataset.key); else off.add(li.dataset.key);
+    saveCostOff(off);
+    li.classList.toggle('off', !e.target.checked);
+    h2.innerHTML = costTotal(card);
+  });
 }
 
 /** "Trip cost" card: the cheapest way to go, split into its parts, with the trip settings to change. */
@@ -76,8 +113,9 @@ function costCard(d, best) {
     : best.lodgingSource === 'resort'
       ? `based on ${best.lodgingSamples} real Google Hotels searches here, adjusted for your dates: about ${usd(best.lodgingNightly)} a night; ${stay}`
       : `estimate: ${stay}, ${p.nights} nights${best.peakLabel ? `, ${esc(best.peakLabel)} pricing` : ''}`;
-  const groundLabel = best.groundType === 'rental car' ? 'Rental car' : best.groundType === 'shuttle' ? 'Shuttle' : 'Gas and wear';
-  const groundSrc = best.groundType === 'rental car' ? `estimate: ${p.nights + 1} days at ${esc(best.gateway)}${p.group > 1 ? `, split ${p.group} ways` : ''}` : best.groundType === 'shuttle' ? `estimate: round trip from ${esc(best.gateway)}` : 'estimate: about 20 cents a km';
+  const groundLabel = best.groundType === 'rental car' ? 'Rental car' : best.groundType === 'shuttle' ? 'Shuttle' : 'Driving: gas and car upkeep';
+  const groundSrc = best.groundType === 'rental car' ? `estimate: ${p.nights + 1} days at ${esc(best.gateway)}${p.group > 1 ? `, split ${p.group} ways` : ''}` : best.groundType === 'shuttle' ? `estimate: round trip from ${esc(best.gateway)}` : `estimate: about ${metric() ? '20 cents a km' : '32 cents a mile'} round trip for gas plus tires, oil, maintenance and the car's lost value from the extra miles${p.group > 1 ? `, split ${p.group} ways` : ''}`;
+  const groundTitle = best.groundType === 'own car' ? 'Car upkeep is what the extra miles cost your car beyond gas: tires, oil changes, brakes and resale value.' : '';
   const passName = best.liftPass ? PASS_OPTIONS[best.liftPass] : null;
   const paid = best.liftDays - best.liftFreeDays;
   const dayPrice = best.liftSource === 'live' ? `the resort's posted ${usd(best.liftDayUsd)} day ticket (checked ${fmtDate(best.liftChecked)})` : `about ${usd(best.liftDayUsd)} a day, an estimate`;
@@ -87,15 +125,16 @@ function costCard(d, best) {
   const linkTo = (kinds) => d.links.filter((l) => kinds.includes(l.kind)).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('');
   const stayLinks = `<span class="cost-links"><span>Hotels:</span>${linkTo(['hotel'])}<span>Rentals:</span>${linkTo(['home'])}</span>`;
   const lines = [
-    best.mode === 'fly' && best.flight > 0 ? costLine('Flight', best.flight, flightSrc, best.flightSource) : best.flightExcluded ? costLine('Flight', 0, 'not included: you said flights aren\'t needed', 'pass') : '',
-    costLine('Lodging', best.lodging, lodgingSrc, best.lodgingSource, stayLinks),
-    costLine(groundLabel, best.ground, groundSrc, 'model'),
-    costLine('Lift tickets', best.lift, liftSrc, passName ? 'pass' : best.liftSource),
-    costLine('Ski rentals', best.rentals, p.ownGear ? 'none: you have your own skis or board' : `estimate: ${DAY(best.liftDays)} at an independent shop in the area, about ${usd(best.rentalShopDay)} a day booked ahead (the resort's own shop is about ${usd(best.rentalResortDay)})`, p.ownGear ? 'pass' : 'model', p.ownGear ? '' : `<span class="cost-links"><a href="https://www.google.com/maps/search/${encodeURIComponent(`ski rental near ${r.name}, ${r.town.split(',').pop().trim()}`)}" target="_blank" rel="noopener">Find ski rental shops nearby</a></span>`),
-    costLine('Food and drink', best.food, `estimate: about ${usd(Math.round(best.food / Math.max(p.nights, 1)))} a day for breakfast, lunch on the mountain, dinner in town and a drink, at ${esc(r.town.split(',')[0])} prices`, 'model'),
+    best.mode === 'fly' && best.flight > 0 ? costLine('flight', 'Flight', best.flight, flightSrc, best.flightSource) : best.flightExcluded ? costLine('flight', 'Flight', 0, 'not included: you said flights aren\'t needed', 'pass') : '',
+    costLine('lodging', 'Lodging', best.lodging, lodgingSrc, best.lodgingSource, stayLinks),
+    costLine('ground', groundLabel, best.ground, groundSrc, 'model', '', groundTitle),
+    costLine('lift', 'Lift tickets', best.lift, liftSrc, passName ? 'pass' : best.liftSource),
+    costLine('rentals', 'Ski rentals', best.rentals, p.ownGear ? 'none: you have your own skis or board' : `estimate: ${DAY(best.liftDays)} at an independent shop in the area, about ${usd(best.rentalShopDay)} a day booked ahead (the resort's own shop is about ${usd(best.rentalResortDay)})`, p.ownGear ? 'pass' : 'model', p.ownGear ? '' : `<span class="cost-links"><a href="https://www.google.com/maps/search/${encodeURIComponent(`ski rental near ${r.name}, ${r.town.split(',').pop().trim()}`)}" target="_blank" rel="noopener">Find ski rental shops nearby</a></span>`),
+    costLine('food', 'Food and drink', best.food, `estimate: about ${usd(Math.round(best.food / Math.max(p.nights, 1)))} a day for breakfast, lunch on the mountain, dinner in town and a drink, at ${esc(r.town.split(',')[0])} prices`, 'model'),
   ].join('');
   return `<section class="panel trip-cost"><h2>Trip cost: ${usd(best.total)} per person</h2>
         <p class="note">${route}, ${fmtDate(p.start)} to ${fmtDate(addDays(p.start, p.nights))}, ${p.group} ${p.group === 1 ? 'person' : 'people'}.${d.options.length > 1 ? ` Cheapest of ${d.options.length} ways to go; all are compared below.` : ''}</p>
+        <p class="note cost-tip">Uncheck anything you already have covered and the total updates.</p>
         <ul class="cost-lines">${lines}</ul>
         <p class="note">${esc(r.carNote)} Car: ${r.carNeeded === 'no' ? 'not needed' : r.carNeeded}.</p>
         ${tripForm(p, r)}
@@ -209,6 +248,7 @@ async function main() {
       <section class="panel"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>
     </div>`;
   saveButton(r);
+  wireCostToggles();
   wireTripForm();
 }
 
