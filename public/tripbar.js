@@ -173,7 +173,7 @@ function mount() {
     refresh(); // after the page has taken the new settings
     if (handled) return;
     const q = new URLSearchParams(location.search);
-    if (q.has('origin') || q.has('start') || location.pathname.startsWith('/pow/resort')) {
+    if (q.has('origin') || q.has('start') || location.pathname.startsWith('/resort')) {
       location.search = withTrip(q, t).toString();
     }
   });

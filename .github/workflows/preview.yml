@@ -31,3 +31,16 @@ jobs:
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' upload.log | grep "^https://$alias-" | head -1)
           echo "Preview URL: ${url:-see log above}"
           echo "### Preview: ${url:-see log}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Pages preview
+        if: steps.token.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          echo "export const BUILD = '${GITHUB_SHA}';" > src/build.ts
+          cd pages
+          npx wrangler pages project list | grep -q ' powder-per-dollar ' || npx wrangler pages project create powder-per-dollar --production-branch main
+          npx wrangler pages deploy --branch "$BRANCH" --commit-hash "$GITHUB_SHA" --commit-dirty=true 2>&1 | tee pages.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' pages.log | tail -1)
+          echo "### Pages preview: ${url:-see log}" >> "$GITHUB_STEP_SUMMARY"

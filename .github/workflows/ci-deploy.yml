@@ -37,3 +37,14 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Same site on Cloudflare Pages, served at https://pow.mx-k.com through a CNAME at DreamHost.
+      - name: Deploy to Cloudflare Pages
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          echo "export const BUILD = '${GITHUB_SHA}';" > src/build.ts
+          cd pages
+          npx wrangler pages project list | grep -q ' powder-per-dollar ' || npx wrangler pages project create powder-per-dollar --production-branch main
+          npx wrangler pages deploy --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,6 +1,6 @@
 // Phone app: a short first-run interview, then one control (which weeks you can go)
 // and one answer (the #1 trip for those weeks). Settings live in localStorage on the device.
-import { api, esc, fmtDate, snow, snowShort, usd } from '/pow/common.js';
+import { api, esc, fmtDate, snow, snowShort, usd } from '/common.js';
 
 const KEY = 'ppd.app.v1';
 const root = document.getElementById('root');
@@ -69,7 +69,7 @@ const today = () => meta?.today || localToday();
 
 async function boot() {
   try {
-    meta = await api('/pow/api/meta');
+    meta = await api('/api/meta');
   } catch (e) {
     root.innerHTML = `<div class="screen"><div class="error">Could not load ski data: ${esc(e.message)}</div></div>`;
     return;
@@ -256,7 +256,7 @@ async function loadPick() {
   if (state.noFlight) q.set('noflight', '1');
   if (state.ownGear) q.set('owngear', '1');
   try {
-    const data = await api('/pow/api/pick?' + q);
+    const data = await api('/api/pick?' + q);
     if (seq !== pickSeq) return;
     box.innerHTML = renderPick(data, q);
     root.querySelector('#foot').innerHTML = footer(data);
@@ -328,7 +328,7 @@ function renderPick(data, q) {
     state.ownGear ? null : ['Ski rentals (est.)', c.rentals],
     ['Food and drink (est.)', c.food],
   ].filter(Boolean);
-  const runners = data.runnersUp.map((r) => `<a class="runner" href="/pow/resort?${new URLSearchParams({ id: r.resort.id, origin: q.get('origin'), start: r.start, nights: q.get('nights'), group: q.get('group'), pass: q.get('pass'), ...(q.get('noflight') ? { noflight: '1' } : {}), ...(q.get('owngear') ? { owngear: '1' } : {}) })}">
+  const runners = data.runnersUp.map((r) => `<a class="runner" href="/resort?${new URLSearchParams({ id: r.resort.id, origin: q.get('origin'), start: r.start, nights: q.get('nights'), group: q.get('group'), pass: q.get('pass'), ...(q.get('noflight') ? { noflight: '1' } : {}), ...(q.get('owngear') ? { owngear: '1' } : {}) })}">
       <span><b>${esc(r.resort.name)}</b><small>${esc(r.resort.regionLabel)} · ${short(r.start)} to ${short(r.end)}</small></span>
       <span class="r-price">${usd(r.cost.total)}<small>snow ${r.snow.score}</small></span>
     </a>`).join('');
@@ -356,7 +356,7 @@ function renderPick(data, q) {
         ${data.group > 1 ? `<tr><td>For ${data.group} people</td><td>${usd(c.total * data.group)}</td></tr>` : ''}</table>
       <p class="muted small">${{ live: 'Flight is a real Google Flights fare.', route: 'Flight is an estimate from real fares for other dates.', model: 'Flight is an estimate.' }[c.flightSource] || ''} ${c.lodgingSource && c.lodgingSource !== 'model' ? 'Hotel is from real Google Hotels prices.' : 'Lodging is an estimate.'} Car prices are estimates. Check the booking sites before you buy.</p>
     </details>
-    <a class="full" href="/pow/resort?${detail}">Full forecast, webcams and details</a>
+    <a class="full" href="/resort?${detail}">Full forecast, webcams and details</a>
   </article>
   ${runners ? `<h3 class="also">Also good</h3><div class="runners">${runners}</div>` : ''}`;
 }
@@ -367,7 +367,7 @@ function footer(data) {
     const h = Math.round((Date.now() - Date.parse(iso)) / 36e5);
     return h < 1 ? 'just now' : h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
   };
-  return `Snow updated ${age(data.generatedAt)}${data.faresUpdatedAt ? ` · flights ${age(data.faresUpdatedAt)}` : ''}. <a href="/pow/?full=1">Full site</a> · <a href="/pow/about">How it works</a> · <a href="/pow/terms">Terms</a> · <a href="/pow/privacy">Privacy</a>`;
+  return `Snow updated ${age(data.generatedAt)}${data.faresUpdatedAt ? ` · flights ${age(data.faresUpdatedAt)}` : ''}. <a href="/?full=1">Full site</a> · <a href="/about">How it works</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>`;
 }
 
 // ---------- Install hint (iPhone Safari has no install prompt) ----------
@@ -380,7 +380,7 @@ function installHint() {
 }
 
 function registerSW() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/pow/app/sw.js', { scope: '/pow/app/' }).catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(() => {});
 }
 
 boot();

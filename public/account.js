@@ -52,7 +52,7 @@ function authView(mode = 'login', message = '') {
     const body = { username: form.username.value, password: form.password.value };
     if (signup) body.accessCode = form.accessCode.value;
     try {
-      me = (await send('POST', `/pow/api/account/${signup ? 'signup' : 'login'}`, body)).account;
+      me = (await send('POST', `/api/account/${signup ? 'signup' : 'login'}`, body)).account;
       await afterLogin();
     } catch (err) {
       form.querySelector('.form-msg').textContent = err.message;
@@ -64,7 +64,7 @@ function authView(mode = 'login', message = '') {
 
 async function afterLogin() {
   if (pendingSave && !me.favorites.includes(pendingSave)) {
-    try { me = (await send('POST', `/pow/api/account/favorites/${encodeURIComponent(pendingSave)}`)).account; } catch { /* unknown id: ignore */ }
+    try { me = (await send('POST', `/api/account/favorites/${encodeURIComponent(pendingSave)}`)).account; } catch { /* unknown id: ignore */ }
   }
   if (pendingSave) history.replaceState(null, '', location.pathname);
   await homeView();
@@ -111,7 +111,7 @@ const chip = (l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener"${l.n
 
 function card(m, checkedAt, trip) {
   const passes = m.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
-  const page = `/pow/resort?id=${encodeURIComponent(m.id)}&${trip}`;
+  const page = `/resort?id=${encodeURIComponent(m.id)}&${trip}`;
   const n = esc(m.name);
   return `<article class="fav-card" data-id="${esc(m.id)}" data-name="${n}">
     <div class="fav-head">
@@ -145,7 +145,7 @@ async function renderCards() {
   }
   grid.setAttribute('aria-busy', 'true');
   try {
-    const d = await api(`/pow/api/cards?ids=${me.favorites.map(encodeURIComponent).join(',')}`);
+    const d = await api(`/api/cards?ids=${me.favorites.map(encodeURIComponent).join(',')}`);
     const trip = tripQuery();
     grid.innerHTML = d.cards.map((m) => card(m, d.terrainCheckedAt, trip)).join('');
     $('#fav-meta').textContent = `${d.cards.length} saved · snow data updated ${ago(d.generatedAt)}${d.terrainCheckedAt ? ` · lift reports checked ${ago(d.terrainCheckedAt)}` : ''}`;
@@ -207,7 +207,7 @@ async function homeView() {
     if (!b) return;
     b.disabled = true;
     try {
-      me = (await send('DELETE', `/pow/api/account/favorites/${encodeURIComponent(b.dataset.remove)}`)).account;
+      me = (await send('DELETE', `/api/account/favorites/${encodeURIComponent(b.dataset.remove)}`)).account;
       b.closest('.fav-card').remove();
       if (!me.favorites.length) await renderCards();
       $('#fav-add').outerHTML = addBox();
@@ -218,7 +218,7 @@ async function homeView() {
   wirePrefs($('#acct-prefs'));
 
   $('#logout').addEventListener('click', async () => {
-    await send('POST', '/pow/api/account/logout', {}).catch(() => {});
+    await send('POST', '/api/account/logout', {}).catch(() => {});
     me = null;
     authView('login');
   });
@@ -228,7 +228,7 @@ async function homeView() {
     e.preventDefault();
     const msg = pw.querySelector('.form-msg');
     try {
-      await send('POST', '/pow/api/account/password', { current: pw.current.value, password: pw.password.value });
+      await send('POST', '/api/account/password', { current: pw.current.value, password: pw.password.value });
       pw.reset();
       msg.textContent = 'Password changed. Other devices are logged out.';
     } catch (err) { msg.textContent = err.message; }
@@ -240,7 +240,7 @@ async function homeView() {
     const btn = del.querySelector('button');
     if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.textContent = 'Press again to delete for good'; return; }
     try {
-      await send('DELETE', '/pow/api/account', { password: del.password.value });
+      await send('DELETE', '/api/account', { password: del.password.value });
       me = null;
       authView('signup', 'Your account was deleted.');
     } catch (err) { del.querySelector('.form-msg').textContent = err.message; btn.dataset.armed = ''; btn.textContent = 'Delete my account'; }
@@ -264,7 +264,7 @@ function wireAddBox() {
     if (!r) { msg.textContent = 'Pick a mountain from the list.'; return; }
     if (me.favorites.includes(r.id)) { msg.textContent = `${r.name} is already saved.`; return; }
     try {
-      me = (await send('POST', `/pow/api/account/favorites/${encodeURIComponent(r.id)}`)).account;
+      me = (await send('POST', `/api/account/favorites/${encodeURIComponent(r.id)}`)).account;
       add.outerHTML = addBox();
       wireAddBox();
       await renderCards();
@@ -283,7 +283,7 @@ function saveOrder(grid) {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
-      me = (await send('PUT', '/pow/api/account/favorites', { ids })).account;
+      me = (await send('PUT', '/api/account/favorites', { ids })).account;
       $('#fav-status').textContent = 'Order saved.';
     } catch (err) {
       $('#fav-status').textContent = `Could not save the order: ${err.message}`;
@@ -355,7 +355,7 @@ async function loadAdmin() {
   const draw = (d) => {
     box.innerHTML = adminTable(d);
   };
-  try { draw(await send('GET', '/pow/api/admin/accounts')); } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  try { draw(await send('GET', '/api/admin/accounts')); } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-del]');
     if (!b) return;
@@ -367,7 +367,7 @@ async function loadAdmin() {
       return;
     }
     b.disabled = true;
-    try { draw(await send('DELETE', `/pow/api/admin/accounts/${encodeURIComponent(b.dataset.del)}`)); } catch (err) { box.querySelector('.form-msg').textContent = err.message; b.disabled = false; }
+    try { draw(await send('DELETE', `/api/admin/accounts/${encodeURIComponent(b.dataset.del)}`)); } catch (err) { box.querySelector('.form-msg').textContent = err.message; b.disabled = false; }
   });
 }
 
@@ -375,7 +375,7 @@ async function loadAdmin() {
 
 async function init() {
   try {
-    const [acct, list] = await Promise.all([send('GET', '/pow/api/account'), api('/pow/api/resorts')]);
+    const [acct, list] = await Promise.all([send('GET', '/api/account'), api('/api/resorts')]);
     info = acct;
     me = acct.account;
     resorts = list.resorts;
