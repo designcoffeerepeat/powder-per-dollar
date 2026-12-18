@@ -2,21 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Powdayz</title>
-  <meta name="description" content="Your single best ski trip for the weeks you can go." />
-  <meta name="theme-color" content="#191a23" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Powdayz" />
-  <link rel="manifest" href="/app/manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/app/icons/icon-192.png" />
-  <link rel="stylesheet" href="/app/app.css" />
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href="/" />
+  <!-- The phone app moved into the main site. Saved answers carry over in /common.js. -->
+  <script>
+    try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }); } catch (e) {}
+    location.replace('/');
+  </script>
+  <meta http-equiv="refresh" content="0; url=/" />
 </head>
-<body>
-  <div id="root" class="app"><div class="loading">Loading...</div></div>
-  <script type="module" src="/app/app.js"></script>
-</body>
+<body><p><a href="/">Go to Powdayz</a></p></body>
 </html>
