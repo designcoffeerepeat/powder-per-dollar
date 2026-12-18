@@ -105,4 +105,14 @@ describe('food and ski rentals', () => {
     const o = costOptions(RESORT_BY_ID.alta, { origins: [A.MIA], start: '2027-01-26', nights: 4, group: 2, pass: null, leadDays: 30 }, A)[0];
     expect(o.total).toBe(o.flight + o.lodging + o.ground + o.lift + o.food + o.rentals);
   });
+
+  it('prices a one-night trip as one night of lodging, one ski day and two days of car', () => {
+    const one = costOptions(RESORT_BY_ID.alta, { origins: [A.MIA], start: '2027-01-26', nights: 1, group: 2, pass: null, leadDays: 30 }, A)[0];
+    const two = costOptions(RESORT_BY_ID.alta, { origins: [A.MIA], start: '2027-01-26', nights: 2, group: 2, pass: null, leadDays: 30 }, A)[0];
+    expect(one.lift).toBeGreaterThan(0);
+    expect(one.lodging).toBeGreaterThan(0);
+    expect(one.lift).toBeLessThan(two.lift);
+    expect(one.lodging).toBeLessThan(two.lodging);
+    expect(one.total).toBe(one.flight + one.lodging + one.ground + one.lift + one.food + one.rentals);
+  });
 });

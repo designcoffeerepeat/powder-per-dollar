@@ -13,7 +13,7 @@ Readers (set FARE_READERS, comma separated, tried in order):
   travelpayouts   Aviasales Data API (free Travelpayouts account; token in TRAVELPAYOUTS_TOKEN).
                   Real round-trip fares that Aviasales users found in the last 48 hours. When the
                   token is set it runs first, and a month sweep per route adds every cached fare
-                  with a 2 to 10 night stay.
+                  with a 1 to 10 night stay.
 With FARE_COMPARE=1 every reader runs on every route, for checking that they agree.
 """
 
@@ -118,7 +118,7 @@ def read_travelpayouts(item: dict) -> int | None:
 
 
 def travelpayouts_sweep(plan: list[dict]) -> list[dict]:
-    """Every cached round trip of 2 to 10 nights on each planned route, this month and the next two."""
+    """Every cached round trip of 1 to 10 nights on each planned route, this month and the next two."""
     if not TP_TOKEN:
         return []
     today = date.today()
@@ -137,7 +137,7 @@ def travelpayouts_sweep(plan: list[dict]) -> list[dict]:
                 dep, back = x["departure_at"][:10], x["return_at"][:10]
                 n = (date.fromisoformat(back) - date.fromisoformat(dep)).days
                 usd = int(x["price"])
-                if dep > today.isoformat() and 2 <= n <= 10 and MIN_USD <= usd <= MAX_USD:
+                if dep > today.isoformat() and 1 <= n <= 10 and MIN_USD <= usd <= MAX_USD:
                     best[(dep, n)] = min(usd, best.get((dep, n), usd))
             for (dep, n), usd in best.items():
                 out.append({"key": f"{o}-{d}", "d": dep, "n": n, "usd": usd, "at": now, "via": "travelpayouts"})

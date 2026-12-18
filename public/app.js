@@ -224,7 +224,7 @@ async function loadWeek(origin) {
   try {
     const w = await api(`/api/week?origin=${encodeURIComponent(origin)}`);
     weekSel.value = w.origin;
-    $('#week-note').textContent = `Arriving ${fmtDate(w.from)} to ${fmtDate(w.to)} · ${w.nights} nights, ${w.group} people`;
+    $('#week-note').textContent = `Arriving ${fmtDate(w.from)} to ${fmtDate(w.to)} · ${w.nights} night${w.nights === 1 ? '' : 's'}, ${w.group} people`;
     if (!w.picks.length) {
       box.innerHTML = '<div class="empty">No resort has enough snow for a good trip this week. Try the full search below.</div>';
       return;

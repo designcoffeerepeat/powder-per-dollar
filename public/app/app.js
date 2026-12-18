@@ -13,6 +13,7 @@ const PASSES = [
   { id: 'none', label: 'No pass' },
 ];
 const LENGTHS = [
+  { nights: 1, label: 'Overnight', sub: '1 night' },
   { nights: 3, label: 'Long weekend', sub: '3 nights' },
   { nights: 5, label: 'Most of a week', sub: '5 nights' },
   { nights: 7, label: 'Full week', sub: '7 nights' },
@@ -167,7 +168,7 @@ function showMain() {
   const home = meta.origins.find((o) => o.iata === state.origin);
   root.innerHTML = `<div class="screen main">
     <header class="bar">
-      <div><div class="brand">Powdayz</div><div class="who">${esc(home?.name ?? state.origin)} · ${esc(passText)} · ${state.group} ${state.group === 1 ? 'person' : 'people'} · ${state.nights} nights${state.noFlight ? ' · no flights' : ''}${state.ownGear ? ' · own skis' : ''}</div></div>
+      <div><div class="brand">Powdayz</div><div class="who">${esc(home?.name ?? state.origin)} · ${esc(passText)} · ${state.group} ${state.group === 1 ? 'person' : 'people'} · ${state.nights} night${state.nights === 1 ? '' : 's'}${state.noFlight ? ' · no flights' : ''}${state.ownGear ? ' · own skis' : ''}</div></div>
       <button type="button" class="ghost icon" id="edit" aria-label="Change your answers">Edit</button>
     </header>
     ${installHint()}
@@ -292,7 +293,7 @@ function reasons(p, data) {
     out.push({ k: 'travel', t: `Round trip ${esc(c.from ?? state.origin)} to ${esc(c.gateway)} for ${usd(c.flight)} (${src}), then ${hrs(c.transferMin)} to the slopes${c.groundType === 'shuttle' ? ' by shuttle' : ''}` });
   }
   else if (c.flightExcluded) out.push({ k: 'travel', t: `Flights left out of the price. From ${esc(c.gateway)} airport it's ${hrs(c.transferMin)} to the slopes${c.groundType === 'shuttle' ? ' by shuttle' : ''}` });
-  out.push({ k: 'stay', t: `${c.lodgingType === 'rental' ? 'Vacation rental' : 'Hotel'} about ${usd(c.lodging)} per person for ${data.nights} nights` });
+  out.push({ k: 'stay', t: `${c.lodgingType === 'rental' ? 'Vacation rental' : 'Hotel'} about ${usd(c.lodging)} per person for ${data.nights} night${data.nights === 1 ? '' : 's'}` });
   if (c.liftFreeDays > 0 && state.pass !== 'none') out.push({ k: 'pass', t: c.liftFreeDays >= c.liftDays ? `Your ${PASS_NAME[c.liftPass] ?? ''} pass covers the lift tickets` : `Your ${PASS_NAME[c.liftPass] ?? ''} pass covers ${c.liftFreeDays} of ${c.liftDays} ski days` });
   if (p.beat > 0) out.push({ k: 'rank', t: `Best snow for the money out of ${p.beat + 1} resorts${state.pass !== 'none' ? ` on your ${passList(state.pass).length > 1 ? 'passes' : 'pass'}` : ''} for ${data.weeks.length === 1 ? 'that week' : 'those weeks'}` });
   return out;
@@ -336,7 +337,7 @@ function renderPick(data, q) {
     <div class="eyebrow"><span class="rank">#1</span> Your best trip ${multi}</div>
     <h2>${esc(p.resort.name)}</h2>
     <div class="where">${esc(p.resort.town)} · ${esc(p.resort.regionLabel)}</div>
-    <div class="when">${fmtDate(p.start)} to ${fmtDate(p.end)} · ${data.nights} nights</div>
+    <div class="when">${fmtDate(p.start)} to ${fmtDate(p.end)} · ${data.nights} night${data.nights === 1 ? '' : 's'}</div>
     <div class="stats">
       <div><b>${p.snow.score}</b><span>snow score</span></div>
       <div><b>${usd(c.total)}</b><span>per person</span></div>

@@ -122,4 +122,4 @@ npm test
 
 ## Real flight fares: Travelpayouts token
 
-The fare job reads the Aviasales Data API first when the repository has a `TRAVELPAYOUTS_TOKEN` Actions secret: real round-trip fares (one adult, USD) that Aviasales users found in the last 48 hours, for exact dates and, per route, every cached 2 to 10 night stay over this month and the next two. It is free with a Travelpayouts account (app.travelpayouts.com, Profile > API token). Without the token the job uses the Google Flights readers, which Google blocks on many runs.
+The fare job reads the Aviasales Data API first when the repository has a `TRAVELPAYOUTS_TOKEN` Actions secret: real round-trip fares (one adult, USD) that Aviasales users found in the last 48 hours, for exact dates and, per route, every cached 1 to 10 night stay over this month and the next two. It is free with a Travelpayouts account (app.travelpayouts.com, Profile > API token). Without the token the job uses the Google Flights readers, which Google blocks on many runs.

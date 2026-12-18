@@ -41,7 +41,7 @@ export function defaultStart(today = todayIso()) {
   return addDays(target, dow <= 3 ? -dow : 7 - dow);
 }
 const validStart = (s, today = todayIso()) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && s > today && s <= addDays(today, 180);
-const validNights = (n) => Number.isInteger(Number(n)) && Number(n) >= 2 && Number(n) <= 10;
+const validNights = (n) => Number.isInteger(Number(n)) && Number(n) >= 1 && Number(n) <= 10;
 
 /** Trip dates saved from the header settings or the last search. A start date that has passed is dropped. */
 export function savedTrip() {
@@ -322,7 +322,7 @@ function showTripEnd() {
   if (!s || !n || !out) return;
   out.textContent = validStart(s.value) && validNights(n.value)
     ? `Leaving ${new Date(addDays(s.value, Number(n.value)) + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`
-    : 'Pick an arrival date from tomorrow up to 6 months out, for 2 to 10 nights.';
+    : 'Pick an arrival date from tomorrow up to 6 months out, for 1 to 10 nights.';
 }
 
 /** The gear button and its panel: home airport, trip dates, ski passes, currency and units. */
@@ -341,7 +341,7 @@ function mountSettings(header) {
       <fieldset class="set-dates">
         <legend>Trip dates</legend>
         <label>Arrive<input type="date" id="trip-start" value="${esc(start)}" min="${addDays(today, 1)}" max="${addDays(today, 180)}" /></label>
-        <label>Nights<input type="number" id="trip-nights" value="${esc(nights)}" min="2" max="10" inputmode="numeric" /></label>
+        <label>Nights<input type="number" id="trip-nights" value="${esc(nights)}" min="1" max="10" inputmode="numeric" /></label>
         <p class="set-note" id="trip-end" aria-live="polite"></p>
       </fieldset>
       ${prefsHtml('set')}
