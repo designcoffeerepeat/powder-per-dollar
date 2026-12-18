@@ -63,7 +63,7 @@ function trailMapHtml(r, m) {
   const links = [m.page ? `<a href="${esc(m.page)}" target="_blank" rel="noopener">Full screen map on ${esc(r.name)}'s site ↗</a>` : '', m.pdf ? `<a href="${esc(m.pdf)}" target="_blank" rel="noopener">Printable trail map (PDF) ↗</a>` : ''].filter(Boolean).join('');
   if (!m.embed) return `<section class="panel" id="trail-map"><h2>Trail map</h2><div class="links">${links}</div></section>`;
   return `<section class="panel" id="trail-map"><h2>Trail map: what's open now</h2>
-      <p class="note">Bright trails and moving green lifts are open right now. Faded ones are closed. Drag or pinch to look around.</p>
+      <p class="note">Trails outlined in yellow are open right now, and lifts drawn with moving green dots are running. Everything else is closed today.</p>
       <div class="trail-map-frame"><iframe src="${esc(m.embed)}" title="${esc(r.name)} live trail map" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe></div>
       <p class="note">This is ${esc(r.name)}'s own live map${m.provider ? ` (by ${esc(m.provider)})` : ''}, so trail status updates as soon as the resort updates it.</p>
       <div class="links">${links}</div>
