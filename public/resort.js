@@ -57,16 +57,19 @@ function terrainTop(t) {
 }
 
 
-/** The resort's own live trail map, which marks open trails and lifts. Falls back to links. */
+/** The resort's own live trail map, which marks open trails and lifts, plus map links on every resort. */
 function trailMapHtml(r, m) {
   if (!m) return '';
-  const links = [m.page ? `<a href="${esc(m.page)}" target="_blank" rel="noopener">Full screen map on ${esc(r.name)}'s site ↗</a>` : '', m.pdf ? `<a href="${esc(m.pdf)}" target="_blank" rel="noopener">Printable trail map (PDF) ↗</a>` : ''].filter(Boolean).join('');
-  if (!m.embed) return `<section class="panel" id="trail-map"><h2>Trail map</h2><div class="links">${links}</div></section>`;
+  const links = `<div class="links">${(m.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>`;
+  if (!m.embed) return `<section class="panel" id="trail-map"><h2>Trail maps</h2>
+      <p class="note">${esc(r.name)} does not publish a live map we can show here, so these open its trail map and today's lift and trail report.</p>
+      ${links}
+    </section>`;
   return `<section class="panel" id="trail-map"><h2>Trail map: what's open now</h2>
       <p class="note">Only trails that are open right now are drawn, colored by difficulty: green circle, blue square, black diamond. Closed trails are left off, and a lift shows up when it is running.</p>
       <div class="trail-map-frame"><iframe src="${esc(m.embed)}" title="${esc(r.name)} live trail map" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe></div>
       <p class="note">This is ${esc(r.name)}'s own live map${m.provider ? ` (by ${esc(m.provider)})` : ''}, so trail status updates as soon as the resort updates it.</p>
-      <div class="links">${links}</div>
+      ${links}
     </section>`;
 }
 
