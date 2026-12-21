@@ -1,4 +1,4 @@
-import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd } from './common.js';
+import { $, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd, passBadges } from './common.js';
 import { addressPrompt, directionsLink } from './directions.js';
 import { saveSetting } from './settings.js';
 import { terrainHero } from './terrain.js';
@@ -135,7 +135,8 @@ function costCard(d, best) {
       : `estimate: ${stay}, ${p.nights} night${p.nights === 1 ? '' : 's'}${best.peakLabel ? `, ${esc(best.peakLabel)} pricing` : ''}`;
   const groundLabel = best.groundType === 'rental car' ? 'Rental car' : best.groundType === 'shuttle' ? 'Shuttle' : 'Gas';
   const groundSrc = best.groundType === 'rental car' ? `estimate: ${p.nights + 1} days at ${esc(best.gateway)}, about ${usd(best.carDailyUsd)} a day${p.group > 1 ? `, split ${p.group} ways` : ''}` : best.groundType === 'shuttle' ? `estimate: round trip from ${esc(best.gateway)}` : `estimate: gas for the round trip, about ${metric() ? '8 cents a km' : '13 cents a mile'}${p.group > 1 ? `, split ${p.group} ways` : ''}`;
-  const passName = best.liftPass ? PASS_OPTIONS[best.liftPass] : null;
+  const nameOf = (x) => (x === r.topPassOnly ? `full ${PASS_OPTIONS[x]}` : PASS_OPTIONS[x]);
+  const passName = best.liftPass ? nameOf(best.liftPass) : null;
   const paid = best.liftDays - best.liftFreeDays;
   const dayPrice = best.liftSource === 'live' ? `the resort's posted ${usd(best.liftDayUsd)} day ticket (checked ${fmtDate(best.liftChecked)})` : `about ${usd(best.liftDayUsd)} a day, an estimate`;
   // Your pass covers every ski day here: show what tickets would cost, unchecked, so the total leaves them out.
@@ -144,7 +145,7 @@ function costCard(d, best) {
     ? `your ${esc(passName)} pass covers all ${DAY(best.liftDays)}, so lift tickets are left out. Day tickets here are ${dayPrice}`
     : passName
     ? (paid ? `your ${esc(passName)} pass covers ${DAY(best.liftFreeDays)}; ${DAY(paid)} ${best.liftPass === 'mountain_collective' ? 'at half the window price' : `at ${dayPrice}`}` : `your ${esc(passName)} pass covers all ${DAY(best.liftDays)}`)
-    : `${DAY(best.liftDays)} at ${dayPrice}${r.passes.length ? `. Covered by ${r.passes.map((x) => PASS_OPTIONS[x]).join(', ')}` : ''}`;
+    : `${DAY(best.liftDays)} at ${dayPrice}${r.passes.length ? `. Covered by ${r.passes.map(nameOf).join(', ')}` : ''}`;
   const linkTo = (kinds) => d.links.filter((l) => kinds.includes(l.kind)).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('');
   const stayLinks = `<span class="cost-links"><span>Hotels:</span>${linkTo(['hotel'])}<span>Rentals:</span>${linkTo(['home'])}</span>`;
   const lines = [
@@ -249,7 +250,7 @@ async function main() {
   }
   const r = d.resort, s = d.snow, p = d.params;
   document.title = `${r.name} · Powdayz`;
-  const passes = r.passes.map((x) => `<span class="badge">${PASS_LABELS[x]}</span>`).join('') || '<span class="note">No multi-resort pass</span>';
+  const passes = passBadges(r) || '<span class="note">No multi-resort pass</span>';
   const best = d.options[0];
   const optRows = d.options.map((o) => `<tr><td>${o.mode === 'drive' ? `Drive your own car from home` : o.flight === 0 ? `Start at ${esc(o.gateway)} airport` : `Fly ${esc(o.from)} to ${esc(o.gateway)}`}</td><td class="num">${o.flightExcluded ? '<span class="note">not included</span>' : usd(o.flight)}${o.flightSource ? `<br><span class="note src-${o.flightSource}">${esc(flightLabel(o))}</span>` : ''}</td><td class="num">${usd(o.lodging)} <span class="note">${o.lodgingType}</span></td><td class="num">${usd(o.ground)} <span class="note">${o.groundType}</span></td><td class="num">${usd(o.lift)}</td><td class="num">${usd(o.food + o.rentals)}</td><td class="num"><b>${usd(o.total)}</b></td></tr>`).join('');
   const climoMonth = d.climatology ? d.climatology[Number(p.start.slice(5, 7)) - 1] : null;
@@ -260,6 +261,7 @@ async function main() {
   $('#main').innerHTML = `
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
     <div class="loc-row">${locTag(r)}</div>
+    ${r.passNote ? `<p class="note pass-note">${esc(r.passNote)}</p>` : ''}
     <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}${r.website ? ` · <a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a>` : ''}${r.mountainReport ? ` · <a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a>` : ''} · ${directionsLink(d.directions)}</p>
     ${terrainTop(d.terrain)}
     ${trailMapHtml(r, d.trailMap)}

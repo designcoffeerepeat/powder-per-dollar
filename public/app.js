@@ -1,4 +1,4 @@
-import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd } from './common.js';
+import { $, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd, passBadges } from './common.js';
 import { terrainHero } from './terrain.js';
 import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight, savedOwnGear, saveOwnGear, savedGroup, saveGroup, saveHome } from './finder.js';
 
@@ -160,7 +160,7 @@ function render(data, q) {
     const detail = new URLSearchParams(q);
     detail.set('start', r.start);
     detail.delete('sort'); detail.delete('flex');
-    const passes = r.resort.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
+    const passes = passBadges(r.resort);
     const flags = [r.belowFloor ? '<span class="badge warn">Thin snow</span>' : '', r.overBudget ? '<span class="badge warn">Over budget</span>' : '', r.snow.details.rainRisk ? '<span class="badge warn">Rain risk</span>' : '', r.cost.peakLabel ? `<span class="badge warn">${esc(r.cost.peakLabel)} pricing</span>` : ''].join('');
     const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly ${esc(r.cost.from)} to ${esc(r.cost.gateway)}`;
     const dateNote = q.get('flex') && q.get('flex') !== 'exact' ? ` · best start ${fmtDate(r.start)}` : '';

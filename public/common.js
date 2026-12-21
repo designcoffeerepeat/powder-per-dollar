@@ -1,4 +1,7 @@
 export const PASS_LABELS = { epic: 'Epic', ikon: 'Ikon', indy: 'Indy', mountain_collective: 'MC' };
+// Shown in place of the plain pass name where the cheaper version of that pass does not work.
+const TOP_PASS_LABELS = { epic: 'Full Epic, not Local', ikon: 'Full Ikon, not Base' };
+export const passBadges = (m) => m.passes.map((p) => (p === m.topPassOnly ? `<span class="badge top-pass">${TOP_PASS_LABELS[p]}</span>` : `<span class="badge">${PASS_LABELS[p]}</span>`)).join('');
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const inches = (cm) => Math.round(cm / 2.54);
