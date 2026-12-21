@@ -9,7 +9,7 @@
 // settings (or a resort page) reloads with the new ones.
 import { esc } from './common.js';
 import {
-  DEFAULT_NIGHTS, PASS_OPTIONS, addDays, defaultStart, homeOptions, resortsData, saveGroup, saveNoFlight,
+  DEFAULT_NIGHTS, PASS_OPTIONS, addDays, defaultStart, homeOptions, resortsData, saveGroup, saveHome, saveNoFlight,
   saveOwnGear, savePasses, saveTrip, setHeaderHome, todayIso, tripQuery,
 } from './finder.js';
 
@@ -202,9 +202,9 @@ function mount() {
   resortsData().then((d) => { if (d?.homes) { homes = d.homes; refresh(); } });
 }
 
-/** Save the trip on this device, the same keys the header settings and searches use. */
+/** Save the trip, under the same keys the header settings and searches use. */
 function save(t) {
-  try { localStorage.setItem('origin', t.origin); } catch { /* storage blocked */ }
+  saveHome(t.origin);
   setHeaderHome(t.origin);
   saveTrip(t.start, t.nights);
   saveGroup(t.group);
