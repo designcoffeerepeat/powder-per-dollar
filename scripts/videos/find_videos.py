@@ -63,7 +63,16 @@ ALIASES = {
 }
 
 PHRASES = ['top to bottom', 'top-to-bottom', 'top 2 bottom', 'summit to base', 'top to base', 'summit to bottom']
-EXCLUDE = ['#shorts', 'mtb', 'mountain bike', 'bike park', 'downhill bike', 'summer', 'hike', 'hiking']
+# Not a ski run from the top of the mountain: bikes, sleds, summer, and terrain park laps.
+EXCLUDE = ['#shorts', 'mtb', 'bike', 'summer', 'hike', 'hiking', 'luglio', 'rodeline', 'toboggan', 'sledding',
+           'terrain park', 'snowpark', 'snow park', 'peace park', 'pinball park', 'main park', 'southpark', 'park run',
+           'park lap', 'parks', 'park with', 'park top to bottom', 'jib line', ' p60 ', 'bergstadl']
+EXCLUDE_CHANNELS = ['onboard european snowboard magazine', 'bikerste666', 'piotrekmtb']
+
+
+def keep(title, channel):
+    t, c = norm(title), norm(channel or '').strip()
+    return not any(x in t for x in EXCLUDE) and c not in EXCLUDE_CHANNELS
 
 
 def norm(s):
@@ -124,7 +133,7 @@ def main():
                 continue
             if not any(p in title for p in PHRASES):
                 continue
-            if any(x in title for x in EXCLUDE):
+            if not keep(e.get('title') or '', e.get('channel')):
                 continue
             if dur and (dur < 90 or dur > 3 * 3600):
                 continue
