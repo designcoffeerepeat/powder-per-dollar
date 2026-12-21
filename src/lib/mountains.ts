@@ -1,4 +1,5 @@
 // One row per resort for the "All mountains" page: terrain open, recent and upcoming snow, base and season.
+import { topPassOnly } from '../data/pass-tiers';
 import { REGION_LABELS, stateOf, type Resort } from '../data/resorts';
 import { conditionLinks, type ConditionLink } from './conditions';
 import type { ResortTerrain } from './lifts';
@@ -16,6 +17,7 @@ export interface MountainRow {
   region: string;
   regionLabel: string;
   passes: string[];
+  topPassOnly: string | null; // 'ikon' or 'epic' when the cheaper version of that pass does not work here
   verticalM: number;
   summitM: number;
   pctOpen: number | null; // trails open out of all trails; null when unknown or closed
@@ -72,6 +74,7 @@ export function mountainRow(resort: Resort, w: ResortWeather | undefined, climo:
     region: resort.region,
     regionLabel: REGION_LABELS[resort.region],
     passes: resort.passes,
+    topPassOnly: topPassOnly(resort.id),
     verticalM: resort.summitM - resort.baseM,
     summitM: resort.summitM,
     pctOpen: percentOpen(terrain),

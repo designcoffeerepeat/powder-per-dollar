@@ -1,3 +1,4 @@
+import { passNote, topPassOnly } from './data/pass-tiers';
 import { Hono } from 'hono';
 import { AIRPORT_BY_IATA, HOME_CHOICES, originAirports } from './data/airports';
 import { CONTINENT_LABELS, REGION_LABELS, RESORTS, RESORT_BY_ID, continentOf, midElevation, stateOf, type Region } from './data/resorts';
@@ -183,7 +184,7 @@ app.get('/api/resort/:id', async (c) => {
       faresUpdatedAt: fares?.generatedAt ?? null,
       pricesUpdatedAt: prices?.generatedAt ?? null,
       params: p,
-      resort: { ...resort, mountainReport: MOUNTAIN_REPORTS[resort.id] ?? null, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
+      resort: { ...resort, topPassOnly: topPassOnly(resort.id), passNote: passNote(resort.id), mountainReport: MOUNTAIN_REPORTS[resort.id] ?? null, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
       gateways: resort.gateways.map((g) => ({ ...g, name: AIRPORT_BY_IATA[g.iata]?.name ?? g.iata })),
       weather: w,
       climatology: climo?.resorts[resort.id] ?? null,

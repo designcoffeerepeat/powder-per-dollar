@@ -1,7 +1,7 @@
 // Account area: log in or sign up, then a card grid of your saved mountains with terrain open,
 // the next days of weather, webcams, forecasts and each resort's own website. The admin (mxk)
 // also gets a list of every account with a delete button.
-import { $, PASS_LABELS, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp } from './common.js';
+import { $, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp, passBadges } from './common.js';
 import { tripQuery, prefsHtml, wirePrefs } from './finder.js';
 import { accountGone, signOut, syncSettings } from './settings.js';
 import { terrainHero } from './terrain.js';
@@ -118,7 +118,7 @@ function forecastStrip(m) {
 const chip = (l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener"${l.note ? ` title="${esc(l.note)}"` : ''}>${esc(l.label)}</a>`;
 
 function card(m, checkedAt, trip) {
-  const passes = m.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
+  const passes = passBadges(m);
   const page = `/resort?id=${encodeURIComponent(m.id)}&${trip}`;
   const n = esc(m.name);
   return `<article class="fav-card" data-id="${esc(m.id)}" data-name="${n}">

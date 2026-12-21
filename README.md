@@ -111,7 +111,7 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 ## Maintaining the data
 
 - Prices in `src/data/` are estimates as of Dec 2026. Spot-check 20 popular searches against Google Flights and Kayak and adjust `fareFactor`, `carDailyUsd` and `hotelNightlyUsd`.
-- Pass membership changes every season; verify against the Epic, Ikon, Indy and Mountain Collective resort lists, including their European partners (checked Dec 2026).
+- Pass membership changes every season; verify against the Epic, Ikon, Indy and Mountain Collective resort lists, including their European partners (checked Dec 2026). Resorts only the full Ikon or full Epic pass covers (not Ikon Base or Epic Local) are listed in `src/data/pass-tiers.ts`.
 - Peak travel dates live in `src/lib/dates.ts`. The seasonal outlook in `src/data/outlook.ts` should be updated from NOAA CPC monthly.
 - Deep link formats in `src/lib/links.ts` can change without notice. The "Check booking links" workflow opens every link in a browser each Monday and on pull requests that change them; many travel sites show bot checks to cloud browsers, so read its report rather than trusting a green run.
 
