@@ -2,9 +2,10 @@
 // - "All mountains" opens a dropdown with a type-ahead search of every resort (opens its details
 //   page with the visitor's current trip settings) and a link to the full list;
 // - "My mountains" opens a dropdown with the first few saved mountains and a link to the full page;
-// - a settings (gear) panel with the home airport, trip dates, currency and units, saved for the
+// - a settings (gear) panel with the home airport, home address, trip dates, currency and units, saved for the
 //   next visit. Every page prices trips from the home airport and dates.
 import { api, esc, locTag, currency, tempUnit, CURRENCY_KEY, CURRENCY_OPTIONS, TEMP_KEY, TEMP_OPTIONS } from './common.js';
+import { ADDRESS_KEY, ADDRESS_MAX, refreshDirections, savedAddress } from './directions.js';
 import { saveSetting, signOut, syncSettings } from './settings.js';
 
 /** New York, flying from JFK or LaGuardia. Matches DEFAULT_ORIGIN in src/lib/week.ts. */
@@ -137,6 +138,25 @@ export function wirePrefs(root) {
       location.reload();
     }));
   }
+}
+
+// ---- Home address: only for Google Maps directions. Kept out of TRIP_KEYS on purpose, so it never
+// ends up in a page address or a shared link. ----
+export function addressHtml(id) {
+  return `<label class="set-field">Home address (optional)
+      <input type="text" id="${id}-address" data-pref="address" value="${esc(savedAddress())}" maxlength="${ADDRESS_MAX}" placeholder="Street, city, state" autocomplete="off" spellcheck="false" aria-describedby="${id}-address-note" />
+      <span class="set-note" id="${id}-address-note" role="status">Only used for Google Maps directions to each mountain.</span></label>`;
+}
+/** Saves a changed address, shows it in every copy of the field and updates the links on the page. */
+export function wireAddress(root) {
+  const input = root.querySelector('input[data-pref=address]');
+  input.addEventListener('change', () => {
+    const v = input.value.replace(/\s+/g, ' ').trim();
+    store.set(ADDRESS_KEY, v);
+    document.querySelectorAll('input[data-pref=address]').forEach((el) => { el.value = v; });
+    root.querySelector('.set-field [role=status]').textContent = v ? 'Saved. Directions now start here.' : 'Home address removed.';
+    refreshDirections();
+  });
 }
 
 const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar', 'noflight', 'owngear'];
@@ -365,7 +385,7 @@ function showTripEnd() {
     : 'Pick an arrival date from tomorrow up to 6 months out, for 1 to 10 nights.';
 }
 
-/** The gear button and its panel: home airport, trip dates, ski passes, currency and units. */
+/** The gear button and its panel: home airport, home address, trip dates, ski passes, currency and units. */
 function mountSettings(header) {
   const today = todayIso();
   const trip = savedTrip();
@@ -375,9 +395,10 @@ function mountSettings(header) {
   const wrap = document.createElement('div');
   wrap.className = 'settings';
   wrap.innerHTML = `
-    <button type="button" class="settings-btn" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings: home airport, trip dates, ski passes, currency and units" title="Settings">${GEAR}</button>
+    <button type="button" class="settings-btn" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings: home airport, home address, trip dates, ski passes, currency and units" title="Settings">${GEAR}</button>
     <div class="settings-panel" id="settings-panel" role="group" aria-label="Settings" hidden>
       <label class="set-field" id="home-pick">Home airport<select id="home-city"></select></label>
+      ${addressHtml('set')}
       <fieldset class="set-dates">
         <legend>Trip dates</legend>
         <label>Arrive<input type="date" id="trip-start" value="${esc(start)}" min="${addDays(today, 1)}" max="${addDays(today, 180)}" /></label>
@@ -389,7 +410,14 @@ function mountSettings(header) {
       <div class="set-account" id="set-account" hidden></div>
     </div>`;
   header.append(wrap);
-  disclosure(wrap, wrap.querySelector('.settings-btn'), wrap.querySelector('.settings-panel'));
+  const setOpen = disclosure(wrap, wrap.querySelector('.settings-btn'), wrap.querySelector('.settings-panel'));
+  // "Add your home address" buttons in the page open the panel at that field.
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('.add-address')) return;
+    e.stopPropagation(); // or the click would count as one outside the panel and close it
+    setOpen(true);
+    wrap.querySelector('#set-address').focus();
+  }, true);
   showTripEnd();
   mountHome(wrap.querySelector('#home-city'));
 
@@ -413,6 +441,7 @@ function mountSettings(header) {
   n.addEventListener('change', changeDates);
   n.addEventListener('input', showTripEnd);
 
+  wireAddress(wrap.querySelector('.settings-panel'));
   wirePrefs(wrap.querySelector('.settings-panel'));
   mountAccount(wrap.querySelector('#set-account'));
 }

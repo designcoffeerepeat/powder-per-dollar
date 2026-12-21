@@ -1,4 +1,5 @@
 import { $, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd, passBadges } from './common.js';
+import { addressPrompt, directionsLink } from './directions.js';
 import { saveSetting } from './settings.js';
 import { terrainHero } from './terrain.js';
 import { DEFAULT_HOME, PASS_OPTIONS, addDays, homeOptions, savedGroup, savedNoFlight, savedOwnGear, saveOwnGear, savedTrip, savedPasses, saveGroup, saveNoFlight, savePasses, saveHome, saveTrip, setHeaderHome, todayIso } from './finder.js';
@@ -261,7 +262,7 @@ async function main() {
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
     <div class="loc-row">${locTag(r)}</div>
     ${r.passNote ? `<p class="note pass-note">${esc(r.passNote)}</p>` : ''}
-    <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}${r.website ? ` · <a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a>` : ''}${r.mountainReport ? ` · <a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a>` : ''}</p>
+    <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}${r.website ? ` · <a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a>` : ''}${r.mountainReport ? ` · <a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a>` : ''} · ${directionsLink(d.directions)}</p>
     ${terrainTop(d.terrain)}
     ${trailMapHtml(r, d.trailMap)}
     <div class="grid2">
@@ -282,6 +283,7 @@ async function main() {
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     ${conditionsHtml(d)}
     <section class="panel"><h2>Ways to get there (per person)</h2>
+      <div class="links directions-row">${directionsLink(d.directions)}${addressPrompt(d.directions)}</div>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Food, rentals</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
       <p class="note">Flight prices are the cheapest round-trip economy fare per person on Google Flights. "Checked" means we read that exact fare for your dates; "Estimate from real fares for other dates" means your dates were not read, so we adjust this route's recent fares for holidays and short notice: treat it as an estimate. Fares change daily, so confirm with the Google Flights or Kayak link above. Hotel prices are the middle of the hotels Google Hotels lists for the town, 2 people a room, when we have them; lift tickets are the resort's posted day price where OnTheSnow lists it. Rental cars, shuttles, food and ski rentals are estimates. Epic and Ikon cover every day here; Indy and Mountain Collective cover 2 days.</p>
     </section>

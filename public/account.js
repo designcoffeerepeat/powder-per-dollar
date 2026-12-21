@@ -2,7 +2,8 @@
 // the next days of weather, webcams, forecasts and each resort's own website. The admin (mxk)
 // also gets a list of every account with a delete button.
 import { $, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp, passBadges } from './common.js';
-import { tripQuery, prefsHtml, wirePrefs } from './finder.js';
+import { directionsLink } from './directions.js';
+import { addressHtml, tripQuery, prefsHtml, wireAddress, wirePrefs } from './finder.js';
 import { accountGone, signOut, syncSettings } from './settings.js';
 import { terrainHero } from './terrain.js';
 
@@ -139,6 +140,7 @@ function card(m, checkedAt, trip) {
     <div class="fav-sec"><h4>Forecasts</h4><div class="fav-links">${m.forecasts.map(chip).join('')}</div></div>
     <div class="fav-foot">
       <a class="fav-site" href="${esc(m.website)}" target="_blank" rel="noopener">Official website</a>
+      ${directionsLink(m.directions)}
       <a href="${page}">Full details and trip prices</a>
     </div>
   </article>`;
@@ -185,7 +187,7 @@ async function homeView() {
     <div class="grid2 acct-settings">
       <section class="panel" id="account"><h2>Account</h2>
         <p>Logged in as <b>${esc(me.username)}</b>${me.admin ? ' (admin)' : ''} since ${esc(new Date(me.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}.</p>
-        <div class="acct-prefs" id="acct-prefs">${prefsHtml('acct')}</div>
+        <div class="acct-prefs" id="acct-prefs">${addressHtml('acct')}${prefsHtml('acct')}</div>
         <p class="note">Also in the settings (gear) menu at the top of every page. Saved to your account, so they are the same on every device you log in on.</p>
         <button type="button" id="logout">Log out</button>
       </section>
@@ -223,6 +225,7 @@ async function homeView() {
     } catch (err) { b.disabled = false; alertIn(b.closest('.fav-card'), err.message); }
   });
 
+  wireAddress($('#acct-prefs'));
   wirePrefs($('#acct-prefs'));
 
   $('#logout').addEventListener('click', async () => {

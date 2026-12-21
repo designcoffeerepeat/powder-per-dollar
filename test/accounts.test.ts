@@ -101,7 +101,7 @@ describe('accounts', () => {
 });
 
 describe('account settings', () => {
-  const values = { origin: 'JFK-LGA', passes: 'ikon,epic', currency: 'eur', temp: 'c', nights: '4', group: '2', noflight: '0', owngear: '1', start: '2027-01-10', costOff: '["flight"]' };
+  const values = { origin: 'JFK-LGA', address: '12 Main St, Albany, NY', passes: 'ikon,epic', currency: 'eur', temp: 'c', nights: '4', group: '2', noflight: '0', owngear: '1', start: '2027-01-10', costOff: '["flight"]' };
 
   it('are the same after signing out and in, and on another device', async () => {
     const kv = memStore();
@@ -119,8 +119,9 @@ describe('account settings', () => {
     const { call } = client();
     await call('POST', '/account/signup', { username: 'omar', password: PW, accessCode: ACCESS });
     await call('PUT', '/account/settings', { settings: values });
-    const out = await call('PUT', '/account/settings', { settings: { passes: '', origin: 'NOPE', nights: '99', currency: 5, costOff: '<b>', extra: 'x' } });
+    const out = await call('PUT', '/account/settings', { settings: { passes: '', origin: 'NOPE', nights: '99', currency: 5, costOff: '<b>', extra: 'x', address: 'a'.repeat(201) } });
     expect(out.body.settings.values).toEqual({ ...values, passes: '' });
+    expect((await call('PUT', '/account/settings', { settings: { address: '' } })).body.settings.values.address).toBe(''); // removed
   });
 
   it('need a log in, leave the account alone and are deleted with it', async () => {

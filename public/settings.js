@@ -2,10 +2,11 @@
 // in and on every device. Pages keep reading and writing the browser's local storage; this module
 // copies it to the account after a change and brings newer account settings back on page load.
 import { CURRENCY_KEY, TEMP_KEY } from './common.js';
+import { ADDRESS_KEY } from './directions.js';
 
 /** Account setting name: local storage key. Matches VALID in src/lib/settings.ts. */
 const KEYS = {
-  origin: 'origin', start: 'trip-start', nights: 'trip-nights', group: 'trip-group',
+  origin: 'origin', address: ADDRESS_KEY, start: 'trip-start', nights: 'trip-nights', group: 'trip-group',
   noflight: 'trip-noflight', owngear: 'trip-owngear', passes: 'ppd-passes',
   currency: CURRENCY_KEY, temp: TEMP_KEY, costOff: 'trip-cost-off',
 };
@@ -23,10 +24,17 @@ function readSynced() {
 function writeSynced(user, at, values) {
   try { localStorage.setItem(SYNCED_KEY, JSON.stringify({ user, at, values })); } catch { /* storage blocked */ }
 }
+/** Signed out: settings stay in this browser, except a home address that the account has. It comes
+ * back at the next log in, and the next person to use this browser does not see it. */
 function forget() {
   signedIn = false;
   clearTimeout(timer);
-  try { localStorage.removeItem(SYNCED_KEY); } catch { /* storage blocked */ }
+  timer = null;
+  try {
+    const address = readSynced()?.values?.address;
+    if (address != null && address === read(ADDRESS_KEY)) localStorage.removeItem(ADDRESS_KEY);
+    localStorage.removeItem(SYNCED_KEY);
+  } catch { /* storage blocked */ }
 }
 
 /** Every setting chosen in this browser. */
@@ -86,6 +94,8 @@ export async function syncSettings() {
   if (settings && !(synced && settings.at <= synced.at)) {
     for (const [name, value] of Object.entries(settings.values)) {
       if (!(name in KEYS) || mine[name] === value || (synced && mine[name] !== synced.values[name])) continue;
+      // An address typed before logging in beats one that was removed from the account.
+      if (name === 'address' && !value && !synced) continue;
       try { localStorage.setItem(KEYS[name], value); } catch { continue; }
       changed = true;
     }
@@ -102,7 +112,7 @@ export async function signOut() {
   forget();
 }
 
-/** After the account is deleted: settings stay in this browser only. */
+/** After the account is deleted: settings other than the home address stay in this browser only. */
 export const accountGone = forget;
 
 window.addEventListener('pagehide', () => { if (timer) push(); });

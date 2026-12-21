@@ -1,4 +1,4 @@
-// Settings kept with an account: home airport, trip settings, ski passes, currency and units.
+// Settings kept with an account: home airport, home address, trip settings, ski passes, currency and units.
 // They live under their own KV key ("prefs:<username>") instead of inside the account, so a settings
 // change can never write back an old copy of the password hash or the saved mountains.
 import { originAirports } from '../data/airports';
@@ -21,6 +21,8 @@ const flag = (v: string) => v === '0' || v === '1';
 
 const VALID: Record<string, (v: string) => boolean> = {
   origin: (v) => originAirports(v) != null,
+  /** Free text for Google Maps directions; empty means it was removed. */
+  address: (v) => v.length <= 200 && !/[\u0000-\u001f\u007f]/.test(v),
   start: (v) => isIsoDate(v),
   nights: whole(10),
   group: whole(8),

@@ -2,6 +2,7 @@
 import { topPassOnly } from '../data/pass-tiers';
 import { REGION_LABELS, stateOf, type Resort } from '../data/resorts';
 import { conditionLinks, type ConditionLink } from './conditions';
+import { directionsFor, type Directions } from './directions';
 import type { ResortTerrain } from './lifts';
 import { normalToDate } from './snow';
 import type { ResortWeather } from './types';
@@ -101,9 +102,10 @@ export interface ForecastDay {
 }
 
 /** A saved mountain's card in the account area: the All mountains row plus the next days of
- * weather, webcam and forecast links, and the resort's official website. */
+ * weather, webcam and forecast links, driving directions, and the resort's official website. */
 export interface MountainCard extends MountainRow {
   website: string;
+  directions: Directions;
   forecast: ForecastDay[];
   webcams: ConditionLink[];
   forecasts: ConditionLink[];
@@ -119,5 +121,5 @@ export function mountainCard(resort: Resort, w: ResortWeather | undefined, climo
     }
   }
   const links = conditionLinks(resort);
-  return { ...mountainRow(resort, w, climo, terrain), website: resort.website, forecast, webcams: links.webcams, forecasts: links.forecasts };
+  return { ...mountainRow(resort, w, climo, terrain), website: resort.website, directions: directionsFor(resort), forecast, webcams: links.webcams, forecasts: links.forecasts };
 }
