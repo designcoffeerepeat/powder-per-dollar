@@ -84,7 +84,7 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 
 ## Accounts
 
-`/account` ("My mountains" in the header) lets people sign up, log in and save favorite mountains. Saved mountains show as cards with a summary, terrain open, the next 5 days of weather, webcam and forecast links, and the resort's official website. Each resort page has a Save button.
+`/account` ("My mountains" in the header, a dropdown with the first 9 saved mountains and a link to the full page) lets people sign up, log in and save favorite mountains. Saved mountains show as cards with a summary, terrain open, the next 5 days of weather, webcam and forecast links, and the resort's official website. Each resort page has a Save button.
 
 - **Storage:** one Workers KV key per account (`acct:<username>`) holding the username, a PBKDF2-SHA256 password hash with its own salt, and the saved mountain ids. No email. The only other personal detail is a home address, if the person adds one in the settings.
 - **Settings:** home airport, home address, trip dates, nights, group size, ski passes, no flights, own gear, cost lines left out, currency and units are kept per account in their own key (`prefs:<username>`, `src/lib/settings.ts`), apart from the account so a settings save can't overwrite a password or saved mountains. Pages still read local storage; `public/settings.js` copies changes to the account (after 0.8 s) and brings newer account settings back on page load. The first log in on a browser takes the account's settings; an account with none takes the browser's. Opening a search link never changes saved settings, and saved passes win over the link's.

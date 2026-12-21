@@ -1,6 +1,7 @@
 // Site header tools on every full-site page:
 // - "All mountains" opens a dropdown with a type-ahead search of every resort (opens its details
 //   page with the visitor's current trip settings) and a link to the full list;
+// - "My mountains" opens a dropdown with the first few saved mountains and a link to the full page;
 // - a settings (gear) panel with the home airport, home address, trip dates, currency and units, saved for the
 //   next visit. Every page prices trips from the home airport and dates.
 import { api, esc, locTag, currency, tempUnit, CURRENCY_KEY, CURRENCY_OPTIONS, TEMP_KEY, TEMP_OPTIONS } from './common.js';
@@ -211,7 +212,7 @@ function disclosure(wrap, btn, panel, { onOpen, onClose } = {}) {
     wrap.classList.toggle('open', open);
     (open ? onOpen : onClose)?.();
   };
-  btn.addEventListener('click', (e) => { e.stopPropagation(); set(panel.hidden); });
+  btn.addEventListener('click', () => set(panel.hidden)); // the click reaches document, so other open panels close
   document.addEventListener('click', (e) => { if (!panel.hidden && !wrap.contains(e.target)) set(false); });
   wrap.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); set(false); btn.focus(); }
@@ -224,7 +225,7 @@ function mount() {
   const nav = header?.querySelector('nav');
   if (!header || !nav || header.querySelector('.finder')) return;
   mountMountains(nav);
-  accountLink(header);
+  mountMine(nav);
   mountMenu(header);
   mountSettings(header);
 }
@@ -311,16 +312,48 @@ function mountMountains(nav) {
   });
 }
 
-/** "My mountains" link to the account area, on every page with the header tools. */
-function accountLink(header) {
-  const nav = header.querySelector('nav');
-  if (!nav || nav.querySelector('a[href="/account"]')) return;
-  const a = document.createElement('a');
-  a.href = '/account';
-  a.textContent = 'My mountains';
-  if (location.pathname.replace(/\.html$/, '') === '/account') a.setAttribute('aria-current', 'page');
+/** How many saved mountains the "My mountains" dropdown lists. */
+const MINE_MAX = 9;
+
+/** "My mountains" dropdown: the first saved mountains, in the order set on /account, and a link to all of them. */
+function mountMine(nav) {
+  if (nav.querySelector('.nav-mine')) return;
+  const current = location.pathname.replace(/\.html$/, '') === '/account';
+  const drop = document.createElement('div');
+  drop.className = 'nav-drop nav-mine';
+  drop.innerHTML = `
+    <button type="button" class="nav-drop-btn${current ? ' current' : ''}" aria-expanded="false" aria-controls="mine-drop">My mountains</button>
+    <div class="nav-drop-panel" id="mine-drop" hidden><p class="mine-note">Loading your mountains...</p></div>`;
   const cta = nav.querySelector('a.cta');
-  if (cta) cta.before(a); else nav.append(a);
+  if (cta) cta.before(drop); else nav.append(drop);
+  const panel = drop.querySelector('.nav-drop-panel');
+
+  // Loaded on every open, so mountains saved, removed or moved on this page show up.
+  async function render() {
+    const seeAll = (text) => `<a class="see-all" href="/account"${current ? ' aria-current="page"' : ''}>${text}</a>`;
+    try {
+      const [{ account }, data] = await Promise.all([api('/api/account'), resortsData()]);
+      if (!account) {
+        panel.innerHTML = `<p class="mine-note">Log in to see your saved mountains here.</p>
+          <div class="mine-auth"><a href="/account">Log in</a><a href="/account?mode=signup">Create an account</a></div>`;
+        return;
+      }
+      if (!account.favorites.length) {
+        panel.innerHTML = `<p class="mine-note">No saved mountains yet. Press Save on any mountain's page to add it here.</p>${seeAll('Add mountains')}`;
+        return;
+      }
+      if (!data) throw new Error('No mountain list');
+      const byId = new Map(data.resorts.map((r) => [r.id, r]));
+      const saved = account.favorites.map((id) => byId.get(id)).filter(Boolean);
+      const trip = esc(tripQuery());
+      panel.innerHTML = `<ul class="mine-list">${saved.slice(0, MINE_MAX).map((r) =>
+        `<li><a href="/resort?id=${encodeURIComponent(r.id)}&amp;${trip}"><span class="finder-name">${esc(r.name)}</span>${locTag(r, { link: false })}</a></li>`).join('')}</ul>
+        ${seeAll(saved.length > MINE_MAX ? `View all ${saved.length} of my mountains` : 'View more in My mountains')}`;
+    } catch {
+      panel.innerHTML = `<p class="mine-note">Could not load your mountains.</p>${seeAll('Open My mountains')}`;
+    }
+  }
+  disclosure(drop, drop.querySelector('.nav-drop-btn'), panel, { onOpen: render });
 }
 
 /** Small screens fold the nav links into a menu button; on wide screens they show in the header row. */
