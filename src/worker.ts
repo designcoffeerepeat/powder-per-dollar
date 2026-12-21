@@ -1,12 +1,15 @@
+import { passNote, topPassOnly } from './data/pass-tiers';
 import { Hono } from 'hono';
 import { AIRPORT_BY_IATA, HOME_CHOICES, originAirports } from './data/airports';
 import { CONTINENT_LABELS, REGION_LABELS, RESORTS, RESORT_BY_ID, continentOf, midElevation, stateOf, type Region } from './data/resorts';
 import { MOUNTAIN_REPORTS } from './data/mountain-reports';
+import { trailMapFor } from './lib/trail-maps';
 import { OUTLOOK } from './data/outlook';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
 import { daysBetween } from './lib/dates';
 import { deepLinks } from './lib/links';
+import { directionsFor } from './lib/directions';
 import { ParamError, parseSearch } from './lib/params';
 import { addDays } from './lib/dates';
 import { bestPick, parseWeeks } from './lib/pick';
@@ -14,6 +17,7 @@ import { rankTrips } from './lib/rank';
 import { snowScore } from './lib/snow';
 import { mountainCard, mountainRow } from './lib/mountains';
 import { accountApi, type AccountEnv } from './account';
+import { BUILD } from './build';
 import { DEFAULT_ORIGIN, topThisWeek } from './lib/week';
 import type { Climatology, Snapshot } from './lib/types';
 import type { FareStore } from './lib/fares';
@@ -63,7 +67,7 @@ app.use('/api/*', async (c, next) => {
   if (c.req.method !== 'GET' || PRIVATE_API.test(new URL(c.req.url).pathname)) return next();
   const cache = (caches as unknown as { default: Cache }).default;
   const keyUrl = new URL(c.req.url);
-  keyUrl.searchParams.set('__v', c.env.CF_VERSION?.id ?? 'dev');
+  keyUrl.searchParams.set('__v', c.env.CF_VERSION?.id ?? BUILD);
   const key = new Request(keyUrl.toString(), { method: 'GET' });
   const hit = await cache.match(key);
   if (hit) return hit;
@@ -175,13 +179,13 @@ app.get('/api/resort/:id', async (c) => {
     const p = parseSearch(new URL(c.req.url).searchParams, todayOf(snap));
     const today = w.dates[w.todayIndex];
     const snow = snowScore(w, p.start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
-    const options = costOptions(resort, { origins: originAirports(p.origin)!, start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, prices, today, noFlight: p.noFlight }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
+    const options = costOptions(resort, { origins: originAirports(p.origin)!, start: p.start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, p.start), fares, prices, today, noFlight: p.noFlight, ownGear: p.ownGear }, AIRPORT_BY_IATA).sort((a, b) => a.total - b.total);
     return c.json({
       generatedAt: snap.generatedAt,
       faresUpdatedAt: fares?.generatedAt ?? null,
       pricesUpdatedAt: prices?.generatedAt ?? null,
       params: p,
-      resort: { ...resort, mountainReport: MOUNTAIN_REPORTS[resort.id] ?? null, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
+      resort: { ...resort, topPassOnly: topPassOnly(resort.id), passNote: passNote(resort.id), mountainReport: MOUNTAIN_REPORTS[resort.id] ?? null, midM: midElevation(resort), regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
       gateways: resort.gateways.map((g) => ({ ...g, name: AIRPORT_BY_IATA[g.iata]?.name ?? g.iata })),
       weather: w,
       climatology: climo?.resorts[resort.id] ?? null,
@@ -190,7 +194,9 @@ app.get('/api/resort/:id', async (c) => {
       links: deepLinks(resort, options[0]?.from ?? originAirports(p.origin)![0].iata, options[0]?.gateway ?? resort.gateways[0]?.iata ?? null, p.start, p.nights, p.group),
       outlook: { phase: OUTLOOK.phase, updated: OUTLOOK.updated, summary: OUTLOOK.summary[resort.region] },
       terrain: lifts?.resorts[resort.id] ? { checkedAt: lifts.checkedAt, ...lifts.resorts[resort.id] } : null,
+      directions: directionsFor(resort, options[0]?.gateway ?? undefined),
       conditions: conditionLinks(resort),
+      trailMap: trailMapFor(resort.id, resort.name, MOUNTAIN_REPORTS[resort.id] ?? null),
     });
   } catch (e) {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);

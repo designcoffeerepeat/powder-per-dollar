@@ -7,6 +7,7 @@ import {
   createAccount, deleteAccount, login, removeFavorite, sessionSecret, sessionValue, setFavorites, toPublic, verifyPassword,
   type Account, type Store,
 } from './lib/accounts';
+import { getSettings, saveSettings } from './lib/settings';
 
 export interface AccountEnv {
   SNOW_KV: KVNamespace;
@@ -17,6 +18,11 @@ export interface AccountEnv {
 type Ctx = Context<{ Bindings: AccountEnv; Variables: { acct: Account | null } }>;
 
 export const COOKIE = 'pdz_session';
+/** Sign out clears the session cookie, including one set at /pow while the site briefly lived there. */
+const clearSession = (c: Ctx) => {
+  deleteCookie(c, COOKIE, { path: '/' });
+  deleteCookie(c, COOKIE, { path: '/pow' });
+};
 const store = (c: Ctx) => c.env.SNOW_KV as unknown as Store;
 const secret = (c: Ctx) => sessionSecret(store(c), c.env.SESSION_SECRET);
 
@@ -65,9 +71,9 @@ const me = (c: Ctx) => {
   return a;
 };
 
-accountApi.get('/account', (c) => {
+accountApi.get('/account', async (c) => {
   const a = c.get('acct');
-  return c.json({ account: a ? toPublic(a) : null, maxAccounts: MAX_ACCOUNTS, admin: ADMIN_USERNAME });
+  return c.json({ account: a ? toPublic(a) : null, settings: a ? await getSettings(store(c), a.username) : null, maxAccounts: MAX_ACCOUNTS, admin: ADMIN_USERNAME });
 });
 
 accountApi.post('/account/signup', async (c) => {
@@ -91,8 +97,18 @@ accountApi.post('/account/login', async (c) => {
 });
 
 accountApi.post('/account/logout', (c) => {
-  deleteCookie(c, COOKIE, { path: '/' });
+  clearSession(c);
   return c.json({ ok: true });
+});
+
+// Home airport, trip settings, ski passes, currency and units, kept with the account.
+accountApi.put('/account/settings', async (c) => {
+  try {
+    const acct = me(c);
+    return c.json({ username: acct.username, settings: await saveSettings(store(c), acct.username, (await body(c)).settings) });
+  } catch (e) {
+    return fail(c, e);
+  }
 });
 
 accountApi.put('/account/favorites', async (c) => {
@@ -137,7 +153,7 @@ accountApi.delete('/account', async (c) => {
     const acct = me(c);
     if (!(await verifyPassword(acct, String((await body(c)).password ?? '')))) throw new AccountError('Your password is wrong.', 403);
     await deleteAccount(store(c), acct, acct.username);
-    deleteCookie(c, COOKIE, { path: '/' });
+    clearSession(c);
     return c.json({ ok: true });
   } catch (e) {
     return fail(c, e);

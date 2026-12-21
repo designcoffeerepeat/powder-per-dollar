@@ -26,7 +26,7 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `public/account.html` | My mountains: log in, saved mountain cards, admin |
 | `src/lib/week.ts` | Homepage "Top 3 this week": best value trips arriving in the next 7 days |
 | `public/` | The website (plain HTML, CSS and JS; no build step) |
-| `public/app/` | Phone app at `/app/` (installable PWA): first-run questions, a week calendar, and the #1 trip. Phones opening `/` are sent here by `public/mobile.js` |
+| `public/app/` | Old phone app address. `/app/` now sends people to the main site, and `sw.js` removes the old offline worker from phones that installed it. Saved phone app answers are carried into the site settings by `public/common.js` |
 | `src/lib/pick.ts` | `/api/pick`: the single best trip across chosen weeks, reusing the main ranking |
 | `scripts/ingest.ts` | Fetches forecasts and season-to-date snowfall |
 | `src/lib/fares.ts` | Turns stored real fares into a price for any date: exact ("checked") or route-based |
@@ -55,6 +55,17 @@ npm test
 5. **Deploy**: push to `main` (or run the "Test and deploy" workflow). The site appears at `https://powder-per-dollar.<your-subdomain>.workers.dev`.
 6. **Load data**: in the Actions tab, run "Build climatology" once (re-run it if it stops early; it resumes), then run "Ingest snow data". After that, ingest runs on its own 4 times a day.
 
+## pow.mx-k.com (Cloudflare Pages)
+
+The site is also deployed as the Cloudflare Pages project `powder-per-dollar` and served at **https://pow.mx-k.com**. mx-k.com's DNS and email stay at DreamHost; the only DNS change is one CNAME record.
+
+- `pages/wrangler.jsonc` is the Pages config: the same `public/` folder and the same KV namespace as the Worker.
+- `pages/functions/api/[[path]].ts` runs the same Hono app for every `/api/*` request. Everything else is a static file served by Pages.
+- The "Test and deploy" workflow deploys the Worker and then the Pages project on every push to `main`, creating the project the first time. Branch pushes upload a Pages preview too. The API token needs the Account permission "Cloudflare Pages: Edit" as well as the Workers permissions.
+- Domain setup (one time): in Workers & Pages > powder-per-dollar > Custom domains, add `pow.mx-k.com` first. Then at DreamHost add `pow` as a CNAME to `powder-per-dollar.pages.dev` (or the project's pages.dev address if Cloudflare gave it a different one). Adding the CNAME before the custom domain shows a 522 error.
+- `public/_redirects` sends `/pow/...` links, from the short time the site lived under that path, to the same page at the root.
+- Local run of the Pages version: `cd pages && npx wrangler pages dev --persist-to ../.wrangler/state` (uses the same local data as `npm run dev`).
+
 ## Lifts and trails open
 
 `scripts/lifts.ts` reads each resort's ski report page on OnTheSnow (resort-reported lifts and trails open, plus when the resort last updated it) and writes `lifts:latest` to Workers KV. The "Update lifts and trails open" workflow runs it hourly from 12:00 to 03:00 UTC, about 16 runs and 16 KV writes a day, roughly 1 minute each. Resort-to-page mapping lives in `src/lib/lifts.ts`; the parser reads the page's embedded Next.js data and falls back to its schema.org block. If OnTheSnow changes its page format the job fails loudly (fewer than half the resorts parsed) and the site keeps showing the last good counts with their age.
@@ -73,15 +84,17 @@ npm test
 
 ## Accounts
 
-`/account` ("My mountains" in the header) lets people sign up, log in and save favorite mountains. Saved mountains show as cards with a summary, terrain open, the next 5 days of weather, webcam and forecast links, and the resort's official website. Each resort page has a Save button.
+`/account` ("My mountains" in the header, a dropdown with the first 9 saved mountains and a link to the full page) lets people sign up, log in and save favorite mountains. Saved mountains show as cards with a summary, terrain open, the next 5 days of weather, webcam and forecast links, and the resort's official website. Each resort page has a Save button.
 
-- **Storage:** one Workers KV key per account (`acct:<username>`) holding the username, a PBKDF2-SHA256 password hash with its own salt, and the saved mountain ids. No email or other personal data.
+- **Storage:** one Workers KV key per account (`acct:<username>`) holding the username, a PBKDF2-SHA256 password hash with its own salt, and the saved mountain ids. No email. The only other personal detail is a home address, if the person adds one in the settings.
+- **Settings:** home airport, home address, trip dates, nights, group size, ski passes, no flights, own gear, cost lines left out, currency and units are kept per account in their own key (`prefs:<username>`, `src/lib/settings.ts`), apart from the account so a settings save can't overwrite a password or saved mountains. Pages still read local storage; `public/settings.js` copies changes to the account (after 0.8 s) and brings newer account settings back on page load. The first log in on a browser takes the account's settings; an account with none takes the browser's. Opening a search link never changes saved settings, and saved passes win over the link's.
+- **Home address:** optional, set in the gear panel or on My mountains, and used only by `public/directions.js` for Google Maps directions links on resort pages and My mountains cards. It never goes in the site's page addresses, search links or public API requests, and logging out removes it from the browser (the account keeps it). European resorts get directions from their arrival airport instead (`src/lib/directions.ts`).
 - **Access code:** creating an account needs the access code from the admin (the Access code field on Create account). It is stored only as a salted hash (`ACCESS_CODE_HASH` in `src/lib/accounts.ts`), ignores case and spaces, and is not needed to log in. To change it, replace that hash with `hashPassword('<new code>', 50_000)`; set `accessCheck.hash` to `null` to close sign ups.
 - **Limit:** at most 100 accounts in total (`MAX_ACCOUNTS` in `src/lib/accounts.ts`). Until the admin account exists, one place is held for it.
 - **Sessions:** a signed, HttpOnly, SameSite=Lax cookie (`pdz_session`), valid 30 days. The signing key is the `SESSION_SECRET` secret if set, otherwise one is made once and kept in KV. Changing a password logs out other devices; deleting an account ends its sessions.
 - **Admin:** the username `mxk` is reserved. It can see every account and delete any account but its own. Its starting password is kept only as a salted hash (`ADMIN_SEED` in `src/lib/accounts.ts`); the first log in as `mxk` with that password creates the account. Change the password on the account page afterwards. While `mxk` does not exist, it can also be created with Create account by typing the admin setup code in the Access code field. That code is stored only as a hash (`ADMIN_SETUP_HASH`). The old `ADMIN_SETUP_CODE` secret is no longer read and can be deleted.
-- **API:** `GET /api/account`, `POST /api/account/signup | login | logout | password`, `POST`/`DELETE /api/account/favorites/:id`, `DELETE /api/account`, `GET /api/admin/accounts`, `DELETE /api/admin/accounts/:username`. These are never edge cached and only accept JSON from the site's own pages. `GET /api/cards?ids=a,b` builds the cards and is cached like the other public data.
-- **Budget:** signing up, saving or removing a mountain, or changing a password is 1 KV write each (free limit 1,000 a day); logging in writes nothing. Each account page view is a few KV reads.
+- **API:** `GET /api/account`, `POST /api/account/signup | login | logout | password`, `PUT /api/account/settings`, `POST`/`DELETE /api/account/favorites/:id`, `DELETE /api/account`, `GET /api/admin/accounts`, `DELETE /api/admin/accounts/:username`. These are never edge cached and only accept JSON from the site's own pages. `GET /api/cards?ids=a,b` builds the cards and is cached like the other public data.
+- **Budget:** signing up, saving or removing a mountain, changing settings, or changing a password is 1 KV write each (free limit 1,000 a day); logging in writes nothing. Each account page view is a few KV reads.
 
 ## Free-tier budget
 
@@ -99,7 +112,7 @@ npm test
 ## Maintaining the data
 
 - Prices in `src/data/` are estimates as of Dec 2026. Spot-check 20 popular searches against Google Flights and Kayak and adjust `fareFactor`, `carDailyUsd` and `hotelNightlyUsd`.
-- Pass membership changes every season; verify against the Epic, Ikon, Indy and Mountain Collective resort lists, including their European partners (checked Dec 2026).
+- Pass membership changes every season; verify against the Epic, Ikon, Indy and Mountain Collective resort lists, including their European partners (checked Dec 2026). Resorts only the full Ikon or full Epic pass covers (not Ikon Base or Epic Local) are listed in `src/data/pass-tiers.ts`.
 - Peak travel dates live in `src/lib/dates.ts`. The seasonal outlook in `src/data/outlook.ts` should be updated from NOAA CPC monthly.
 - Deep link formats in `src/lib/links.ts` can change without notice. The "Check booking links" workflow opens every link in a browser each Monday and on pull requests that change them; many travel sites show bot checks to cloud browsers, so read its report rather than trusting a green run.
 
@@ -119,3 +132,7 @@ npm test
 - **Lift tickets:** each North American resort's OnTheSnow lift ticket page lists the resort's adult weekday and weekend day ticket. Weekend days use the weekend price. European pages use local currencies and are skipped for now.
 - **Passes:** Epic and Ikon cover every day; Indy and Mountain Collective cover 2 days, then full price or half the window price (`PASS_RULES` in `src/lib/cost.ts`).
 - **Rental cars** have no free source that works from Actions (Kayak and Expedia block or render prices in the browser), so they remain estimates.
+
+## Real flight fares: Travelpayouts token
+
+The fare job reads the Aviasales Data API first when the repository has a `TRAVELPAYOUTS_TOKEN` Actions secret: real round-trip fares (one adult, USD) that Aviasales users found in the last 48 hours, for exact dates and, per route, every cached 1 to 10 night stay over this month and the next two. It is free with a Travelpayouts account (app.travelpayouts.com, Profile > API token). Without the token the job uses the Google Flights readers, which Google blocks on many runs.

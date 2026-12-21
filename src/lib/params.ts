@@ -29,7 +29,7 @@ export function parseSearch(q: URLSearchParams, today: string): SearchParams {
   if (!isIsoDate(start)) throw new ParamError('start must be YYYY-MM-DD');
   if (start <= today) throw new ParamError('start must be after today');
   if (start > addDays(today, 180)) throw new ParamError('start must be within 180 days');
-  const nights = int(q.get('nights'), DEFAULT_NIGHTS, 2, 10, 'nights');
+  const nights = int(q.get('nights'), DEFAULT_NIGHTS, 1, 10, 'nights');
   const group = int(q.get('group'), DEFAULT_GROUP, 1, 8, 'group');
   // One pass or several, comma separated (pass=ikon,epic). Empty or 'none' means no pass.
   const pass = [...new Set((q.get('pass') || '').split(',').filter((x) => x && x !== 'none'))] as Pass[];
@@ -44,7 +44,7 @@ export function parseSearch(q: URLSearchParams, today: string): SearchParams {
   if (!FLEX.includes(flex)) throw new ParamError('unknown flex');
   const sort = (q.get('sort') || 'value') as SearchParams['sort'];
   if (!SORTS.includes(sort)) throw new ParamError('unknown sort');
-  return { origin, start, nights, group, pass, budget, regions, noCar: q.get('nocar') === '1', noFlight: q.get('noflight') === '1', priority, flex, sort };
+  return { origin, start, nights, group, pass, budget, regions, noCar: q.get('nocar') === '1', noFlight: q.get('noflight') === '1', ownGear: q.get('owngear') === '1', priority, flex, sort };
 }
 
 export function nextSunday(today: string): string {

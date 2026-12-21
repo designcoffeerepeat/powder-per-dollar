@@ -1,0 +1,13 @@
+// Cloudflare Pages project for https://pow.mx-k.com (a CNAME at DreamHost points pow to this project).
+// Deploy from this folder: cd pages && npx wrangler pages deploy
+// The pages and the API are the same as the Worker in ../wrangler.jsonc; only the hosting differs.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "powder-per-dollar",
+  "pages_build_output_dir": "../public",
+  "compatibility_date": "2026-12-01",
+  "kv_namespaces": [
+    // Namespace "powder-per-dollar-SNOW_KV", shared with the Worker
+    { "binding": "SNOW_KV", "id": "4f26052a7e4e4bb18d18bd055c246fb0" }
+  ]
+}

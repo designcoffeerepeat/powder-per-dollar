@@ -100,6 +100,42 @@ describe('accounts', () => {
   });
 });
 
+describe('account settings', () => {
+  const values = { origin: 'JFK-LGA', address: '12 Main St, Albany, NY', passes: 'ikon,epic', currency: 'eur', temp: 'c', nights: '4', group: '2', noflight: '0', owngear: '1', start: '2027-01-10', costOff: '["flight"]' };
+
+  it('are the same after signing out and in, and on another device', async () => {
+    const kv = memStore();
+    const a = client(kv), b = client(kv);
+    await a.call('POST', '/account/signup', { username: 'nina', password: PW, accessCode: ACCESS });
+    expect((await a.call('GET', '/account')).body.settings).toBeNull();
+    expect((await a.call('PUT', '/account/settings', { settings: values })).body.settings.values).toEqual(values);
+    await a.call('POST', '/account/logout', {});
+    expect((await a.call('GET', '/account')).body.settings).toBeNull();
+    await b.call('POST', '/account/login', { username: 'nina', password: PW });
+    expect((await b.call('GET', '/account')).body.settings.values).toEqual(values);
+  });
+
+  it('keep "no pass" as a choice, keep settings not sent, and drop bad values', async () => {
+    const { call } = client();
+    await call('POST', '/account/signup', { username: 'omar', password: PW, accessCode: ACCESS });
+    await call('PUT', '/account/settings', { settings: values });
+    const out = await call('PUT', '/account/settings', { settings: { passes: '', origin: 'NOPE', nights: '99', currency: 5, costOff: '<b>', extra: 'x', address: 'a'.repeat(201) } });
+    expect(out.body.settings.values).toEqual({ ...values, passes: '' });
+    expect((await call('PUT', '/account/settings', { settings: { address: '' } })).body.settings.values.address).toBe(''); // removed
+  });
+
+  it('need a log in, leave the account alone and are deleted with it', async () => {
+    const { kv, call } = client();
+    expect((await call('PUT', '/account/settings', { settings: values })).status).toBe(401);
+    await call('POST', '/account/signup', { username: 'pia', password: PW, accessCode: ACCESS });
+    const before = kv.map.get('acct:pia');
+    await call('PUT', '/account/settings', { settings: values });
+    expect(kv.map.get('acct:pia')).toBe(before);
+    await call('DELETE', '/account', { password: PW });
+    expect([...kv.map.keys()].filter((k) => k.endsWith(':pia'))).toEqual([]);
+  });
+});
+
 describe('admin', () => {
   it('only takes the username mxk with the setup code', async () => {
     const { call } = client();

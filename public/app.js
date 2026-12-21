@@ -1,11 +1,11 @@
-import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd } from './common.js';
+import { $, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd, passBadges } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight } from './finder.js';
+import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight, savedOwnGear, saveOwnGear, savedGroup, saveGroup, saveHome } from './finder.js';
 
 /** Which parts of a price are real: 'real flight + hotel', 'real flight + est. stay', 'real hotel + est. flight' or 'estimated'. */
 function realLabel(c) {
   if (c.flightExcluded) return c.lodgingSource === 'live' || c.lodgingSource === 'resort' ? 'no flights · real hotel' : 'no flights · estimated';
-  const f = c.flightSource === 'live' || c.flightSource === 'route';
+  const f = c.flightSource === 'live';
   const h = c.lodgingSource === 'live' || c.lodgingSource === 'resort';
   return f && h ? 'real flight + hotel' : f ? 'real flight + est. stay' : h ? 'real hotel + est. flight' : 'estimated';
 }
@@ -55,17 +55,20 @@ async function init() {
   const trip = savedTrip();
   start.value = q.get('start') || (trip.start && trip.start <= start.max ? trip.start : defStart);
   if (!q.get('nights') && trip.nights) form.nights.value = String(trip.nights);
+  if (!q.get('group') && savedGroup()) form.group.value = String(savedGroup());
   // Defaults: all regions. A saved search link with no regions or pass meant all regions and no pass.
   if (!q.get('regions')) form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = true; });
-  // Passes: the link's (one or several, comma separated); a saved search link without one meant no
-  // pass; otherwise the passes picked in the header settings.
-  const passes = q.get('pass') ? q.get('pass').split(',') : q.get('origin') ? [] : savedPasses() ?? [];
+  // Passes: the ones this person saved, since those are what they hold; if they never picked any,
+  // the link's (one or several, comma separated).
+  const passes = savedPasses() ?? (q.get('pass') || '').split(',');
   setPasses(passes);
   if (!q.get('origin') && savedNoFlight()) form.noflight.checked = true;
+  if (!q.get('origin') && savedOwnGear()) form.owngear.checked = true;
   for (const [k, v] of q) {
     if (k === 'regions') v.split(',').forEach((r) => { const el = form.querySelector(`input[name=regions][value="${r}"]`); if (el) el.checked = true; });
     else if (k === 'nocar') form.nocar.checked = v === '1';
     else if (k === 'noflight') form.noflight.checked = v === '1';
+    else if (k === 'owngear') form.owngear.checked = v === '1';
     else if (k === 'pass') { /* handled above */ }
     else if (k === 'budget') form.budget.value = fromUsd(Number(v)) || ''; // links always carry dollars
     else if (form[k] && k !== 'origin' && k !== 'start') form[k].value = v;
@@ -107,17 +110,29 @@ function queryFromForm(sort) {
   if (regions.length && regions.length < allRegions) q.set('regions', regions.join(','));
   if (fd.get('nocar')) q.set('nocar', '1');
   if (fd.get('noflight')) q.set('noflight', '1');
+  if (fd.get('owngear')) q.set('owngear', '1');
   if (sort && sort !== 'value') q.set('sort', sort);
   return q;
 }
 
+/** Remember the trip in the form for the next visit. Only for a search the visitor makes: opening a
+ * search link or going back to an old search must not replace their saved settings. */
+function rememberTrip() {
+  const q = queryFromForm();
+  saveHome(q.get('origin'));
+  saveTrip(q.get('start'), q.get('nights'));
+  saveGroup(Number(q.get('group')));
+  savePasses(q.get('pass').split(','));
+  saveNoFlight(q.get('noflight') === '1');
+  saveOwnGear(q.get('owngear') === '1');
+}
+
+// Passes ticked in the form are saved right away, like in the header settings.
+$('#passes').addEventListener('change', () => savePasses(new FormData(form).getAll('pass')));
+
 async function search(sort = 'value') {
   const q = queryFromForm(sort);
   lastQuery = q;
-  localStorage.setItem('origin', q.get('origin'));
-  saveTrip(q.get('start'), q.get('nights'));
-  savePasses(q.get('pass').split(','));
-  saveNoFlight(q.get('noflight') === '1');
   history.replaceState(null, '', '?' + q);
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
   $('#tabs').hidden = false;
@@ -145,7 +160,7 @@ function render(data, q) {
     const detail = new URLSearchParams(q);
     detail.set('start', r.start);
     detail.delete('sort'); detail.delete('flex');
-    const passes = r.resort.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
+    const passes = passBadges(r.resort);
     const flags = [r.belowFloor ? '<span class="badge warn">Thin snow</span>' : '', r.overBudget ? '<span class="badge warn">Over budget</span>' : '', r.snow.details.rainRisk ? '<span class="badge warn">Rain risk</span>' : '', r.cost.peakLabel ? `<span class="badge warn">${esc(r.cost.peakLabel)} pricing</span>` : ''].join('');
     const how = r.cost.mode === 'drive' ? 'drive from home' : r.cost.flight === 0 ? `from ${esc(r.cost.gateway)}` : `fly ${esc(r.cost.from)} to ${esc(r.cost.gateway)}`;
     const dateNote = q.get('flex') && q.get('flex') !== 'exact' ? ` · best start ${fmtDate(r.start)}` : '';
@@ -186,7 +201,7 @@ const weekSel = $('#week-origin');
 function initWeek(meta) {
   weekSel.innerHTML = homeOptions(meta.origins);
   weekSel.addEventListener('change', () => {
-    localStorage.setItem('origin', weekSel.value);
+    saveHome(weekSel.value);
     $('#origin').value = weekSel.value;
     setHeaderHome(weekSel.value);
     loadWeek(weekSel.value);
@@ -212,6 +227,22 @@ function initWeek(meta) {
     if (form.flex.value === 'next3weeks') form.flex.value = 'exact';
     if (lastQuery) search(lastQuery.get('sort') || 'value');
   });
+  // The floating trip settings bar: fill the search form and search again.
+  window.addEventListener('tripsettings', (e) => {
+    e.preventDefault();
+    const t = e.detail;
+    const dates = t.start !== form.start.value || String(t.nights) !== form.nights.value;
+    if (t.origin !== $('#origin').value) { weekSel.value = t.origin; loadWeek(t.origin); }
+    $('#origin').value = t.origin;
+    form.start.value = t.start;
+    form.nights.value = String(t.nights);
+    form.group.value = String(t.group);
+    if (dates && form.flex.value === 'next3weeks') form.flex.value = 'exact';
+    setPasses(t.pass);
+    form.noflight.checked = t.noflight;
+    form.owngear.checked = t.owngear;
+    search(lastQuery?.get('sort') || 'value');
+  });
   loadWeek(new URLSearchParams(location.search).get('origin') || localStorage.getItem('origin') || DEFAULT_HOME);
 }
 
@@ -220,7 +251,7 @@ async function loadWeek(origin) {
   try {
     const w = await api(`/api/week?origin=${encodeURIComponent(origin)}`);
     weekSel.value = w.origin;
-    $('#week-note').textContent = `Arriving ${fmtDate(w.from)} to ${fmtDate(w.to)} · ${w.nights} nights, ${w.group} people`;
+    $('#week-note').textContent = `Arriving ${fmtDate(w.from)} to ${fmtDate(w.to)} · ${w.nights} night${w.nights === 1 ? '' : 's'}, ${w.group} people`;
     if (!w.picks.length) {
       box.innerHTML = '<div class="empty">No resort has enough snow for a good trip this week. Try the full search below.</div>';
       return;
@@ -255,6 +286,7 @@ function weekCard(r, w) {
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
+  rememberTrip();
   search('value');
 });
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => search(b.dataset.sort)));

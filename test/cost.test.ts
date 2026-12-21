@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIRPORT_BY_IATA } from '../src/data/airports';
 import { RESORT_BY_ID } from '../src/data/resorts';
-import { cheapestOption, costOptions, estimateFare, estimateLodging, liftCost, liftQuote } from '../src/lib/cost';
+import { cheapestOption, costOptions, estimateFare, estimateLodging, extrasCost, liftCost, liftQuote, priceLevel } from '../src/lib/cost';
 import { peakFor } from '../src/lib/dates';
 
 const A = AIRPORT_BY_IATA;
@@ -86,5 +86,41 @@ describe('flights not needed', () => {
     expect(without.filter((o) => o.mode === 'fly').every((o) => o.flightExcluded)).toBe(true);
     const fly = withFlights.find((o) => o.mode === 'fly')!;
     expect(without.find((o) => o.gateway === fly.gateway)!.total).toBe(fly.total - fly.flight);
+  });
+});
+
+describe('food and ski rentals', () => {
+  it('adds food for each night and rentals from the cheaper shop, none with own gear', () => {
+    const vail = RESORT_BY_ID.vail;
+    const e = extrasCost(vail, 5, 5);
+    expect(e.food).toBeGreaterThanOrEqual(5 * 100 * 0.85);
+    expect(e.rentalShopDay).toBeLessThan(e.rentalResortDay);
+    expect(e.rentals).toBe(Math.round((e.rentalShopDay * 5) / 5) * 5);
+    expect(extrasCost(vail, 5, 5, true).rentals).toBe(0);
+    // A pricey town costs more than a cheaper one in the same region.
+    expect(priceLevel(vail)).toBeGreaterThan(priceLevel(RESORT_BY_ID['arapahoe-basin']));
+  });
+
+  it('puts food and rentals in the total', () => {
+    const o = costOptions(RESORT_BY_ID.alta, { origins: [A.MIA], start: '2027-01-26', nights: 4, group: 2, pass: null, leadDays: 30 }, A)[0];
+    expect(o.total).toBe(o.flight + o.lodging + o.ground + o.lift + o.food + o.rentals);
+  });
+
+  it('prices a one-night trip as one night of lodging, one ski day and two days of car', () => {
+    const one = costOptions(RESORT_BY_ID.alta, { origins: [A.MIA], start: '2027-01-26', nights: 1, group: 2, pass: null, leadDays: 30 }, A)[0];
+    const two = costOptions(RESORT_BY_ID.alta, { origins: [A.MIA], start: '2027-01-26', nights: 2, group: 2, pass: null, leadDays: 30 }, A)[0];
+    expect(one.lift).toBeGreaterThan(0);
+    expect(one.lodging).toBeGreaterThan(0);
+    expect(one.lift).toBeLessThan(two.lift);
+    expect(one.lodging).toBeLessThan(two.lodging);
+    expect(one.total).toBe(one.flight + one.lodging + one.ground + one.lift + one.food + one.rentals);
+  });
+
+  it('prices a rental car at the gateway even when a shuttle is cheaper', () => {
+    const o = costOptions(RESORT_BY_ID.vail, { origins: [A.BOS], start: '2027-01-26', nights: 3, group: 2, pass: null, leadDays: 30 }, A).find((x) => x.gateway === 'EGE')!;
+    expect(o.groundType).toBe('shuttle');
+    expect(o.carDailyUsd).toBe(A.EGE.carDailyUsd);
+    expect(o.carRental).toBe(Math.round((A.EGE.carDailyUsd * 4 + 30) / 2 / 5) * 5);
+    expect(o.total).toBe(o.flight + o.lodging + o.ground + o.lift + o.food + o.rentals); // the car is not in the total
   });
 });

@@ -1,8 +1,10 @@
 // Account area: log in or sign up, then a card grid of your saved mountains with terrain open,
 // the next days of weather, webcams, forecasts and each resort's own website. The admin (mxk)
 // also gets a list of every account with a delete button.
-import { $, PASS_LABELS, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp } from './common.js';
-import { tripQuery, prefsHtml, wirePrefs } from './finder.js';
+import { $, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp, passBadges } from './common.js';
+import { directionsLink } from './directions.js';
+import { addressHtml, tripQuery, prefsHtml, wireAddress, wirePrefs } from './finder.js';
+import { accountGone, signOut, syncSettings } from './settings.js';
 import { terrainHero } from './terrain.js';
 
 const main = $('#main');
@@ -37,7 +39,7 @@ function authView(mode = 'login', message = '') {
       <form class="auth-form" id="auth" novalidate>
         <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24" /></label>
         <label>Password<input name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required minlength="${signup ? 10 : 1}" maxlength="200" /></label>
-        ${signup ? `<label>Access code<input name="accessCode" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="200" /></label>
+        ${signup ? `<label><span class="label-row">Access code <small class="label-hint">contact MxK</small></span><input name="accessCode" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="200" /></label>
         <p class="note">Usernames are 3 to 24 letters, numbers, dots, dashes or underscores. Passwords need at least 10 characters. You need an access code from the Powdayz admin to create an account. Powdayz has room for ${info.maxAccounts} accounts. We do not ask for your email, so write your password down: there is no reset link.</p>` : ''}
         <p class="form-msg" role="alert">${esc(message)}</p>
         <button type="submit">${signup ? 'Create account' : 'Log in'}</button>
@@ -53,7 +55,10 @@ function authView(mode = 'login', message = '') {
     if (signup) body.accessCode = form.accessCode.value;
     try {
       me = (await send('POST', `/api/account/${signup ? 'signup' : 'login'}`, body)).account;
-      await afterLogin();
+      await savePending();
+      await syncSettings().catch(() => {}); // bring in the account's settings, or save this browser's to a new account
+      location.replace(`/account${location.hash}`);
+      if (location.hash) location.reload(); // a # address alone does not load the page again
     } catch (err) {
       form.querySelector('.form-msg').textContent = err.message;
       btn.disabled = false;
@@ -62,10 +67,14 @@ function authView(mode = 'login', message = '') {
   form.username.focus();
 }
 
-async function afterLogin() {
+async function savePending() {
   if (pendingSave && !me.favorites.includes(pendingSave)) {
     try { me = (await send('POST', `/api/account/favorites/${encodeURIComponent(pendingSave)}`)).account; } catch { /* unknown id: ignore */ }
   }
+}
+
+async function afterLogin() {
+  await savePending();
   if (pendingSave) history.replaceState(null, '', location.pathname);
   await homeView();
   showAccountSection();
@@ -110,7 +119,7 @@ function forecastStrip(m) {
 const chip = (l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener"${l.note ? ` title="${esc(l.note)}"` : ''}>${esc(l.label)}</a>`;
 
 function card(m, checkedAt, trip) {
-  const passes = m.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
+  const passes = passBadges(m);
   const page = `/resort?id=${encodeURIComponent(m.id)}&${trip}`;
   const n = esc(m.name);
   return `<article class="fav-card" data-id="${esc(m.id)}" data-name="${n}">
@@ -131,6 +140,7 @@ function card(m, checkedAt, trip) {
     <div class="fav-sec"><h4>Forecasts</h4><div class="fav-links">${m.forecasts.map(chip).join('')}</div></div>
     <div class="fav-foot">
       <a class="fav-site" href="${esc(m.website)}" target="_blank" rel="noopener">Official website</a>
+      ${directionsLink(m.directions)}
       <a href="${page}">Full details and trip prices</a>
     </div>
   </article>`;
@@ -177,8 +187,8 @@ async function homeView() {
     <div class="grid2 acct-settings">
       <section class="panel" id="account"><h2>Account</h2>
         <p>Logged in as <b>${esc(me.username)}</b>${me.admin ? ' (admin)' : ''} since ${esc(new Date(me.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}.</p>
-        <div class="acct-prefs" id="acct-prefs">${prefsHtml('acct')}</div>
-        <p class="note">Also in the settings (gear) menu at the top of every page. Saved on this device.</p>
+        <div class="acct-prefs" id="acct-prefs">${addressHtml('acct')}${prefsHtml('acct')}</div>
+        <p class="note">Also in the settings (gear) menu at the top of every page. Saved to your account, so they are the same on every device you log in on.</p>
         <button type="button" id="logout">Log out</button>
       </section>
       <section class="panel"><h2>Change password</h2>
@@ -193,7 +203,7 @@ async function homeView() {
     ${me.admin ? '<section class="panel" id="admin"><h2>Admin: accounts</h2><div id="admin-list"><p class="note">Loading accounts...</p></div></section>' : `
     <section class="panel danger"><h2>Delete my account</h2>
       <form class="auth-form inline" id="del">
-        <p class="note">This removes your account and saved mountains for good.</p>
+        <p class="note">This removes your account, saved mountains and saved settings for good.</p>
         <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
         <p class="form-msg" role="alert"></p>
         <button type="submit">Delete my account</button>
@@ -215,12 +225,12 @@ async function homeView() {
     } catch (err) { b.disabled = false; alertIn(b.closest('.fav-card'), err.message); }
   });
 
+  wireAddress($('#acct-prefs'));
   wirePrefs($('#acct-prefs'));
 
   $('#logout').addEventListener('click', async () => {
-    await send('POST', '/api/account/logout', {}).catch(() => {});
-    me = null;
-    authView('login');
+    await signOut();
+    location.replace('/account');
   });
 
   const pw = $('#pw');
@@ -241,6 +251,7 @@ async function homeView() {
     if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.textContent = 'Press again to delete for good'; return; }
     try {
       await send('DELETE', '/api/account', { password: del.password.value });
+      accountGone();
       me = null;
       authView('signup', 'Your account was deleted.');
     } catch (err) { del.querySelector('.form-msg').textContent = err.message; btn.dataset.armed = ''; btn.textContent = 'Delete my account'; }

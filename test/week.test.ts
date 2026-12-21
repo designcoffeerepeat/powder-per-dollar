@@ -1,3 +1,4 @@
+import { RESORT_BY_ID } from '../src/data/resorts';
 import { describe, expect, it } from 'vitest';
 import { makeFixture } from '../scripts/fixture';
 import { RESORTS } from '../src/data/resorts';
@@ -41,7 +42,8 @@ describe('topThisWeek', () => {
     const fares: FareStore = {
       generatedAt: at,
       source: 'test',
-      routes: { [`MIA-${top.cost.gateway}`]: Array.from({ length: 7 }, (_, i) => ({ d: addDays(TODAY, i + 1), n: 4, usd: 5000, at, via: 'test' })) },
+      // Every airport the winner can be reached from, so a cheaper second airport can't keep it on top.
+      routes: Object.fromEntries(RESORT_BY_ID[top.resort.id].gateways.map((g) => [`MIA-${g.iata}`, Array.from({ length: 7 }, (_, i) => ({ d: addDays(TODAY, i + 1), n: 4, usd: 5000, at, via: 'test' }))])),
     };
     const withFares = topThisWeek('MIA', snap, climo, fares);
     const again = withFares.picks.find((p) => p.resort.id === top.resort.id);

@@ -1,9 +1,12 @@
 // Site header tools on every full-site page:
 // - "All mountains" opens a dropdown with a type-ahead search of every resort (opens its details
 //   page with the visitor's current trip settings) and a link to the full list;
-// - a settings (gear) panel with the home airport, trip dates, currency and units, saved for the
+// - "My mountains" opens a dropdown with the first few saved mountains and a link to the full page;
+// - a settings (gear) panel with the home airport, home address, trip dates, currency and units, saved for the
 //   next visit. Every page prices trips from the home airport and dates.
 import { api, esc, locTag, currency, tempUnit, CURRENCY_KEY, CURRENCY_OPTIONS, TEMP_KEY, TEMP_OPTIONS } from './common.js';
+import { ADDRESS_KEY, ADDRESS_MAX, refreshDirections, savedAddress } from './directions.js';
+import { saveSetting, signOut, syncSettings } from './settings.js';
 
 /** New York, flying from JFK or LaGuardia. Matches DEFAULT_ORIGIN in src/lib/week.ts. */
 export const DEFAULT_HOME = 'JFK-LGA';
@@ -23,12 +26,17 @@ export function setHeaderHome(code) {
   if (sel) sel.value = code;
 }
 
+/** Save the home airport for every page. */
+export function saveHome(code) {
+  saveSetting('origin', code);
+}
+
 // ---- Trip dates ----
 const START_KEY = 'trip-start';
 const NIGHTS_KEY = 'trip-nights';
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } },
+  set: saveSetting,
 };
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 export function addDays(iso, n) {
@@ -41,7 +49,7 @@ export function defaultStart(today = todayIso()) {
   return addDays(target, dow <= 3 ? -dow : 7 - dow);
 }
 const validStart = (s, today = todayIso()) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && s > today && s <= addDays(today, 180);
-const validNights = (n) => Number.isInteger(Number(n)) && Number(n) >= 2 && Number(n) <= 10;
+const validNights = (n) => Number.isInteger(Number(n)) && Number(n) >= 1 && Number(n) <= 10;
 
 /** Trip dates saved from the header settings or the last search. A start date that has passed is dropped. */
 export function savedTrip() {
@@ -65,6 +73,13 @@ const NOFLIGHT_KEY = 'trip-noflight';
 export const savedNoFlight = () => store.get(NOFLIGHT_KEY) === '1';
 export function saveNoFlight(on) {
   store.set(NOFLIGHT_KEY, on ? '1' : '0');
+}
+
+/** "I have my own skis or board" from the last search or trip card. */
+const OWNGEAR_KEY = 'trip-owngear';
+export const savedOwnGear = () => store.get(OWNGEAR_KEY) === '1';
+export function saveOwnGear(on) {
+  store.set(OWNGEAR_KEY, on ? '1' : '0');
 }
 
 /** Group size from the last trip card change or search, 1 to 8; null if never set. */
@@ -98,7 +113,7 @@ export function savePasses(list) {
 export function prefsHtml(id) {
   const passes = savedPasses() ?? [];
   const opts = (type, pref, opts, on) => Object.entries(opts).map(([k, v]) =>
-    `<label><input type="${type}" name="${id}-${pref}" data-pref="${pref}" value="${k}"${on(k) ? ' checked' : ''} /><span>${esc(v)}</span></label>`).join('');
+    `<label><input type="${type}" autocomplete="off" name="${id}-${pref}" data-pref="${pref}" value="${k}"${on(k) ? ' checked' : ''} /><span>${esc(v)}</span></label>`).join('');
   return `<fieldset class="seg"><legend>Ski passes you have</legend>${opts('checkbox', 'pass', PASS_OPTIONS, (k) => passes.includes(k))}
       <p class="set-note">Pick any you hold. Searches show resorts on those passes, with lift tickets left out of the price.</p></fieldset>
     <fieldset class="seg"><legend>Currency</legend>${opts('radio', 'currency', CURRENCY_OPTIONS, (k) => k === currency())}</fieldset>
@@ -125,10 +140,30 @@ export function wirePrefs(root) {
   }
 }
 
-const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar', 'noflight'];
+// ---- Home address: only for Google Maps directions. Kept out of TRIP_KEYS on purpose, so it never
+// ends up in a page address or a shared link. ----
+export function addressHtml(id) {
+  return `<label class="set-field">Home address (optional)
+      <input type="text" id="${id}-address" data-pref="address" value="${esc(savedAddress())}" maxlength="${ADDRESS_MAX}" placeholder="Street, city, state" autocomplete="off" spellcheck="false" aria-describedby="${id}-address-note" />
+      <span class="set-note" id="${id}-address-note" role="status">Only used for Google Maps directions to each mountain.</span></label>`;
+}
+/** Saves a changed address, shows it in every copy of the field and updates the links on the page. */
+export function wireAddress(root) {
+  const input = root.querySelector('input[data-pref=address]');
+  input.addEventListener('change', () => {
+    const v = input.value.replace(/\s+/g, ' ').trim();
+    store.set(ADDRESS_KEY, v);
+    document.querySelectorAll('input[data-pref=address]').forEach((el) => { el.value = v; });
+    root.querySelector('.set-field [role=status]').textContent = v ? 'Saved. Directions now start here.' : 'Home address removed.';
+    refreshDirections();
+  });
+}
+
+const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar', 'noflight', 'owngear'];
 
 /** Trip settings to carry over. The homepage sets window.tripQuery to read its search form;
- * anything missing comes from the header settings. */
+ * anything missing comes from the header settings. Saved passes always win over the page address:
+ * they are the ones this person has. */
 export function tripQuery() {
   const src = typeof window.tripQuery === 'function' ? window.tripQuery() : new URLSearchParams(location.search);
   const q = new URLSearchParams();
@@ -138,9 +173,10 @@ export function tripQuery() {
   if (!q.get('start') && trip.start) q.set('start', trip.start);
   if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
   const passes = savedPasses();
-  if (!q.get('pass') && passes) q.set('pass', passes.length ? passes.join(',') : 'none');
+  if (passes) q.set('pass', passes.length ? passes.join(',') : 'none');
   if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
   if (!q.has('noflight') && savedNoFlight()) q.set('noflight', '1');
+  if (!q.has('owngear') && savedOwnGear()) q.set('owngear', '1');
   return q;
 }
 
@@ -176,7 +212,7 @@ function disclosure(wrap, btn, panel, { onOpen, onClose } = {}) {
     wrap.classList.toggle('open', open);
     (open ? onOpen : onClose)?.();
   };
-  btn.addEventListener('click', (e) => { e.stopPropagation(); set(panel.hidden); });
+  btn.addEventListener('click', () => set(panel.hidden)); // the click reaches document, so other open panels close
   document.addEventListener('click', (e) => { if (!panel.hidden && !wrap.contains(e.target)) set(false); });
   wrap.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); set(false); btn.focus(); }
@@ -189,7 +225,7 @@ function mount() {
   const nav = header?.querySelector('nav');
   if (!header || !nav || header.querySelector('.finder')) return;
   mountMountains(nav);
-  accountLink(header);
+  mountMine(nav);
   mountMenu(header);
   mountSettings(header);
 }
@@ -240,7 +276,7 @@ function mountMountains(nav) {
     }
     shown = match(resorts, input.value);
     list.innerHTML = shown.length
-      ? shown.map((r, i) => `<li role="option" id="finder-${esc(r.id)}" aria-selected="false" data-i="${i}"><span class="finder-name">${esc(r.name)}</span>${locTag(r)}</li>`).join('')
+      ? shown.map((r, i) => `<li role="option" id="finder-${esc(r.id)}" aria-selected="false" data-i="${i}"><span class="finder-name">${esc(r.name)}</span>${locTag(r, { link: false })}</li>`).join('')
       : `<li class="finder-none">${resorts.length ? 'No mountain matches' : 'Could not load the mountains'}</li>`;
     setActive(input.value.trim() && shown.length ? 0 : -1);
   }
@@ -276,16 +312,48 @@ function mountMountains(nav) {
   });
 }
 
-/** "My mountains" link to the account area, on every page with the header tools. */
-function accountLink(header) {
-  const nav = header.querySelector('nav');
-  if (!nav || nav.querySelector('a[href="/account"]')) return;
-  const a = document.createElement('a');
-  a.href = '/account';
-  a.textContent = 'My mountains';
-  if (location.pathname.replace(/\.html$/, '') === '/account') a.setAttribute('aria-current', 'page');
+/** How many saved mountains the "My mountains" dropdown lists. */
+const MINE_MAX = 9;
+
+/** "My mountains" dropdown: the first saved mountains, in the order set on /account, and a link to all of them. */
+function mountMine(nav) {
+  if (nav.querySelector('.nav-mine')) return;
+  const current = location.pathname.replace(/\.html$/, '') === '/account';
+  const drop = document.createElement('div');
+  drop.className = 'nav-drop nav-mine';
+  drop.innerHTML = `
+    <button type="button" class="nav-drop-btn${current ? ' current' : ''}" aria-expanded="false" aria-controls="mine-drop">My mountains</button>
+    <div class="nav-drop-panel" id="mine-drop" hidden><p class="mine-note">Loading your mountains...</p></div>`;
   const cta = nav.querySelector('a.cta');
-  if (cta) cta.before(a); else nav.append(a);
+  if (cta) cta.before(drop); else nav.append(drop);
+  const panel = drop.querySelector('.nav-drop-panel');
+
+  // Loaded on every open, so mountains saved, removed or moved on this page show up.
+  async function render() {
+    const seeAll = (text) => `<a class="see-all" href="/account"${current ? ' aria-current="page"' : ''}>${text}</a>`;
+    try {
+      const [{ account }, data] = await Promise.all([api('/api/account'), resortsData()]);
+      if (!account) {
+        panel.innerHTML = `<p class="mine-note">Log in to see your saved mountains here.</p>
+          <div class="mine-auth"><a href="/account">Log in</a><a href="/account?mode=signup">Create an account</a></div>`;
+        return;
+      }
+      if (!account.favorites.length) {
+        panel.innerHTML = `<p class="mine-note">No saved mountains yet. Press Save on any mountain's page to add it here.</p>${seeAll('Add mountains')}`;
+        return;
+      }
+      if (!data) throw new Error('No mountain list');
+      const byId = new Map(data.resorts.map((r) => [r.id, r]));
+      const saved = account.favorites.map((id) => byId.get(id)).filter(Boolean);
+      const trip = esc(tripQuery());
+      panel.innerHTML = `<ul class="mine-list">${saved.slice(0, MINE_MAX).map((r) =>
+        `<li><a href="/resort?id=${encodeURIComponent(r.id)}&amp;${trip}"><span class="finder-name">${esc(r.name)}</span>${locTag(r, { link: false })}</a></li>`).join('')}</ul>
+        ${seeAll(saved.length > MINE_MAX ? `View all ${saved.length} of my mountains` : 'View more in My mountains')}`;
+    } catch {
+      panel.innerHTML = `<p class="mine-note">Could not load your mountains.</p>${seeAll('Open My mountains')}`;
+    }
+  }
+  disclosure(drop, drop.querySelector('.nav-drop-btn'), panel, { onOpen: render });
 }
 
 /** Small screens fold the nav links into a menu button; on wide screens they show in the header row. */
@@ -314,10 +382,10 @@ function showTripEnd() {
   if (!s || !n || !out) return;
   out.textContent = validStart(s.value) && validNights(n.value)
     ? `Leaving ${new Date(addDays(s.value, Number(n.value)) + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`
-    : 'Pick an arrival date from tomorrow up to 6 months out, for 2 to 10 nights.';
+    : 'Pick an arrival date from tomorrow up to 6 months out, for 1 to 10 nights.';
 }
 
-/** The gear button and its panel: home airport, trip dates, ski passes, currency and units. */
+/** The gear button and its panel: home airport, home address, trip dates, ski passes, currency and units. */
 function mountSettings(header) {
   const today = todayIso();
   const trip = savedTrip();
@@ -327,21 +395,29 @@ function mountSettings(header) {
   const wrap = document.createElement('div');
   wrap.className = 'settings';
   wrap.innerHTML = `
-    <button type="button" class="settings-btn" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings: home airport, trip dates, ski passes, currency and units" title="Settings">${GEAR}</button>
+    <button type="button" class="settings-btn" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings: home airport, home address, trip dates, ski passes, currency and units" title="Settings">${GEAR}</button>
     <div class="settings-panel" id="settings-panel" role="group" aria-label="Settings" hidden>
       <label class="set-field" id="home-pick">Home airport<select id="home-city"></select></label>
+      ${addressHtml('set')}
       <fieldset class="set-dates">
         <legend>Trip dates</legend>
         <label>Arrive<input type="date" id="trip-start" value="${esc(start)}" min="${addDays(today, 1)}" max="${addDays(today, 180)}" /></label>
-        <label>Nights<input type="number" id="trip-nights" value="${esc(nights)}" min="2" max="10" inputmode="numeric" /></label>
+        <label>Nights<input type="number" id="trip-nights" value="${esc(nights)}" min="1" max="10" inputmode="numeric" /></label>
         <p class="set-note" id="trip-end" aria-live="polite"></p>
       </fieldset>
       ${prefsHtml('set')}
-      <p class="set-note">Saved on this device and used for prices and forecasts across the site.</p>
+      <p class="set-note"><span id="set-where">Saved on this device</span> and used for prices and forecasts across the site.</p>
       <div class="set-account" id="set-account" hidden></div>
     </div>`;
   header.append(wrap);
-  disclosure(wrap, wrap.querySelector('.settings-btn'), wrap.querySelector('.settings-panel'));
+  const setOpen = disclosure(wrap, wrap.querySelector('.settings-btn'), wrap.querySelector('.settings-panel'));
+  // "Add your home address" buttons in the page open the panel at that field.
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('.add-address')) return;
+    e.stopPropagation(); // or the click would count as one outside the panel and close it
+    setOpen(true);
+    wrap.querySelector('#set-address').focus();
+  }, true);
   showTripEnd();
   mountHome(wrap.querySelector('#home-city'));
 
@@ -365,6 +441,7 @@ function mountSettings(header) {
   n.addEventListener('change', changeDates);
   n.addEventListener('input', showTripEnd);
 
+  wireAddress(wrap.querySelector('.settings-panel'));
   wirePrefs(wrap.querySelector('.settings-panel'));
   mountAccount(wrap.querySelector('#set-account'));
 }
@@ -373,10 +450,11 @@ function mountSettings(header) {
 async function mountAccount(box) {
   let acct = null;
   try {
-    const res = await fetch('/api/account', { credentials: 'same-origin' });
-    if (!res.ok) return;
-    acct = (await res.json()).account;
+    const { account, changed } = await syncSettings();
+    if (changed) return location.reload(); // settings from another device: draw the page with them
+    acct = account;
   } catch { return; }
+  if (acct) document.getElementById('set-where').textContent = 'Saved to your account';
   box.innerHTML = acct
     ? `<p class="set-note">Signed in as <b>${esc(acct.username)}</b></p>
        <div class="set-links"><a href="/account#account">Account settings</a><button type="button" class="linkbtn" id="sign-out">Sign out</button></div>`
@@ -384,14 +462,14 @@ async function mountAccount(box) {
   box.hidden = false;
   box.querySelector('#sign-out')?.addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
-    await fetch('/api/account/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' }).catch(() => {});
+    await signOut();
     if (location.pathname.replace(/\.html$/, '') === '/account') location.replace('/account');
     else location.reload();
   });
 }
 
 let dataPromise = null;
-const resortsData = () => (dataPromise ??= api('/api/resorts').catch(() => null));
+export const resortsData = () => (dataPromise ??= api('/api/resorts').catch(() => null));
 
 /**
  * The settings panel's home picker. A change is saved and announced as a cancelable 'homechange' event on
@@ -405,7 +483,7 @@ async function mountHome(sel) {
   sel.value = new URLSearchParams(location.search).get('origin') || store.get('origin') || d.defaultHome;
   if (!sel.value) sel.value = d.defaultHome;
   sel.addEventListener('change', () => {
-    store.set('origin', sel.value);
+    saveHome(sel.value);
     const ev = new CustomEvent('homechange', { detail: sel.value, cancelable: true });
     if (!window.dispatchEvent(ev)) return;
     const q = new URLSearchParams(location.search);
@@ -417,3 +495,7 @@ async function mountHome(sel) {
 }
 
 mount();
+
+// The floating trip settings bar, on pages that price or link trips: search results, resorts,
+// All mountains and area pages.
+if (/^\/(index(\.html)?|resort(\.html)?|mountains(\.html)?)?$/.test(location.pathname)) import('./tripbar.js');
