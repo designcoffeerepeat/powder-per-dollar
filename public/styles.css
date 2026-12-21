@@ -158,6 +158,7 @@ th { font-weight: 500; border-bottom-color: var(--ink); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .links { display: flex; flex-wrap: wrap; gap: 10px; }
 .links a { padding: 9px 16px; border: 1px solid var(--ink); border-radius: var(--radius-sm); text-decoration: none; font-size: 15px; background: #fff; }
+.directions-row { align-items: center; margin-bottom: 14px; }
 .links a:hover { background: var(--yellow); }
 .clinks { list-style: none; padding: 0; margin: 8px 0 0; }
 .clinks li { padding: 8px 0; border-top: 1px solid var(--hair); }
@@ -319,13 +320,13 @@ header.site .settings { position: relative; flex: none; }
 .settings-panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .settings-panel legend, .set-field { font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 6px; }
 .set-field { display: grid; gap: 6px; margin: 0; }
-.settings-panel select, .settings-panel input[type=date], .settings-panel input[type=number] { font: inherit; font-size: 15px; font-weight: 400; width: 100%; min-width: 0; height: var(--ctl-h); padding: 0 10px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
-.settings-panel select:focus, .settings-panel input:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
+.settings-panel select, .settings-panel input[type=text], .acct-prefs input[type=text], .settings-panel input[type=date], .settings-panel input[type=number] { font: inherit; font-size: 15px; font-weight: 400; width: 100%; min-width: 0; height: var(--ctl-h); padding: 0 10px; border: 1px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
+.settings-panel select:focus, .settings-panel input:focus, .acct-prefs input[type=text]:focus { outline: 0; box-shadow: 0 0 0 3px var(--yellow); }
 .set-dates { display: grid; grid-template-columns: 1fr 88px; gap: 4px 10px; }
 .set-dates legend { grid-column: 1 / -1; }
 .set-dates label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .set-dates .set-note { grid-column: 1 / -1; }
-.set-note { margin: 0; font-size: 13px; color: var(--muted); }
+.set-note { margin: 0; font-weight: 400; font-size: 13px; color: var(--muted); }
 .set-account { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--hair); }
 .set-account[hidden] { display: none; }
 .set-account .set-note b { color: var(--ink); }
@@ -473,6 +474,7 @@ header.site:not(:has(.menu-toggle)) nav { display: flex; }
 #account { scroll-margin-top: 16px; }
 .acct-prefs { display: grid; gap: 16px; margin: 4px 0 14px; }
 .acct-prefs fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.acct-prefs input[type=text] { height: 44px; }
 .acct-prefs legend { font-size: 15px; font-weight: 700; padding: 0; margin-bottom: 6px; }
 .acct-prefs .set-note { font-size: 13px; color: var(--muted); margin: 0; }
 

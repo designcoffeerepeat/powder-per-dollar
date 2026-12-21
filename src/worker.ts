@@ -8,6 +8,7 @@ import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
 import { daysBetween } from './lib/dates';
 import { deepLinks } from './lib/links';
+import { directionsFor } from './lib/directions';
 import { ParamError, parseSearch } from './lib/params';
 import { addDays } from './lib/dates';
 import { bestPick, parseWeeks } from './lib/pick';
@@ -192,6 +193,7 @@ app.get('/api/resort/:id', async (c) => {
       links: deepLinks(resort, options[0]?.from ?? originAirports(p.origin)![0].iata, options[0]?.gateway ?? resort.gateways[0]?.iata ?? null, p.start, p.nights, p.group),
       outlook: { phase: OUTLOOK.phase, updated: OUTLOOK.updated, summary: OUTLOOK.summary[resort.region] },
       terrain: lifts?.resorts[resort.id] ? { checkedAt: lifts.checkedAt, ...lifts.resorts[resort.id] } : null,
+      directions: directionsFor(resort, options[0]?.gateway ?? undefined),
       conditions: conditionLinks(resort),
       trailMap: trailMapFor(resort.id, resort.name, MOUNTAIN_REPORTS[resort.id] ?? null),
     });
