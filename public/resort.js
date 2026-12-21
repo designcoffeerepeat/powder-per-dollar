@@ -282,6 +282,7 @@ async function main() {
     </section>
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     ${conditionsHtml(d)}
+    ${runVideosHtml(r, d.runVideos)}
     <section class="panel"><h2>Ways to get there (per person)</h2>
       <div class="links directions-row">${directionsLink(d.directions)}${addressPrompt(d.directions)}</div>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Food, rentals</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
@@ -294,6 +295,23 @@ async function main() {
   saveButton(r);
   wireCostToggles();
   wireTripForm();
+}
+
+/** The best top to bottom run videos on YouTube. They open on YouTube; nothing loads from YouTube until clicked except the thumbnails. */
+function runVideosHtml(r, vids) {
+  const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${r.name} top to bottom`)}`;
+  if (!vids?.length) {
+    return `<section class="panel" id="run-videos"><h2>Top to bottom runs</h2><p class="note">We have not found a good top to bottom video for ${esc(r.name)} yet. <a href="${esc(search)}" target="_blank" rel="noopener">Search YouTube ↗</a></p></section>`;
+  }
+  const cards = vids.map((v) => `<a class="run-video" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">
+      <img src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg" alt="" loading="lazy" width="320" height="180">
+      <span class="run-video-title">${esc(v.title)}</span>
+      <span class="note">${esc(v.channel)} on YouTube ↗</span>
+    </a>`).join('');
+  return `<section class="panel" id="run-videos"><h2>Top to bottom runs</h2>
+      <p class="note">See the whole mountain, summit to base, before you go. The most watched full run videos on YouTube. <a href="${esc(search)}" target="_blank" rel="noopener">More on YouTube ↗</a></p>
+      <div class="run-videos">${cards}</div>
+    </section>`;
 }
 
 /** "Save to My mountains" next to the name. Logged out, it goes to the log in page and saves after. */

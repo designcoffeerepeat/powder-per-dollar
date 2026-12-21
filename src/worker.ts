@@ -4,6 +4,7 @@ import { AIRPORT_BY_IATA, HOME_CHOICES, originAirports } from './data/airports';
 import { CONTINENT_LABELS, REGION_LABELS, RESORTS, RESORT_BY_ID, continentOf, midElevation, stateOf, type Region } from './data/resorts';
 import { MOUNTAIN_REPORTS } from './data/mountain-reports';
 import { trailMapFor } from './lib/trail-maps';
+import { RUN_VIDEOS } from './data/run-videos';
 import { OUTLOOK } from './data/outlook';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
@@ -197,6 +198,7 @@ app.get('/api/resort/:id', async (c) => {
       directions: directionsFor(resort, options[0]?.gateway ?? undefined),
       conditions: conditionLinks(resort),
       trailMap: trailMapFor(resort.id, resort.name, MOUNTAIN_REPORTS[resort.id] ?? null),
+      runVideos: RUN_VIDEOS[resort.id] ?? [],
     });
   } catch (e) {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
