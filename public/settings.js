@@ -94,6 +94,8 @@ export async function syncSettings() {
   if (settings && !(synced && settings.at <= synced.at)) {
     for (const [name, value] of Object.entries(settings.values)) {
       if (!(name in KEYS) || mine[name] === value || (synced && mine[name] !== synced.values[name])) continue;
+      // An address typed before logging in beats one that was removed from the account.
+      if (name === 'address' && !value && !synced) continue;
       try { localStorage.setItem(KEYS[name], value); } catch { continue; }
       changed = true;
     }
