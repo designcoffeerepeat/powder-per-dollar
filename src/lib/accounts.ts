@@ -4,6 +4,7 @@
 // and a random salt; the plain password is never stored. Nothing here talks to an outside service.
 
 import { RESORT_BY_ID } from '../data/resorts';
+import { deleteSettings } from './settings';
 
 /** Most accounts the site will hold, the admin included. */
 export const MAX_ACCOUNTS = 100;
@@ -229,6 +230,7 @@ export async function deleteAccount(store: Store, actor: Account, username: stri
   if (target === ADMIN_USERNAME) throw new AccountError('The admin account cannot be deleted.', 403);
   if (!(await getAccount(store, target))) throw new AccountError('No such account.', 404);
   await store.delete(PREFIX + target);
+  await deleteSettings(store, target);
 }
 
 /** Admin view: every account with when it was made and how many mountains it saved. */

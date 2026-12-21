@@ -7,6 +7,7 @@ import {
   createAccount, deleteAccount, login, removeFavorite, sessionSecret, sessionValue, setFavorites, toPublic, verifyPassword,
   type Account, type Store,
 } from './lib/accounts';
+import { getSettings, saveSettings } from './lib/settings';
 
 export interface AccountEnv {
   SNOW_KV: KVNamespace;
@@ -70,9 +71,9 @@ const me = (c: Ctx) => {
   return a;
 };
 
-accountApi.get('/account', (c) => {
+accountApi.get('/account', async (c) => {
   const a = c.get('acct');
-  return c.json({ account: a ? toPublic(a) : null, maxAccounts: MAX_ACCOUNTS, admin: ADMIN_USERNAME });
+  return c.json({ account: a ? toPublic(a) : null, settings: a ? await getSettings(store(c), a.username) : null, maxAccounts: MAX_ACCOUNTS, admin: ADMIN_USERNAME });
 });
 
 accountApi.post('/account/signup', async (c) => {
@@ -98,6 +99,16 @@ accountApi.post('/account/login', async (c) => {
 accountApi.post('/account/logout', (c) => {
   clearSession(c);
   return c.json({ ok: true });
+});
+
+// Home airport, trip settings, ski passes, currency and units, kept with the account.
+accountApi.put('/account/settings', async (c) => {
+  try {
+    const acct = me(c);
+    return c.json({ username: acct.username, settings: await saveSettings(store(c), acct.username, (await body(c)).settings) });
+  } catch (e) {
+    return fail(c, e);
+  }
 });
 
 accountApi.put('/account/favorites', async (c) => {

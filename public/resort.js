@@ -1,6 +1,7 @@
 import { $, PASS_LABELS, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd } from './common.js';
+import { saveSetting } from './settings.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, PASS_OPTIONS, addDays, homeOptions, savedGroup, savedNoFlight, savedOwnGear, saveOwnGear, savedTrip, savedPasses, saveGroup, saveNoFlight, savePasses, saveTrip, setHeaderHome, todayIso } from './finder.js';
+import { DEFAULT_HOME, PASS_OPTIONS, addDays, homeOptions, savedGroup, savedNoFlight, savedOwnGear, saveOwnGear, savedTrip, savedPasses, saveGroup, saveNoFlight, savePasses, saveHome, saveTrip, setHeaderHome, todayIso } from './finder.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('id');
@@ -11,7 +12,8 @@ const trip = savedTrip();
 if (!q.get('start') && trip.start) q.set('start', trip.start);
 if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
 const passes = savedPasses();
-if (!q.get('pass') && passes?.length) q.set('pass', passes.join(','));
+// Saved passes win over the link's: they are the ones this person has.
+if (passes) q.set('pass', passes.length ? passes.join(',') : 'none');
 if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
 if (!q.has('noflight') && savedNoFlight()) q.set('noflight', '1');
 if (!q.has('owngear') && savedOwnGear()) q.set('owngear', '1');
@@ -75,13 +77,13 @@ function trailMapHtml(r, m) {
 
 const DAY = (n) => `${n} day${n === 1 ? '' : 's'}`;
 
-/** Cost lines the user unchecked, kept in this browser so every resort page leaves out the same parts. */
+/** Cost lines the user unchecked, kept with the other settings so every resort page leaves out the same parts. */
 const COST_OFF_KEY = 'trip-cost-off';
 function costOff() {
   try { return new Set(JSON.parse(localStorage.getItem(COST_OFF_KEY) || '[]')); } catch { return new Set(); }
 }
 function saveCostOff(set) {
-  try { localStorage.setItem(COST_OFF_KEY, JSON.stringify([...set])); } catch { /* storage blocked */ }
+  saveSetting(COST_OFF_KEY, JSON.stringify([...set]));
 }
 
 /** One line of the cost breakdown, with a checkbox to count it or leave it out of the total. */
@@ -206,7 +208,7 @@ async function wireTripForm() {
     q.set('pass', list.length ? list.join(',') : 'none');
     if (f.noflight.checked) q.set('noflight', '1'); else q.delete('noflight');
     if (f.owngear.checked) q.set('owngear', '1'); else q.delete('owngear');
-    try { localStorage.setItem('origin', f.origin.value); } catch { /* storage blocked */ }
+    saveHome(f.origin.value);
     setHeaderHome(f.origin.value);
     saveTrip(f.start.value, Number(f.nights.value));
     saveGroup(Number(f.group.value));

@@ -4,6 +4,7 @@
 // - a settings (gear) panel with the home airport, trip dates, currency and units, saved for the
 //   next visit. Every page prices trips from the home airport and dates.
 import { api, esc, locTag, currency, tempUnit, CURRENCY_KEY, CURRENCY_OPTIONS, TEMP_KEY, TEMP_OPTIONS } from './common.js';
+import { saveSetting, signOut, syncSettings } from './settings.js';
 
 /** New York, flying from JFK or LaGuardia. Matches DEFAULT_ORIGIN in src/lib/week.ts. */
 export const DEFAULT_HOME = 'JFK-LGA';
@@ -23,12 +24,17 @@ export function setHeaderHome(code) {
   if (sel) sel.value = code;
 }
 
+/** Save the home airport for every page. */
+export function saveHome(code) {
+  saveSetting('origin', code);
+}
+
 // ---- Trip dates ----
 const START_KEY = 'trip-start';
 const NIGHTS_KEY = 'trip-nights';
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } },
+  set: saveSetting,
 };
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 export function addDays(iso, n) {
@@ -105,7 +111,7 @@ export function savePasses(list) {
 export function prefsHtml(id) {
   const passes = savedPasses() ?? [];
   const opts = (type, pref, opts, on) => Object.entries(opts).map(([k, v]) =>
-    `<label><input type="${type}" name="${id}-${pref}" data-pref="${pref}" value="${k}"${on(k) ? ' checked' : ''} /><span>${esc(v)}</span></label>`).join('');
+    `<label><input type="${type}" autocomplete="off" name="${id}-${pref}" data-pref="${pref}" value="${k}"${on(k) ? ' checked' : ''} /><span>${esc(v)}</span></label>`).join('');
   return `<fieldset class="seg"><legend>Ski passes you have</legend>${opts('checkbox', 'pass', PASS_OPTIONS, (k) => passes.includes(k))}
       <p class="set-note">Pick any you hold. Searches show resorts on those passes, with lift tickets left out of the price.</p></fieldset>
     <fieldset class="seg"><legend>Currency</legend>${opts('radio', 'currency', CURRENCY_OPTIONS, (k) => k === currency())}</fieldset>
@@ -135,7 +141,8 @@ export function wirePrefs(root) {
 const TRIP_KEYS = ['origin', 'start', 'nights', 'group', 'pass', 'budget', 'priority', 'regions', 'nocar', 'noflight', 'owngear'];
 
 /** Trip settings to carry over. The homepage sets window.tripQuery to read its search form;
- * anything missing comes from the header settings. */
+ * anything missing comes from the header settings. Saved passes always win over the page address:
+ * they are the ones this person has. */
 export function tripQuery() {
   const src = typeof window.tripQuery === 'function' ? window.tripQuery() : new URLSearchParams(location.search);
   const q = new URLSearchParams();
@@ -145,7 +152,7 @@ export function tripQuery() {
   if (!q.get('start') && trip.start) q.set('start', trip.start);
   if (!q.get('nights') && trip.nights) q.set('nights', String(trip.nights));
   const passes = savedPasses();
-  if (!q.get('pass') && passes) q.set('pass', passes.length ? passes.join(',') : 'none');
+  if (passes) q.set('pass', passes.length ? passes.join(',') : 'none');
   if (!q.get('group') && savedGroup()) q.set('group', String(savedGroup()));
   if (!q.has('noflight') && savedNoFlight()) q.set('noflight', '1');
   if (!q.has('owngear') && savedOwnGear()) q.set('owngear', '1');
@@ -345,7 +352,7 @@ function mountSettings(header) {
         <p class="set-note" id="trip-end" aria-live="polite"></p>
       </fieldset>
       ${prefsHtml('set')}
-      <p class="set-note">Saved on this device and used for prices and forecasts across the site.</p>
+      <p class="set-note"><span id="set-where">Saved on this device</span> and used for prices and forecasts across the site.</p>
       <div class="set-account" id="set-account" hidden></div>
     </div>`;
   header.append(wrap);
@@ -381,10 +388,11 @@ function mountSettings(header) {
 async function mountAccount(box) {
   let acct = null;
   try {
-    const res = await fetch('/api/account', { credentials: 'same-origin' });
-    if (!res.ok) return;
-    acct = (await res.json()).account;
+    const { account, changed } = await syncSettings();
+    if (changed) return location.reload(); // settings from another device: draw the page with them
+    acct = account;
   } catch { return; }
+  if (acct) document.getElementById('set-where').textContent = 'Saved to your account';
   box.innerHTML = acct
     ? `<p class="set-note">Signed in as <b>${esc(acct.username)}</b></p>
        <div class="set-links"><a href="/account#account">Account settings</a><button type="button" class="linkbtn" id="sign-out">Sign out</button></div>`
@@ -392,7 +400,7 @@ async function mountAccount(box) {
   box.hidden = false;
   box.querySelector('#sign-out')?.addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
-    await fetch('/api/account/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' }).catch(() => {});
+    await signOut();
     if (location.pathname.replace(/\.html$/, '') === '/account') location.replace('/account');
     else location.reload();
   });
@@ -413,7 +421,7 @@ async function mountHome(sel) {
   sel.value = new URLSearchParams(location.search).get('origin') || store.get('origin') || d.defaultHome;
   if (!sel.value) sel.value = d.defaultHome;
   sel.addEventListener('change', () => {
-    store.set('origin', sel.value);
+    saveHome(sel.value);
     const ev = new CustomEvent('homechange', { detail: sel.value, cancelable: true });
     if (!window.dispatchEvent(ev)) return;
     const q = new URLSearchParams(location.search);

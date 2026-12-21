@@ -1,6 +1,6 @@
 import { $, PASS_LABELS, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd } from './common.js';
 import { terrainHero } from './terrain.js';
-import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight, savedOwnGear, saveOwnGear, savedGroup } from './finder.js';
+import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight, savedOwnGear, saveOwnGear, savedGroup, saveGroup, saveHome } from './finder.js';
 
 /** Which parts of a price are real: 'real flight + hotel', 'real flight + est. stay', 'real hotel + est. flight' or 'estimated'. */
 function realLabel(c) {
@@ -58,9 +58,9 @@ async function init() {
   if (!q.get('group') && savedGroup()) form.group.value = String(savedGroup());
   // Defaults: all regions. A saved search link with no regions or pass meant all regions and no pass.
   if (!q.get('regions')) form.querySelectorAll('input[name=regions]').forEach((el) => { el.checked = true; });
-  // Passes: the link's (one or several, comma separated); a saved search link without one meant no
-  // pass; otherwise the passes picked in the header settings.
-  const passes = q.get('pass') ? q.get('pass').split(',') : q.get('origin') ? [] : savedPasses() ?? [];
+  // Passes: the ones this person saved, since those are what they hold; if they never picked any,
+  // the link's (one or several, comma separated).
+  const passes = savedPasses() ?? (q.get('pass') || '').split(',');
   setPasses(passes);
   if (!q.get('origin') && savedNoFlight()) form.noflight.checked = true;
   if (!q.get('origin') && savedOwnGear()) form.owngear.checked = true;
@@ -115,14 +115,24 @@ function queryFromForm(sort) {
   return q;
 }
 
-async function search(sort = 'value') {
-  const q = queryFromForm(sort);
-  lastQuery = q;
-  localStorage.setItem('origin', q.get('origin'));
+/** Remember the trip in the form for the next visit. Only for a search the visitor makes: opening a
+ * search link or going back to an old search must not replace their saved settings. */
+function rememberTrip() {
+  const q = queryFromForm();
+  saveHome(q.get('origin'));
   saveTrip(q.get('start'), q.get('nights'));
+  saveGroup(Number(q.get('group')));
   savePasses(q.get('pass').split(','));
   saveNoFlight(q.get('noflight') === '1');
   saveOwnGear(q.get('owngear') === '1');
+}
+
+// Passes ticked in the form are saved right away, like in the header settings.
+$('#passes').addEventListener('change', () => savePasses(new FormData(form).getAll('pass')));
+
+async function search(sort = 'value') {
+  const q = queryFromForm(sort);
+  lastQuery = q;
   history.replaceState(null, '', '?' + q);
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
   $('#tabs').hidden = false;
@@ -191,7 +201,7 @@ const weekSel = $('#week-origin');
 function initWeek(meta) {
   weekSel.innerHTML = homeOptions(meta.origins);
   weekSel.addEventListener('change', () => {
-    localStorage.setItem('origin', weekSel.value);
+    saveHome(weekSel.value);
     $('#origin').value = weekSel.value;
     setHeaderHome(weekSel.value);
     loadWeek(weekSel.value);
@@ -276,6 +286,7 @@ function weekCard(r, w) {
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
+  rememberTrip();
   search('value');
 });
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => search(b.dataset.sort)));
