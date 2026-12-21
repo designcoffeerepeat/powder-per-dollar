@@ -298,7 +298,7 @@ a.loc:focus-visible { outline: 2px solid hsl(var(--h) 65% 40%); outline-offset: 
 .loc-eastern-europe { --h: 290; }
 .loc-french-alps, .loc-swiss-alps, .loc-austrian-alps, .loc-italian-alps, .loc-pyrenees, .loc-nordics, .loc-eastern-europe { border-style: dashed; }
 
-/* Header dropdowns: All mountains (search + full list) and the settings gear panel. */
+/* Header dropdowns: All mountains (search + full list), My mountains and the settings gear panel. */
 header.site .nav-drop { position: relative; }
 .nav-drop-btn { font: inherit; font-size: 17px; color: var(--ink); background: none; border: 0; padding: 4px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .nav-drop-btn::after { content: ''; width: 7px; height: 7px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.15s; }
@@ -308,7 +308,15 @@ header.site .nav-drop { position: relative; }
 .nav-drop-panel { left: -12px; width: 400px; }
 .nav-drop-panel[hidden], .settings-panel[hidden] { display: none; }
 header.site nav .nav-drop-panel a.see-all { display: block; margin-top: 8px; padding: 10px 10px 4px; border-top: 1px solid var(--hair); font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--yellow); }
-
+.nav-mine .nav-drop-panel { left: auto; right: -12px; width: 360px; }
+.mine-list { margin: 0; padding: 0; list-style: none; }
+header.site nav .mine-list a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 16px; }
+header.site nav .mine-list a:hover { background: var(--yellow); text-decoration: none; }
+.mine-list .loc { flex: 0 1 auto; min-width: 0; max-width: 58%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.mine-list .loc::before { display: inline-block; margin-right: 5px; vertical-align: 1px; }
+.mine-note { margin: 0; padding: 6px 10px; font-size: 15px; color: var(--muted); }
+.mine-auth { display: flex; gap: 20px; padding: 6px 10px; }
+header.site nav .mine-auth a { display: inline; padding: 0; font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }
 header.site .settings { position: relative; flex: none; }
 .settings-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; color: var(--ink); cursor: pointer; }
 .settings-btn svg { transition: transform 0.3s; }
@@ -390,6 +398,7 @@ header.site .set-links a { text-decoration: underline; text-decoration-color: va
   header.site nav a:hover, .nav-drop-btn:hover { background: var(--yellow-soft); text-decoration: none; }
   .nav-drop-btn { width: 100%; justify-content: space-between; padding: 12px 14px; border-radius: 10px; font-size: 17px; }
   .nav-drop-panel { position: static; width: auto; margin: 0 6px 6px; box-shadow: none; border-color: var(--hair); }
+  .nav-mine .nav-drop-panel { width: auto; }
   .nav-drop .finder ul { max-height: 40vh; }
   header.site nav { white-space: normal; min-width: 0; }
   header.site .nav-drop, .nav-drop-panel, .nav-drop .finder { min-width: 0; }
