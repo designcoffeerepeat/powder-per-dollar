@@ -1,6 +1,6 @@
 // All mountains: every resort with terrain open, recent snow and storms on the way, sortable and filterable.
 // Sort and filters live in the URL so a view can be shared.
-import { $, PASS_LABELS, ago, api, esc, fmtDate, inches, locTag, snow } from './common.js';
+import { $, ago, api, esc, fmtDate, inches, locTag, snow, passBadges } from './common.js';
 import { tripQuery } from './finder.js';
 import { terrainHero } from './terrain.js';
 
@@ -56,7 +56,7 @@ function filtered(s) {
   const q = (s.q || '').toLowerCase();
   return data.mountains.filter((m) =>
     (!s.region || m.region === s.region)
-    && (!s.pass || (s.pass === 'none' ? !m.passes.length : m.passes.includes(s.pass)))
+    && (!s.pass || (s.pass === 'none' ? !m.passes.length : s.pass.startsWith('top-') ? m.topPassOnly === s.pass.slice(4) : m.passes.includes(s.pass)))
     && (!q || `${m.name} ${m.town} ${m.regionLabel}`.toLowerCase().includes(q))
     && (!s.open || (m.terrain ? m.terrain.open !== false && (m.pctOpen ?? 1) > 0 : false))
     && (!s.fresh || (m.last72hCm ?? 0) >= 7.5)
@@ -79,7 +79,7 @@ function row(m, i, key, trip) {
   // The terrain block already leads with % open, so only other sorts get the big number on the left.
   const noLead = key === 'name' || key === 'open';
   const lead = noLead ? '' : `<div class="value mtn-lead"><b>${esc(SORTS[key].show(m))}</b><span>${esc(SORTS[key].unit)}</span></div>`;
-  const passes = m.passes.map((p) => `<span class="badge">${PASS_LABELS[p]}</span>`).join('');
+  const passes = passBadges(m);
   const flags = [
     m.storm ? `<span class="badge storm">Storm ${fmtDate(m.storm.date)}: ${snow(m.storm.cm)}</span>` : '',
     m.rainNext7d ? '<span class="badge warn">Rain risk</span>' : '',
