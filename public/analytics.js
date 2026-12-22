@@ -9,7 +9,7 @@
 // addresses by itself, which would go around the trimming here.
 
 /** From Google Analytics: Admin > Data streams > the web stream. Empty means analytics is off. */
-export const MEASUREMENT_ID = '';
+export const MEASUREMENT_ID = 'G-HYP0RMWNY3';
 export const LIVE_HOST = 'pow.mx-k.com';
 /** This browser's answer: 'yes', 'no' or not set. */
 const CHOICE_KEY = 'ppd-analytics';

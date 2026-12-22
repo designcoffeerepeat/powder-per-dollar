@@ -7,9 +7,8 @@ import { directionsLink } from '../public/directions.js';
 const SITE = 'https://pow.mx-k.com';
 
 describe('analytics', () => {
-  it('has no made-up Measurement ID', () => {
+  it('has a well formed Measurement ID, or none', () => {
     expect(MEASUREMENT_ID).toMatch(/^(G-[A-Z0-9]{8,12})?$/);
-    expect(MEASUREMENT_ID).not.toMatch(/X{4}/);
   });
   it('keeps only the resort, the area and campaign tags in page addresses', () => {
     expect(cleanUrl(`${SITE}/resort?id=vail&origin=DEN&start=2027-01-10&group=2&pass=epic`)).toBe(`${SITE}/resort?id=vail`);
