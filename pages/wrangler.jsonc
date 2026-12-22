@@ -9,5 +9,11 @@
   "kv_namespaces": [
     // Namespace "powder-per-dollar-SNOW_KV", shared with the Worker
     { "binding": "SNOW_KV", "id": "4f26052a7e4e4bb18d18bd055c246fb0" }
-  ]
+  ],
+  "durable_objects": {
+    "bindings": [
+      // Probable bot counts for the admin stats, kept by the Worker in ../stats/wrangler.jsonc
+      { "name": "BOTS", "class_name": "BotCounter", "script_name": "powder-per-dollar-stats" }
+    ]
+  }
 }
