@@ -76,8 +76,9 @@ function start() {
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); } // Google's tag needs the arguments object itself
   gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-  gtag('js', new Date());
-  gtag('config', MEASUREMENT_ID, {
+  // These go in 'set', before 'js'. Google's tag ignores them in 'config' (checked Dec 2026): it then
+  // sends the full page address and an extra page view.
+  gtag('set', {
     send_page_view: false,
     page_location: cleanUrl(location.href),
     page_referrer: cleanReferrer(document.referrer, location.origin),
@@ -86,6 +87,8 @@ function start() {
     cookie_domain: LIVE_HOST, // not all of mx-k.com, which has other sites
     cookie_flags: 'SameSite=Lax;Secure',
   });
+  gtag('js', new Date());
+  gtag('config', MEASUREMENT_ID);
   const s = document.createElement('script');
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;
