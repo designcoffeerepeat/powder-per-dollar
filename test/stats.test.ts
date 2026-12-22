@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountApi } from '../src/account';
 import { createAccount, hashPassword, accessCheck, type Store } from '../src/lib/accounts';
-import { botStats, detectBot, recordBot } from '../src/lib/bots';
+import { botId, botStats, detectBot, saveBot, setUpBots, type Bot, type Sql } from '../src/lib/bots';
 import { GaError, gaStats, lastHours, resetGa } from '../src/lib/ga';
 
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
@@ -32,39 +32,34 @@ describe('bot detection', () => {
   });
 });
 
-/** Just enough of D1 over SQLite to run the real queries. */
-function fakeD1() {
-  const sql = new DatabaseSync(':memory:');
-  sql.exec(readFileSync('pages/migrations/0001_bot_visits.sql', 'utf8'));
-  const prepare = (q: string) => {
-    let args: any[] = [];
-    const st = { bind: (...a: any[]) => { args = a; return st; }, run: async () => sql.prepare(q).run(...args), all: async () => ({ results: sql.prepare(q).all(...args) }) };
-    return st;
-  };
-  return { sql, db: { prepare, batch: (s: any[]) => Promise.all(s.map((x) => x.all())) } as unknown as D1Database };
+/** A Durable Object's SQL storage over plain SQLite, so the real queries run. */
+function fakeSql() {
+  const db = new DatabaseSync(':memory:');
+  const sql: Sql = { exec: (q, ...a) => { const rows = db.prepare(q).all(...a); return { toArray: () => rows as Record<string, any>[] }; } };
+  setUpBots(sql);
+  return sql;
 }
 
 describe('bot counts', () => {
   it('counts unique bots by window, hides addresses and drops old rows', async () => {
-    const { sql, db } = fakeD1();
+    const sql = fakeSql();
     const now = Date.UTC(2026, 11, 22, 15);
-    const g = { kind: 'search', name: 'Googlebot', named: true } as const;
-    const c = { kind: 'tool', name: 'curl', named: false } as const;
-    const key = async () => 'k';
-    await recordBot(db, c, { ip: '198.51.100.9', ua: 'curl/8' }, key, now - 9 * 864e5);
-    await recordBot(db, g, { ip: '192.0.2.1', ua: 'g' }, key, now - 60_000);
-    await recordBot(db, g, { ip: '192.0.2.2', ua: 'g' }, key, now);
-    await recordBot(db, c, { ip: '192.0.2.3', ua: 'curl/8' }, key, now - 20 * 60_000);
-    await recordBot(db, c, { ip: '192.0.2.4', ua: 'curl/8' }, key, now - 3 * 36e5);
-    await recordBot(db, c, { ip: '192.0.2.5', ua: 'curl/8' }, key, now - 3 * 864e5);
-    const s = await botStats(db, now);
-    expect(s).toMatchObject({ now5: 1, now30: 2, day: 3, week: 4, kinds: [{ label: 'Other bots and scripts', count: 2 }, { label: 'Search engines', count: 1 }] });
-    const rows = JSON.stringify(sql.prepare('SELECT * FROM bot_visits').all());
-    expect(rows).not.toContain('192.0.2');
-    expect(sql.prepare('SELECT COUNT(*) AS n FROM bot_visits').get()).toEqual({ n: 4 });
+    const g: Bot = { kind: 'search', name: 'Googlebot', named: true };
+    const c: Bot = { kind: 'tool', name: 'curl', named: false };
+    const visit = async (bot: Bot, ip: string, at: number) => saveBot(sql, await botId(bot, { ip, ua: 'x' }, async () => 'k'), bot, at);
+    await visit(c, '198.51.100.9', now - 9 * 864e5);
+    await visit(g, '192.0.2.1', now - 120_000);
+    await visit(g, '192.0.2.2', now);
+    await visit(c, '192.0.2.3', now - 20 * 60_000);
+    await visit(c, '192.0.2.4', now - 3 * 36e5);
+    await visit(c, '192.0.2.5', now - 3 * 864e5);
+    expect(botStats(sql, now)).toMatchObject({ now5: 1, now30: 2, day: 3, week: 4, kinds: [{ label: 'Other bots and scripts', count: 2 }, { label: 'Search engines', count: 1 }] });
+    const rows = sql.exec('SELECT * FROM bot_visits').toArray();
+    expect(rows).toHaveLength(4);
+    expect(JSON.stringify(rows)).not.toContain('192.0.2');
   });
-  it('gives zeros for an empty table', async () => {
-    expect(await botStats(fakeD1().db)).toMatchObject({ now5: 0, now30: 0, day: 0, week: 0, kinds: [], names: [] });
+  it('gives zeros for an empty table', () => {
+    expect(botStats(fakeSql())).toMatchObject({ now5: 0, now30: 0, day: 0, week: 0, kinds: [], names: [] });
   });
 });
 
@@ -126,7 +121,7 @@ describe('/api/admin/stats', () => {
     accessCheck.hash = await hashPassword('code', 1000);
     await createAccount(kv, { username: 'mxk', password: 'correct horse battery', setupCode: 'setup' }, await hashPassword('setup', 1000));
     await createAccount(kv, { username: 'skier', password: 'correct horse battery', accessCode: 'code' });
-    const env = { SNOW_KV: kv, STATS_DB: fakeD1().db };
+    const env = { SNOW_KV: kv, BOTS: { idFromName: () => 'site', get: () => ({ stats: async () => botStats(fakeSql()) }) } };
     const stats = async (username?: string) => {
       let Cookie = '';
       if (username) {

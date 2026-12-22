@@ -37,6 +37,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Keeps the probable bot counts for the admin stats. The Pages site is bound to it, so it goes first.
+      - name: Deploy the bot counter Worker
+        if: steps.secrets.outputs.ok == 'true'
+        run: npx wrangler deploy --config stats/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # Same site on Cloudflare Pages, served at https://pow.mx-k.com through a CNAME at DreamHost.
       - name: Deploy to Cloudflare Pages
         if: steps.secrets.outputs.ok == 'true'

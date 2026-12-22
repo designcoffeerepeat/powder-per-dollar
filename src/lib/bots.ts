@@ -101,28 +101,41 @@ export function detectBot(headers: Headers, asn?: number): Bot | null {
 
 const DAY = 864e5;
 export const BOT_KEEP_DAYS = 7;
-/** A bot is written at most this often, so one busy bot can't use up the account's daily D1 writes. */
+/** A bot is written at most this often, so one busy bot can't use up the free daily writes. */
 const REWRITE_MS = 60_000;
 
-async function anonId(key: string, text: string): Promise<string> {
+/** The part of a Durable Object's SQL storage used here. */
+export interface Sql { exec(query: string, ...params: (string | number)[]): { toArray(): Record<string, any>[] } }
+
+/** One row per probable bot. Rows go 7 days after the bot was last seen. */
+export function setUpBots(sql: Sql) {
+  sql.exec(`CREATE TABLE IF NOT EXISTS bot_visits (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL
+  ) WITHOUT ROWID`);
+}
+
+/** What a bot is counted under: its name, or for unnamed ones a keyed hash of the address and browser name. */
+export async function botId(bot: Bot, who: { ip: string; ua: string }, key: () => Promise<string>): Promise<string> {
+  if (bot.named) return bot.name;
   const enc = new TextEncoder();
-  const k = await crypto.subtle.importKey('raw', enc.encode(`bots:${key}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(text)));
+  const k = await crypto.subtle.importKey('raw', enc.encode(`bots:${await key()}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(`${who.ip}\n${who.ua}`)));
   return [...sig.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+const prune = (sql: Sql, now: number) => sql.exec('DELETE FROM bot_visits WHERE last_seen < ?', now - BOT_KEEP_DAYS * DAY);
 let prunedAt = 0;
 
-/** Records one bot visit. The address is only kept as a keyed hash, and only for unnamed bots. */
-export async function recordBot(db: D1Database, bot: Bot, who: { ip: string; ua: string }, key: () => Promise<string>, now = Date.now()) {
-  const id = bot.named ? bot.name : await anonId(await key(), `${who.ip}\n${who.ua}`);
-  await db.prepare(
-    `INSERT INTO bot_visits (id, kind, name, first_seen, last_seen) VALUES (?1, ?2, ?3, ?4, ?4)
+/** Records one bot visit. */
+export function saveBot(sql: Sql, id: string, bot: Bot, now = Date.now()) {
+  sql.exec(
+    `INSERT INTO bot_visits (id, kind, name, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET last_seen = excluded.last_seen WHERE bot_visits.last_seen < excluded.last_seen - ${REWRITE_MS}`,
-  ).bind(id, bot.kind, bot.name, now).run();
+    id, bot.kind, bot.name, now, now,
+  );
   if (now - prunedAt > 36e5) {
     prunedAt = now;
-    await db.prepare('DELETE FROM bot_visits WHERE last_seen < ?1').bind(now - BOT_KEEP_DAYS * DAY).run();
+    prune(sql, now);
   }
 }
 
@@ -136,21 +149,23 @@ export interface BotStats {
 }
 
 /** Unique probable bots: the last 5 and 30 minutes, 24 hours and 7 days. */
-export async function botStats(db: D1Database, now = Date.now()): Promise<BotStats> {
-  const since = (ms: number) => now - ms;
-  const [totals, kinds, names] = await db.batch<Record<string, any>>([
-    db.prepare(`SELECT COUNT(*) AS week, SUM(last_seen >= ?1) AS day, SUM(last_seen >= ?2) AS now30, SUM(last_seen >= ?3) AS now5
-      FROM bot_visits WHERE last_seen >= ?4`).bind(since(DAY), since(30 * 60_000), since(5 * 60_000), since(BOT_KEEP_DAYS * DAY)),
-    db.prepare('SELECT kind, COUNT(*) AS n FROM bot_visits WHERE last_seen >= ?1 GROUP BY kind ORDER BY n DESC').bind(since(DAY)),
-    db.prepare('SELECT name, COUNT(*) AS n, MAX(last_seen) AS seen FROM bot_visits WHERE last_seen >= ?1 GROUP BY name ORDER BY n DESC, seen DESC LIMIT 12').bind(since(DAY)),
-  ]);
-  const t = totals.results[0] ?? {};
+export function botStats(sql: Sql, now = Date.now()): BotStats {
+  prune(sql, now);
+  const t = sql.exec('SELECT COUNT(*) AS week, SUM(last_seen >= ?) AS day, SUM(last_seen >= ?) AS now30, SUM(last_seen >= ?) AS now5 FROM bot_visits', now - DAY, now - 30 * 60_000, now - 5 * 60_000).toArray()[0] ?? {};
+  const kinds = sql.exec('SELECT kind, COUNT(*) AS n FROM bot_visits WHERE last_seen >= ? GROUP BY kind ORDER BY n DESC', now - DAY).toArray();
+  const names = sql.exec('SELECT name, COUNT(*) AS n, MAX(last_seen) AS seen FROM bot_visits WHERE last_seen >= ? GROUP BY name ORDER BY n DESC, seen DESC LIMIT 12', now - DAY).toArray();
   return {
     now5: t.now5 ?? 0,
     now30: t.now30 ?? 0,
     day: t.day ?? 0,
     week: t.week ?? 0,
-    kinds: kinds.results.map((r) => ({ label: BOT_KINDS[r.kind as BotKind] ?? r.kind, count: r.n })),
-    names: names.results.map((r) => ({ name: r.name, count: r.n, lastSeen: new Date(r.seen).toISOString() })),
+    kinds: kinds.map((r) => ({ label: BOT_KINDS[r.kind as BotKind] ?? r.kind, count: r.n })),
+    names: names.map((r) => ({ name: r.name, count: r.n, lastSeen: new Date(r.seen).toISOString() })),
   };
 }
+
+/** The Durable Object that keeps the counts (src/stats-worker.ts), as the site sees it. */
+export interface BotCounterStub { record(id: string, bot: Bot): Promise<void>; stats(): Promise<BotStats> }
+export interface BotCounterNamespace { idFromName(name: string): unknown; get(id: any, options?: { locationHint?: 'enam' }): unknown }
+/** There is one counter for the whole site. */
+export const botCounter = (ns: BotCounterNamespace) => ns.get(ns.idFromName('site'), { locationHint: 'enam' }) as BotCounterStub;
