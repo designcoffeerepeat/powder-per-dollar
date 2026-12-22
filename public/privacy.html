@@ -14,15 +14,16 @@
   <header class="site"><a class="logo" href="/">Powdayz</a><nav><a href="/mountains">All mountains</a><a href="/">Search</a><a class="cta" href="/#search">Plan a trip</a></nav></header>
   <main class="legal">
     <h1>Privacy</h1>
-    <p class="updated">Last updated December 21, 2026</p>
+    <p class="updated">Last updated December 22, 2026</p>
     <section class="panel"><h2>The short version</h2>
-      <p>Powdayz has no ads and no analytics or tracking scripts. You can use the whole site without an account. If you choose to make one, we keep only a username, a scrambled (hashed) copy of your password, the mountains you save and your settings, plus one sign-in cookie. We do not ask for your name or email. A home address is optional and only used to open driving directions.</p>
+      <p>Powdayz has no ads. We use Google Analytics to count visits and see which pages are useful, and you can <a href="#analytics">turn it off</a>. You can use the whole site without an account. If you choose to make one, we keep only a username, a scrambled (hashed) copy of your password, the mountains you save and your settings, plus one sign-in cookie. We do not ask for your name or email. A home address is optional and only used to open driving directions.</p>
     </section>
     <section class="panel"><h2>What stays on your device</h2>
       <p>The site and phone app use your browser's local storage to remember your choices between visits:</p>
       <ul>
         <li>your home airport, home address (only if you add one), trip dates, group size, ski passes, currency, units and other trip choices, set in the header settings, a search or on My mountains</li>
         <li>in the phone app: your ski pass, group size, trip length and the weeks you picked, and whether you closed the "add to home screen" tip</li>
+        <li>whether you allowed or turned off Google Analytics</li>
         <li>for the current browser tab only: whether you chose the full site on a phone</li>
       </ul>
       <p>The phone app also keeps a copy of its pages and its last results on your device so it can work without a signal. If you are not logged in, none of this is sent to us as stored data. If you are, your settings are also saved with your account (see below). You can clear it at any time by clearing this site's data in your browser settings.</p>
@@ -42,6 +43,13 @@
       <p>To show results, your browser sends us the search you make: home airport, dates or weeks, group size, trip length, ski pass and ranking choice. These are part of the page address and are used only to answer that request. We do not keep a history of your searches or build a profile.</p>
       <p>Powdayz runs on Cloudflare. Like any web host, Cloudflare receives your IP address and basic request details (such as the page requested, time, browser type and approximate country) to deliver the site and protect it from abuse. We use short-lived server logs to fix errors. We do not use your IP address to identify you or to guess your location. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
     </section>
+    <section class="panel" id="analytics"><h2>Google Analytics</h2>
+      <p>If analytics is on, your browser loads a script from Google and tells it which Powdayz page you opened, the site you came from, and basic details such as your browser, device type, screen size and language. Google uses your IP address to estimate your country and city. This shows us which pages and mountains people look at.</p>
+      <p>We do not send Google Analytics your username, home address, home airport, trip dates, group size or ski passes. Page addresses are trimmed before they are sent, so only the mountain or area you are looking at is left. Ad features and Google signals are turned off.</p>
+      <p>Google Analytics sets cookies whose names start with <code>_ga</code>, for this site only, that tell a returning browser from a new one. They last up to two years. Google handles this data under <a href="https://policies.google.com/technologies/partner-sites">its own policy for sites that use its services</a>.</p>
+      <p>If your device is set to a European time zone, or hides its time zone, analytics stays off unless you allow it. It also stays off if your browser sends a Global Privacy Control signal, unless you turn it on here. Turning it off deletes its cookies from this browser.</p>
+      <div id="analytics-choice" class="analytics-choice"></div>
+    </section>
     <section class="panel"><h2>Links to other sites</h2>
       <p>When you follow a booking, resort, webcam or road report link, you leave Powdayz. Your search details (such as airports, dates and group size) are included in the link so the other site can show matching results. That site's own privacy policy and cookies then apply.</p>
       <p>If you add a home address, it is used only to fill in the starting point of Google Maps directions links to a mountain. Google receives the address when you open one of those links, and <a href="https://policies.google.com/privacy">Google's privacy policy</a> applies. The address is never put in Powdayz page addresses or in search links you share. To delete it, clear the home address box in the settings.</p>
@@ -53,10 +61,11 @@
       <p>Powdayz is a general audience site and does not knowingly collect personal information from anyone, including children.</p>
     </section>
     <section class="panel"><h2>Changes</h2>
-      <p>If we add anything that collects more information, such as analytics or affiliate links, we will update this page first and change the date at the top. See also our <a href="/terms">terms of use</a>.</p>
+      <p>If we add anything that collects more information, such as affiliate links, we will update this page first and change the date at the top. See also our <a href="/terms">terms of use</a>.</p>
     </section>
   </main>
   <footer><p>Flight and hotel prices come from Google Flights and Google Hotels and change daily; car prices are estimates. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Non-commercial project.</p><nav class="foot-links" aria-label="Site information"><a href="/about">About the numbers</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></footer>
   <script type="module" src="/finder.js"></script>
+  <script type="module" src="/analytics.js"></script>
 </body>
 </html>
