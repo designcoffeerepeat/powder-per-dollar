@@ -111,10 +111,10 @@ Logged in as `mxk`, `/account#stats` shows people and probable bots on the site 
 
 - **People** (`src/lib/ga.ts`) come from the Google Analytics Data API: the realtime report for "now", and standard reports for the rest, which Google processes 2 to 6 hours behind. The property ID and time zone are constants there. If the property's time zone changes, change `GA_TIME_ZONE` too.
 - **Secret:** `GA_SERVICE_ACCOUNT` on the Pages project holds the JSON key of a Google service account that has the Viewer role on the property and nothing else. Set it with `npx wrangler pages secret put GA_SERVICE_ACCOUNT --project-name powder-per-dollar`, or in the Cloudflare dashboard under Settings > Variables and Secrets. Never commit it.
-- **Probable bots** (`src/lib/bots.ts`) are counted by the site, because Google Analytics removes known bots without saying how many. `pages/functions/_middleware.ts` checks each page request; only requests that look automated are recorded, in the D1 database `powder-per-dollar-stats`, and rows go after 7 days. It is an estimate.
+- **Probable bots** (`src/lib/bots.ts`) are counted by the site, because Google Analytics removes known bots without saying how many. `pages/functions/_middleware.ts` checks each page request; only requests that look automated are recorded, by the small companion Worker `powder-per-dollar-stats` (`stats/wrangler.jsonc`, `src/stats-worker.ts`: one Durable Object with SQL storage), and rows go after 7 days. It is an estimate.
 - **New pages:** add the address to `public/_routes.json`, or bots on that page are not counted. Pages outside that list do not use up Functions requests.
 - **Budget:** each page view is now 1 Functions request (free limit 100,000 a day, shared with the API). A bot is written at most once a minute.
-- **Table:** `pages/migrations/0001_bot_visits.sql`. For local runs: `cd pages && npx wrangler d1 execute powder-per-dollar-stats --local --persist-to ../.wrangler/state --file migrations/0001_bot_visits.sql`, then add `--d1 STATS_DB=d8fe6088-4260-4bc4-ac79-0d57b3125f11` to the `wrangler pages dev` command (the local server reads its bindings from the root config, which has no STATS_DB). Only requests to pow.mx-k.com are recorded.
+- **Local runs:** the bot numbers show as not available, because the local Pages server is not bound to the counter and only requests to pow.mx-k.com are recorded.
 
 ## Free-tier budget
 

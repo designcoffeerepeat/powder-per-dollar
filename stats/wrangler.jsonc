@@ -1,0 +1,13 @@
+// Small companion Worker that stores the probable bot counts for the admin stats. Pages can't hold a
+// Durable Object itself, so it reaches this one through the BOTS binding in pages/wrangler.jsonc.
+// It has no public address. Deployed by the "Test and deploy" workflow before the Pages site.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "powder-per-dollar-stats",
+  "main": "../src/stats-worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "BOTS", "class_name": "BotCounter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BotCounter"] }]
+}
