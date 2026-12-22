@@ -554,3 +554,12 @@ button.tb-apply { width: 100%; padding: 13px 20px; }
 .run-video-title { font-weight: 500; line-height: 1.3; }
 .run-video:hover .run-video-title { text-decoration: underline; }
 @media (max-width: 760px) { .run-videos { grid-template-columns: 1fr; } }
+
+/* Google Analytics: the question shown to European visitors, and the switch on the privacy page
+   (analytics.js). Both answers look the same on purpose. */
+.ask-analytics { position: fixed; z-index: 50; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); margin: 0 auto; width: min(760px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px 20px; padding: 16px 20px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: var(--lift); font-size: 15px; }
+.ask-analytics p { margin: 0; flex: 1; }
+.ask-analytics div { display: flex; gap: 10px; flex: none; }
+.ask-analytics button, .analytics-choice button { padding: 11px 18px; font-size: 15px; }
+body:has(.ask-analytics) .tripbar { display: none; }
+@media (max-width: 640px) { .ask-analytics { flex-direction: column; align-items: stretch; } .ask-analytics button { flex: 1; } }

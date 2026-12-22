@@ -96,6 +96,15 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 - **API:** `GET /api/account`, `POST /api/account/signup | login | logout | password`, `PUT /api/account/settings`, `POST`/`DELETE /api/account/favorites/:id`, `DELETE /api/account`, `GET /api/admin/accounts`, `DELETE /api/admin/accounts/:username`. These are never edge cached and only accept JSON from the site's own pages. `GET /api/cards?ids=a,b` builds the cards and is cached like the other public data.
 - **Budget:** signing up, saving or removing a mountain, changing settings, or changing a password is 1 KV write each (free limit 1,000 a day); logging in writes nothing. Each account page view is a few KV reads.
 
+## Google Analytics
+
+`public/analytics.js` sends one GA4 page view per page load. The Measurement ID is the `MEASUREMENT_ID` constant at the top; empty turns analytics off everywhere. It runs only at pow.mx-k.com, so local runs, previews and the workers.dev copy are not counted.
+
+- **What is sent:** page addresses are cut down to the page plus the resort `id`, the area `region` and any `utm_` tags. Home airport, dates, group size, passes, usernames and home addresses are not sent. Ad features are off and the cookies cover pow.mx-k.com only.
+- **Stream setting:** keep "Enhanced measurement" off in the Google Analytics web stream. It reads raw page and link addresses by itself, and would also count every filter change as a page view.
+- **Consent:** visitors in European time zones (or hiding theirs) are asked first, Global Privacy Control means off, and `/privacy#analytics` has an on/off switch for everyone.
+- **Home address:** directions links on the page leave the address out and add it only when opened (`public/directions.js`), so no script that reads links can pick it up.
+
 ## Free-tier budget
 
 | Service | Use | Free limit |

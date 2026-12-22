@@ -9,16 +9,18 @@ export const ADDRESS_MAX = 200;
 export const savedAddress = () => { try { return (localStorage.getItem(ADDRESS_KEY) || '').trim(); } catch { return ''; } };
 
 /** `d` is { to, from } from the API. Without a starting point, Google Maps asks for one. */
-export function directionsUrl(d) {
+export function directionsUrl(d, home = savedAddress()) {
   const q = new URLSearchParams({ api: '1', destination: d.to, travelmode: 'driving' });
-  const from = d.from || savedAddress();
+  const from = d.from || home;
   if (from) q.set('origin', from);
   return `https://www.google.com/maps/dir/?${q}`;
 }
+/** The address shown on the page: leaves the home address out, so no script that reads links can see it. */
+const pageUrl = (d) => directionsUrl(d, '');
 const label = (d) => (d.from ? `Google Maps directions from ${d.from}` : `Google Maps directions${savedAddress() ? ' from home' : ''}`);
 
 export function directionsLink(d) {
-  return `<a class="directions" href="${esc(directionsUrl(d))}" target="_blank" rel="noopener noreferrer" data-to="${esc(d.to)}" data-from="${esc(d.from ?? '')}">${esc(label(d))} ↗</a>`;
+  return `<a class="directions" href="${esc(pageUrl(d))}" target="_blank" rel="noopener noreferrer" data-to="${esc(d.to)}" data-from="${esc(d.from ?? '')}">${esc(label(d))} ↗</a>`;
 }
 /** Button that opens the settings panel at the home address, when a link could start from it. */
 export function addressPrompt(d) {
@@ -28,9 +30,32 @@ export function addressPrompt(d) {
 /** Redraws every directions link on the page after the address changes. */
 export function refreshDirections() {
   document.querySelectorAll('a.directions').forEach((a) => {
-    const d = { to: a.dataset.to, from: a.dataset.from || null };
-    a.href = directionsUrl(d);
+    const d = fromLink(a);
+    a.href = pageUrl(d);
     a.textContent = `${label(d)} ↗`;
   });
   document.querySelectorAll('.add-address').forEach((b) => { b.hidden = !!savedAddress(); });
+}
+
+const fromLink = (a) => ({ to: a.dataset.to, from: a.dataset.from || null });
+
+// The home address joins the link only at the moment it is opened. Listening on window, in the
+// capture phase, puts this ahead of any other script on the page.
+if (typeof window !== 'undefined') {
+  const open = (e) => {
+    const a = e.target.closest?.('a.directions');
+    if (!a || e.button > 1) return;
+    const d = fromLink(a);
+    a.href = pageUrl(d);
+    if (d.from || !savedAddress()) return;
+    e.preventDefault();
+    window.open(directionsUrl(d), '_blank', 'noopener,noreferrer');
+  };
+  window.addEventListener('click', open, true);
+  window.addEventListener('auxclick', open, true);
+  // "Open in new tab" and "Copy link" in the right-click menu use the full link.
+  window.addEventListener('contextmenu', (e) => {
+    const a = e.target.closest?.('a.directions');
+    if (a) a.href = directionsUrl(fromLink(a));
+  }, true);
 }
