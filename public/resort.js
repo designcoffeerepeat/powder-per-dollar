@@ -262,7 +262,10 @@ async function main() {
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
     <div class="loc-row">${locTag(r)}</div>
     ${r.passNote ? `<p class="note pass-note">${esc(r.passNote)}</p>` : ''}
-    <p class="sub">${esc(r.town)} · ${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m · Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}${r.website ? ` · <a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a>` : ''}${r.mountainReport ? ` · <a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a>` : ''} · ${directionsLink(d.directions)}</p>
+    <div class="sub facts">
+      <p class="dot-row"><span>${esc(r.town)}</span> <span>${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m</span> <span>Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}</span></p>
+      <p class="dot-row">${r.website ? `<span><a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a></span> ` : ''}${r.mountainReport ? `<span><a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a></span> ` : ''}<span>${directionsLink(d.directions)}</span></p>
+    </div>
     ${terrainTop(d.terrain)}
     ${trailMapHtml(r, d.trailMap)}
     <div class="grid2">

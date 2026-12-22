@@ -17,10 +17,14 @@ export function directionsUrl(d, home = savedAddress()) {
 }
 /** The address shown on the page: leaves the home address out, so no script that reads links can see it. */
 const pageUrl = (d) => directionsUrl(d, '');
-const label = (d) => (d.from ? `Google Maps directions from ${d.from}` : `Google Maps directions${savedAddress() ? ' from home' : ''}`);
+/** The starting point is its own span so a narrow screen can drop it where the full label would not fit on one line. */
+const labelHtml = (d) => {
+  const from = d.from || (savedAddress() ? 'home' : '');
+  return `Google Maps directions${from ? `<span class="from"> from ${esc(from)}</span>` : ''} ↗`;
+};
 
 export function directionsLink(d) {
-  return `<a class="directions" href="${esc(pageUrl(d))}" target="_blank" rel="noopener noreferrer" data-to="${esc(d.to)}" data-from="${esc(d.from ?? '')}">${esc(label(d))} ↗</a>`;
+  return `<a class="directions" href="${esc(pageUrl(d))}" target="_blank" rel="noopener noreferrer" data-to="${esc(d.to)}" data-from="${esc(d.from ?? '')}">${labelHtml(d)}</a>`;
 }
 /** Button that opens the settings panel at the home address, when a link could start from it. */
 export function addressPrompt(d) {
@@ -32,7 +36,7 @@ export function refreshDirections() {
   document.querySelectorAll('a.directions').forEach((a) => {
     const d = fromLink(a);
     a.href = pageUrl(d);
-    a.textContent = `${label(d)} ↗`;
+    a.innerHTML = labelHtml(d);
   });
   document.querySelectorAll('.add-address').forEach((b) => { b.hidden = !!savedAddress(); });
 }
