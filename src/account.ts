@@ -8,11 +8,17 @@ import {
   type Account, type Store,
 } from './lib/accounts';
 import { getSettings, saveSettings } from './lib/settings';
+import { botStats } from './lib/bots';
+import { GaError, gaStats } from './lib/ga';
 
 export interface AccountEnv {
   SNOW_KV: KVNamespace;
   /** Optional key for signing session cookies; without it one is made and kept in KV. */
   SESSION_SECRET?: string;
+  /** Google service account key file (JSON) that can view the Google Analytics property. */
+  GA_SERVICE_ACCOUNT?: string;
+  /** Probable bot visits. Only bound on the Pages site. */
+  STATS_DB?: D1Database;
 }
 
 type Ctx = Context<{ Bindings: AccountEnv; Variables: { acct: Account | null } }>;
@@ -170,6 +176,26 @@ accountApi.get('/admin/accounts', async (c) => {
   try {
     admin(c);
     return c.json(await adminList(store(c)));
+  } catch (e) {
+    return fail(c, e);
+  }
+});
+
+// Visitor stats: people from Google Analytics, probable bots from the site's own count. Either half can
+// be missing without losing the other.
+accountApi.get('/admin/stats', async (c) => {
+  try {
+    admin(c);
+    const { GA_SERVICE_ACCOUNT: key, STATS_DB: db } = c.env;
+    const why = (e: unknown) => {
+      console.error('admin stats', e);
+      return { error: e instanceof GaError ? e.message : 'Could not load these numbers.' };
+    };
+    const [people, bots] = await Promise.all([
+      key ? gaStats(key).catch(why) : { error: 'Google Analytics is not connected to this page yet.' },
+      db ? botStats(db).catch(why) : { error: 'Bots are only counted at pow.mx-k.com.' },
+    ]);
+    return c.json({ checkedAt: new Date().toISOString(), people, bots });
   } catch (e) {
     return fail(c, e);
   }

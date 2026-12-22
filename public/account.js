@@ -1,10 +1,11 @@
 // Account area: log in or sign up, then a card grid of your saved mountains with terrain open,
 // the next days of weather, webcams, forecasts and each resort's own website. The admin (mxk)
-// also gets a list of every account with a delete button.
+// also gets visitor stats (stats.js) and a list of every account with a delete button.
 import { $, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp, passBadges } from './common.js';
 import { directionsLink } from './directions.js';
 import { addressHtml, tripQuery, prefsHtml, wireAddress, wirePrefs } from './finder.js';
 import { accountGone, signOut, syncSettings } from './settings.js';
+import { showStats } from './stats.js';
 import { terrainHero } from './terrain.js';
 
 const main = $('#main');
@@ -80,9 +81,9 @@ async function afterLogin() {
   showAccountSection();
 }
 
-/** The settings panel's "Account settings" link opens /account#account. */
+/** The settings panel's "Account settings" link opens /account#account; the admin can use /account#stats. */
 function showAccountSection() {
-  if (location.hash === '#account') document.getElementById('account')?.scrollIntoView({ block: 'start' });
+  if (['#account', '#stats'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
 }
 window.addEventListener('hashchange', showAccountSection);
 
@@ -180,7 +181,7 @@ function addBox() {
 
 async function homeView() {
   main.innerHTML = `
-    <div class="sec-head"><h1 class="hl">My mountains</h1><p>Hi ${esc(me.username)}. Your saved mountains with terrain open, the next 5 days of weather, webcams and each resort's website.</p></div>
+    <div class="sec-head"><h1 class="hl">My mountains</h1><p>Hi ${esc(me.username)}. Your saved mountains with terrain open, the next 5 days of weather, webcams and each resort's website.${me.admin ? ' <a href="#stats">See visitor stats</a>' : ''}</p></div>
     ${addBox()}
     <p class="meta mtn-meta"><span id="fav-meta"></span> <span class="fav-hint">Drag a card by its grip, or use the arrows, to change the order.</span> <span id="fav-status" class="sr-only" role="status"></span></p>
     <div class="fav-grid" id="fav-grid"><div class="empty">Loading your mountains...</div></div>
@@ -200,7 +201,7 @@ async function homeView() {
         </form>
       </section>
     </div>
-    ${me.admin ? '<section class="panel" id="admin"><h2>Admin: accounts</h2><div id="admin-list"><p class="note">Loading accounts...</p></div></section>' : `
+    ${me.admin ? '<section class="panel" id="stats"><h2>Admin: visitors</h2><div id="admin-stats"><p class="note">Loading visitor stats...</p></div></section><section class="panel" id="admin"><h2>Admin: accounts</h2><div id="admin-list"><p class="note">Loading accounts...</p></div></section>' : `
     <section class="panel danger"><h2>Delete my account</h2>
       <form class="auth-form inline" id="del">
         <p class="note">This removes your account, saved mountains and saved settings for good.</p>
@@ -258,7 +259,10 @@ async function homeView() {
   });
 
   wireAddBox();
-  if (me.admin) loadAdmin();
+  if (me.admin) {
+    showStats($('#admin-stats'), send);
+    loadAdmin();
+  }
   await renderCards();
 }
 
