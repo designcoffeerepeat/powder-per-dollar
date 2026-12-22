@@ -93,7 +93,7 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 - **Limit:** at most 100 accounts in total (`MAX_ACCOUNTS` in `src/lib/accounts.ts`). Until the admin account exists, one place is held for it.
 - **Sessions:** a signed, HttpOnly, SameSite=Lax cookie (`pdz_session`), valid 30 days. The signing key is the `SESSION_SECRET` secret if set, otherwise one is made once and kept in KV. Changing a password logs out other devices; deleting an account ends its sessions.
 - **Admin:** the username `mxk` is reserved. It can see every account and delete any account but its own. Its starting password is kept only as a salted hash (`ADMIN_SEED` in `src/lib/accounts.ts`); the first log in as `mxk` with that password creates the account. Change the password on the account page afterwards. While `mxk` does not exist, it can also be created with Create account by typing the admin setup code in the Access code field. That code is stored only as a hash (`ADMIN_SETUP_HASH`). The old `ADMIN_SETUP_CODE` secret is no longer read and can be deleted.
-- **API:** `GET /api/account`, `POST /api/account/signup | login | logout | password`, `PUT /api/account/settings`, `POST`/`DELETE /api/account/favorites/:id`, `DELETE /api/account`, `GET /api/admin/accounts`, `DELETE /api/admin/accounts/:username`. These are never edge cached and only accept JSON from the site's own pages. `GET /api/cards?ids=a,b` builds the cards and is cached like the other public data.
+- **API:** `GET /api/account`, `POST /api/account/signup | login | logout | password`, `PUT /api/account/settings`, `POST`/`DELETE /api/account/favorites/:id`, `DELETE /api/account`, `GET /api/admin/accounts`, `GET /api/admin/stats`, `DELETE /api/admin/accounts/:username`. These are never edge cached and only accept JSON from the site's own pages. `GET /api/cards?ids=a,b` builds the cards and is cached like the other public data.
 - **Budget:** signing up, saving or removing a mountain, changing settings, or changing a password is 1 KV write each (free limit 1,000 a day); logging in writes nothing. Each account page view is a few KV reads.
 
 ## Google Analytics
@@ -104,6 +104,17 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 - **Stream setting:** keep "Enhanced measurement" off in the Google Analytics web stream. It reads raw page and link addresses by itself, and would also count every filter change as a page view.
 - **Consent:** visitors in European time zones (or hiding theirs) are asked first, Global Privacy Control means off, and `/privacy#analytics` has an on/off switch for everyone.
 - **Home address:** directions links on the page leave the address out and add it only when opened (`public/directions.js`), so no script that reads links can pick it up.
+
+## Visitor stats (admin)
+
+Logged in as `mxk`, `/account#stats` shows people and probable bots on the site now (last 5 minutes) and in the past 24 hours, with hourly and daily charts, pages, sources, countries, devices and a list of bots below. `GET /api/admin/stats` answers only the admin's session.
+
+- **People** (`src/lib/ga.ts`) come from the Google Analytics Data API: the realtime report for "now", and standard reports for the rest, which Google processes 2 to 6 hours behind. The property ID and time zone are constants there. If the property's time zone changes, change `GA_TIME_ZONE` too.
+- **Secret:** `GA_SERVICE_ACCOUNT` on the Pages project holds the JSON key of a Google service account that has the Viewer role on the property and nothing else. Set it with `npx wrangler pages secret put GA_SERVICE_ACCOUNT --project-name powder-per-dollar`, or in the Cloudflare dashboard under Settings > Variables and Secrets. Never commit it.
+- **Probable bots** (`src/lib/bots.ts`) are counted by the site, because Google Analytics removes known bots without saying how many. `pages/functions/_middleware.ts` checks each page request; only requests that look automated are recorded, in the D1 database `powder-per-dollar-stats`, and rows go after 7 days. It is an estimate.
+- **New pages:** add the address to `public/_routes.json`, or bots on that page are not counted. Pages outside that list do not use up Functions requests.
+- **Budget:** each page view is now 1 Functions request (free limit 100,000 a day, shared with the API). A bot is written at most once a minute.
+- **Table:** `pages/migrations/0001_bot_visits.sql`. For local runs: `cd pages && npx wrangler d1 execute powder-per-dollar-stats --local --persist-to ../.wrangler/state --file migrations/0001_bot_visits.sql`, then add `--d1 STATS_DB=d8fe6088-4260-4bc4-ac79-0d57b3125f11` to the `wrangler pages dev` command (the local server reads its bindings from the root config, which has no STATS_DB). Only requests to pow.mx-k.com are recorded.
 
 ## Free-tier budget
 
