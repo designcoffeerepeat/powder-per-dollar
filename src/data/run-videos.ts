@@ -481,4 +481,8 @@ export const RUN_VIDEOS: Record<string, RunVideo[]> = {
     { id: "ImOpsbVDEJc", title: "Jasna ski 2024, piste 34c blue (not easy), top to bottom, other side of the mountain", channel: "Freedomizer" },
     { id: "q-hkJTLJyOQ", title: "Chopok / Jasna [1a, 1b, 1, 2b, 13] Top to Bottom North", channel: "SNOWLOG" },
   ],
+  "valle-nevado": [
+    { id: "WZeVSjHL_WY", title: "SKI CHILE - Valle Nevado Skiing Experience - Full ski ride, from top to bottom", channel: "Snowboard #Shorts" },
+    { id: "qkw7tIpHVlo", title: "Andes top to bottom Valle Nevado 23", channel: "Luis Botelho" },
+  ],
 };
