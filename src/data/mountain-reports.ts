@@ -50,6 +50,7 @@ export const MOUNTAIN_REPORTS: Record<string, string> = {
   'bolton-valley': 'https://www.boltonvalley.com/winter/trail-maps-snow-reports/snow-reports/',
   'sunday-river': 'https://www.sundayriver.com/mountain-report',
   'sugarloaf': 'https://www.sugarloaf.com/mountain-report',
+  'hunter': 'https://www.huntermtn.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx',
   'tremblant': 'https://www.tremblant.ca/mountain-village/mountain-report',
   'chamonix': 'https://en.chamonix.com/infos-live',
   'megeve': 'https://www.megeve-tourisme.fr/informations-pratiques/infos-live/enneigement/',

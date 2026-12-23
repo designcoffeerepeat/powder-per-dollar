@@ -13,7 +13,7 @@ GitHub Actions (2x/day) --> Google Hotels + OnTheSnow lift ticket pages --> Work
 Visitor --> Cloudflare Worker (Hono API + static site) --> reads KV, ranks in memory, edge-caches 1 h
 ```
 
-No visitor request ever calls an outside API, so API use depends on the number of resorts (100: 46 in North America, 54 in Europe), not the number of visitors.
+No visitor request ever calls an outside API, so API use depends on the number of resorts (102: 48 in North America, 54 in Europe), not the number of visitors.
 
 | Path | What it is |
 | --- | --- |

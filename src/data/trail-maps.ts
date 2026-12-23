@@ -56,6 +56,7 @@ export const TRAIL_MAPS: Record<string, TrailMap> = {
     page: 'https://www.breckenridge.com/the-mountain/about-the-mountain/trail-map.aspx',
     pdf: 'https://www.breckenridge.com/-/aemasset/digital-experience-assets-library/destination-resorts/breckenridge/mountain-operations/winter-2026-2027/20261103_BR_winter-trail_map_001.pdf',
   },
+  hunter: { page: 'https://www.huntermtn.com/the-mountain/about-the-mountain/trail-map.aspx' },
   'crested-butte': { page: 'https://www.skicb.com/the-mountain/about-the-mountain/trail-maps.aspx' },
   northstar: { page: 'https://www.northstarcalifornia.com/the-mountain/about-the-mountain/trail-map.aspx' },
   'arapahoe-basin': { page: 'https://www.arapahoebasin.com/trail-maps/' },
