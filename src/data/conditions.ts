@@ -141,7 +141,8 @@ export const ROAD_CAMS: Record<string, { label: string; url: string }> = {
   OR: { label: 'TripCheck road cams', url: 'https://www.tripcheck.com/Pages/Custom-Cameras' },
   BC: { label: 'DriveBC road cams', url: 'https://www.drivebc.ca/' },
   AB: { label: '511 Alberta road cams', url: 'https://511.alberta.ca/cctv' },
-  NY: { label: '511NY road cams', url: 'https://511ny.org/cctv' },
+  // The site always opens with its map layers off, so the label says which button shows the cams.
+  NY: { label: '511NY road cams (tap Traffic Cameras)', url: 'https://511ny.org/' },
   VT: { label: 'New England 511 cams', url: 'https://newengland511.org/cctv' },
   ME: { label: 'New England 511 cams', url: 'https://newengland511.org/cctv' },
   QC: { label: 'Québec 511 cams', url: 'https://www.quebec511.info/en/' },
