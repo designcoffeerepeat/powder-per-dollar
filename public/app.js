@@ -145,6 +145,26 @@ async function search(sort = 'value') {
   }
 }
 
+/** Bring the results to the top of the screen after Find trips. The sort tabs sit right above the
+ * results, so they are the target. Runs once at the loading state and again when the search is done,
+ * in case something above the results changed height; the second one is skipped if the visitor has
+ * started scrolling or tapping. */
+async function searchAndScroll() {
+  const scroll = () => $('#tabs').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  let moved = false;
+  const onMove = () => { moved = true; };
+  const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  events.forEach((n) => window.addEventListener(n, onMove, { passive: true }));
+  if (form.contains(document.activeElement)) document.activeElement.blur(); // closes the phone keyboard
+  results.classList.add('loading'); // keeps the page tall enough to scroll to a one-line loading message
+  const done = search('value');
+  scroll();
+  await done;
+  results.classList.remove('loading');
+  events.forEach((n) => window.removeEventListener(n, onMove));
+  if (!moved) scroll();
+}
+
 function bar(label, v) {
   if (v == null) return `<span class="bar" title="${label}: beyond the 16-day forecast">${label} <i style="--w:0%"></i> n/a</span>`;
   return `<span class="bar" title="${label} ${v}/100">${label} <i style="--w:${v}%"></i> ${v}</span>`;
@@ -287,7 +307,7 @@ function weekCard(r, w) {
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   rememberTrip();
-  search('value');
+  searchAndScroll();
 });
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => search(b.dataset.sort)));
 // Budget is typed in the chosen currency.
