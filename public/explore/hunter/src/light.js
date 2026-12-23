@@ -1,35 +1,40 @@
 // Light, air and shadow shared by every material. Sun, ambient, aerial haze and the film curve follow
 // Shaders.metal in Downhill by Ethan (MIT, see THIRD_PARTY.md).
 import * as THREE from '../vendor/three.module.js';
-import { SUN } from './world.js';
+import { SUN, MID } from './world.js';
 
 export const U = { // uniforms shared by reference between all materials
   uSun: { value: SUN }, uTime: { value: 0 }, uSunMap: { value: null }, uShadow: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uFocus: { value: new THREE.Vector3() },
-  uSlope: { value: null }, uFarSlope: { value: null }, uMask: { value: null }, uLane: { value: null }, uGrain: { value: null }, uFarColor: { value: null }, uHeight: { value: null }, uFarHeight: { value: null },
-  uTrack: { value: null }, uTrackC: { value: new THREE.Vector4(0, 0, 41, 0) }, uSky: { value: null }, uPix: { value: .001 },
+  uSlope: { value: null }, uMask: { value: null }, uLane: { value: null }, uGrain: { value: null }, uHeight: { value: null }, uFarHeight: { value: null }, uMidHeight: { value: null }, uMid: { value: null }, uTone: { value: null }, uFarHills: { value: null },
+  uTrack: { value: null }, uTrackC: { value: new THREE.Vector4(0, 0, 41, 0) }, uSky: { value: null }, uPix: { value: .001 }, uBase: { value: null }, uBaseM: { value: new THREE.Matrix4() },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
-uniform vec3 uSun, uFocus; uniform float uTime, uPix; uniform sampler2D uSunMap, uMask; uniform sampler2DShadow uShadow; uniform mat4 uShadowM;
+uniform vec3 uSun, uFocus; uniform float uTime, uPix; uniform sampler2D uSunMap, uMask, uTone; uniform sampler2DShadow uShadow, uBase; uniform mat4 uShadowM, uBaseM;
 #define sat(x) clamp(x,0.,1.)
 const vec3 SUNC=vec3(4.05,3.42,2.70), SNOWA=vec3(.905,.935,.965); const float TAU=6.2831853;
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 skyAmb(vec3 n){ return mix(vec3(.42,.47,.56),vec3(.385,.495,.700),.5+.5*n.y); }
 vec3 snowAmb(vec3 n,float lit){ float u=.5+.5*n.y; vec3 lo=mix(vec3(.42,.50,.66),vec3(1.34,1.24,1.14),lit); return mix(lo,vec3(.325,.475,.765),smoothstep(0.,1.,u)*.75+.25*u); }
 vec3 air(vec3 c,vec3 o,vec3 d,float t){
-  vec3 T=exp(-t*vec3(1.9,2.7,4.2)*1e-5); float mu=max(dot(d,uSun),0.);
+  vec3 T=exp(-t*vec3(2.3,3.3,5.2)*1e-5); float mu=max(dot(d,uSun),0.);
   c=c*T+(vec3(.41,.58,.88)+SUNC*(.03*mu*mu+.10*pow(mu,14.)))*(1.-T);
   float k=clamp(d.y*t/140.,-14.,14.), f=abs(k)<1e-3?1.:(1.-exp(-k))/k, pt=1.1e-4*exp(-(o.y-470.)/140.)*t*f*smoothstep(150.,900.,t);
   return mix(c,vec3(.47,.60,.84)+SUNC*(.02+.08*mu*mu*mu*mu),1.-exp(-pt)); }
-float bakedSun(vec2 p){ vec2 u=p/vec2(3000.,2400.); if(any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))) return .75; float e=min(min(u.x,1.-u.x)*3000.,min(u.y,1.-u.y)*2400.); return mix(.75,texture(uSunMap,u).r,smoothstep(0.,40.,e)); }
-float bakedWide(vec2 p){ return textureLod(uSunMap,p/vec2(3000.,2400.),5.).r; }
+// inside the survey the laser-scanned canopy shades the snow, outside only one hill shades the next
+float hillSun(vec2 p){ return textureLod(uTone,(p-vec2(${MID.x0}.,${MID.z0}.))/${MID.n * MID.r}.,0.).g; }
+float rim(vec2 p){ return min(min(p.x,3000.-p.x),min(p.y,2400.-p.y)); }
+float bakedSun(vec2 p){ float e=rim(p); return e>=40.?texture(uSunMap,p/vec2(3000.,2400.)).r:mix(.75*hillSun(p),textureLod(uSunMap,p/vec2(3000.,2400.),0.).r,smoothstep(0.,40.,e)); }
+float bakedWide(vec2 p){ float e=rim(p), a=textureLod(uSunMap,p/vec2(3000.,2400.),5.).r; return e>=60.?a:mix(.5*hillSun(p),a,smoothstep(0.,60.,e)); }
 float liveShadow(vec3 P,float bias){
   vec4 s=uShadowM*vec4(P,1.); vec3 c=s.xyz*.5+.5; c.z-=bias; float r=0.; const float e=1./2048.;
   float a=TAU*h21(gl_FragCoord.xy); mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a))*e*1.1;
   r+=texture(uShadow,vec3(c.xy+R*vec2(-.9,.35),c.z)); r+=texture(uShadow,vec3(c.xy+R*vec2(.8,.7),c.z)); r+=texture(uShadow,vec3(c.xy+R*vec2(.1,-1.),c.z)); r+=texture(uShadow,vec3(c.xy,c.z)); return r*.25; }
+// one fixed map holds the shadows of the lodges at the foot of the hill
+float baseSun(vec3 P,float bias){ vec3 c=(uBaseM*vec4(P,1.)).xyz*.5+.5; vec2 e=min(c.xy,1.-c.xy); if(min(e.x,e.y)<=0.||c.z>1.) return 1.; c.z-=bias; const vec2 k=vec2(1./4096.,1./1536.)*.8; float r=texture(uBase,vec3(c.xy+k*vec2(-.9,.4),c.z))+texture(uBase,vec3(c.xy+k*vec2(.8,.7),c.z))+texture(uBase,vec3(c.xy+k*vec2(.2,-1.),c.z))+texture(uBase,vec3(c.xy,c.z)); return mix(1.,r*.25,smoothstep(0.,.03,min(e.x,e.y))); }
 // close to the skier shadows are cast live, further off they come from the laser-scanned canopy
 float sunAt(vec3 P,float bias){
-  float d=distance(P.xz,uFocus.xz), k=smoothstep(27.,38.,d); float far=k>0.?bakedSun(P.xz):0.; if(k>=1.) return far;
+  float d=distance(P.xz,uFocus.xz), k=smoothstep(27.,38.,d); float far=k>0.?min(bakedSun(P.xz),baseSun(P,bias)):0.; if(k>=1.) return far;
   float n=liveShadow(P,bias)*smoothstep(0.,.05,bakedWide(P.xz)); return mix(n,far,k); }
 vec3 sunShade(vec3 N,vec3 alb,vec3 rd,float wrap,float snow,float spec,float gloss,float sheen){
   float nl=dot(N,uSun), d=sat((nl+wrap)/(1.+wrap)), fwd=max(dot(rd,uSun),0.);
@@ -65,4 +70,12 @@ export class Shadow {
     c.position.copy(q).addScaledVector(SUN, 130); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     U.uShadowM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); U.uFocus.value.copy(p);
   }
+}
+
+// the lodges and the snow round them, drawn once: x0..x1, z0..z1 seen from the sun
+export function baseShadow(r, scene, x0, x1, z0, z1, y0, y1) {
+  const w = 4096, h = 1536, rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: true, format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; rt.depthTexture = d;
+  // turn the view about the sun so that the long side of the strip runs along the map
+  const z = SUN.clone(), x = new THREE.Vector3(1, 0, 0).addScaledVector(z, -z.x).normalize(), y = z.clone().cross(x), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const a of [x0, x1]) for (const b of [y0, y1]) for (const c of [z0, z1]) [x, y, z].forEach((q, i) => { const v = q.x * a + q.y * b + q.z * c; lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
+  const c = new THREE.OrthographicCamera(lo[0], hi[0], hi[1], lo[1], 0, hi[2] - lo[2] + 40); c.matrixAutoUpdate = false; c.matrix.makeBasis(x, y, z).setPosition(z.clone().multiplyScalar(hi[2] + 20)); c.updateMatrixWorld(true); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.updateProjectionMatrix(); r.setRenderTarget(rt); r.setClearColor(0, 1); r.clear(); r.render(scene, c); r.setRenderTarget(null); U.uBase.value = d; U.uBaseM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
 }

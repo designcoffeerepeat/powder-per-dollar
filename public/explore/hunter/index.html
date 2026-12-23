@@ -6,13 +6,13 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://pow.mx-k.com/explore/hunter/">
-<meta name="description" content="Ski the real Hunter Mountain, New York, in your browser: four top-to-bottom runs built from survey data.">
-<title>Hunter Mountain Ski</title>
+<meta name="description" content="Ski or snowboard the real Hunter Mountain, New York, in your browser. Five runs, built from survey data.">
+<title>Hunter Mountain Ski and Snowboard</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="Ski game view"></canvas>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
 <div id="hud" hidden>
   <div id="speed"><b id="mph">0</b><span>mph</span></div>
   <div id="clock"><b id="time">0:00.0</b><span id="alt"></span></div>
@@ -26,13 +26,24 @@
 <main id="menu">
   <section id="title">
     <h1>Hunter Mountain</h1>
-    <p id="lead">Ski the real front side, from the Kaatskill Flyer to the base lodge. Every trail, lift and tree line comes from survey data.</p>
+    <p id="lead">Ride the real front side, from the top of the Kaatskill Flyer to the base lodge. Every trail, lift and tree line comes from survey data.</p>
     <div id="load"><i></i><span>Loading the mountain</span></div>
+    <div id="ride" hidden>
+      <div class="pick" role="group" aria-label="Skis or snowboard"><button data-kind="ski">Skis</button><button data-kind="board">Snowboard</button></div>
+      <div class="pick" id="stance" role="group" aria-label="Snowboard stance"><button data-goofy="0" title="Left foot forward">Regular</button><button data-goofy="1" title="Right foot forward">Goofy</button></div>
+    </div>
     <div id="runs" hidden role="group" aria-label="Choose a trail"></div>
     <button id="go" hidden>Drop in</button>
-    <dl id="keys" hidden><div><dt><kbd>&larr;</kbd><kbd>&rarr;</kbd></dt><dd>Turn</dd></div><div><dt><kbd>&uarr;</kbd></dt><dd>Tuck</dd></div><div><dt><kbd>&darr;</kbd></dt><dd>Stop</dd></div><div><dt><kbd>Space</kbd></dt><dd>Hold, release to jump</dd></div><div><dt><kbd>Z</kbd><kbd>X</kbd></dt><dd>Flip in the air</dd></div><div><dt><kbd>C</kbd></dt><dd>Goggle view</dd></div></dl>
+    <dl id="keys" hidden></dl>
   </section>
-  <section id="card" hidden><h2 id="ch"></h2><dl id="stats"></dl><div class="row"><button id="again"></button><button id="other" class="quiet">Pick another trail</button></div></section>
+  <section id="card" hidden>
+    <div id="sum"><h2 id="ch"></h2><dl id="stats"></dl><div class="row"><button id="again"></button><button id="redo" class="quiet" hidden>Start again</button><button id="other" class="quiet">Pick another trail</button></div></div>
+    <div id="help" hidden>
+      <h3>How to ride</h3>
+      <table id="ctl"></table>
+      <ul id="tips"></ul>
+    </div>
+  </section>
 </main>
 <p id="credit"><a href="/">Powdayz home</a>. Terrain: USGS 3DEP. Trails and lifts: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Contains modified Copernicus Sentinel data 2026. Not affiliated with Hunter Mountain.</p>
 <div id="fps" hidden></div>
