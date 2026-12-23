@@ -98,6 +98,8 @@ button { font: inherit; background: var(--ink); color: #fff; border: 0; border-r
 button:hover { color: var(--yellow); }
 
 /* Sort tabs */
+.tabs { scroll-margin-top: 16px; }
+.results.loading { min-height: 100vh; align-content: start; }
 .tabs { display: flex; gap: 10px; margin: 32px 0 18px; align-items: center; flex-wrap: wrap; }
 .tabs button { background: #fff; color: var(--ink); border: 1px solid var(--ink); font-weight: 500; padding: 10px 22px; font-size: 16px; }
 .tabs button:hover { background: var(--yellow-soft); }
