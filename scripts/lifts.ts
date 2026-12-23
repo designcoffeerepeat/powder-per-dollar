@@ -2,7 +2,8 @@
 // Usage: npx tsx scripts/lifts.ts [outfile]
 import { writeFileSync } from 'node:fs';
 import { RESORTS } from '../src/data/resorts';
-import { ONTHESNOW_PATHS, parseReport, reportUrl, slugOf, type LiftsSnapshot } from '../src/lib/lifts';
+import { TERRAIN_TOTALS } from '../src/data/terrain-totals';
+import { ONTHESNOW_PATHS, parseReport, reportUrl, slugOf, withTotals, type LiftsSnapshot } from '../src/lib/lifts';
 
 const out = process.argv[2] ?? 'lifts.json';
 const CONCURRENCY = 3;
@@ -28,6 +29,7 @@ async function main() {
   const missing = RESORTS.filter((r) => !ONTHESNOW_PATHS[r.id]).map((r) => r.id);
   if (missing.length) console.warn(`No OnTheSnow page mapped for: ${missing.join(', ')}`);
   const failed: string[] = [];
+  const noTotals: string[] = [];
 
   async function worker() {
     for (let r = queue.shift(); r; r = queue.shift()) {
@@ -35,8 +37,10 @@ async function main() {
       const url = reportUrl(path);
       try {
         const t = parseReport(await fetchHtml(url), slugOf(path), url);
-        if (t) snap.resorts[r.id] = t;
-        else failed.push(`${r.id} (no data on page)`);
+        if (t) {
+          if (t.liftsTotal == null || t.trailsTotal == null) noTotals.push(r.id);
+          snap.resorts[r.id] = withTotals(t, TERRAIN_TOTALS[r.id]);
+        } else failed.push(`${r.id} (no data on page)`);
       } catch (e) {
         failed.push(`${r.id} (${(e as Error).message})`);
       }
@@ -47,6 +51,8 @@ async function main() {
 
   const count = Object.keys(snap.resorts).length;
   if (failed.length) console.warn(`Failed: ${failed.join(', ')}`);
+  // Shows on the run's page in GitHub Actions. Many at once means the page format changed again.
+  if (noTotals.length) console.warn(`::warning::Used saved totals for ${noTotals.length} resorts: ${noTotals.join(', ')}`);
   if (count < RESORTS.length * 0.5) throw new Error(`Only ${count} of ${RESORTS.length} resorts parsed; page format may have changed`);
   writeFileSync(out, JSON.stringify(snap));
   console.log(`Wrote ${out}: ${count} resorts at ${snap.checkedAt}`);

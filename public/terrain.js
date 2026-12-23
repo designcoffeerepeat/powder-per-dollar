@@ -2,13 +2,23 @@
 import { ago, esc } from './common.js';
 
 const STALE_H = 36;
-const count = (open, total, noun) => (open == null && total == null ? '' : `${open ?? '?'} of ${total ?? '?'} ${noun}`);
+/** "9 of 33 lifts", or just the half we know: "9 lifts open", "33 lifts in total". */
+const count = (open, total, noun) => {
+  if (open != null && total != null) return `${open} of ${total} ${noun}`;
+  if (open != null) return `${open} ${open === 1 ? noun.slice(0, -1) : noun} open`;
+  return total != null ? `${total} ${noun} in total` : '';
+};
+/** "33 lifts, 277 trails when open", or '' when we know neither total. */
+const whenOpen = (t) => {
+  const parts = [t.liftsTotal && `${t.liftsTotal} lifts`, t.trailsTotal && `${t.trailsTotal} trails`].filter(Boolean).join(', ');
+  return parts && `${parts} when open`;
+};
 
 /** "9 of 33 lifts, 45 of 277 trails" or "Closed today", or '' when we have nothing. */
 export function terrainSummary(t) {
   if (!t) return '';
   const parts = [count(t.liftsOpen, t.liftsTotal, 'lifts'), count(t.trailsOpen, t.trailsTotal, 'trails')].filter(Boolean).join(', ');
-  if (t.open === false && !t.liftsOpen) return `Closed today${t.liftsTotal ? ` (${t.liftsTotal} lifts, ${t.trailsTotal ?? '?'} trails when open)` : ''}`;
+  if (t.open === false && !t.liftsOpen) return `Closed today${whenOpen(t) ? ` (${whenOpen(t)})` : ''}`;
   return parts ? `Open: ${parts}` : '';
 }
 
@@ -39,6 +49,6 @@ export function terrainHero(t, checkedAt, { big = false } = {}) {
     : `<span class="pct"><b>${t.open === false ? 'Closed' : 'Open'}</b>${t.open === false ? ' today' : ''}</span>`;
   return `<div class="terrain-hero lvl-${level(pct)}${big ? ' big' : ''}" title="From the resort's own report, read via OnTheSnow">
     <div class="hero-top">${head}</div>
-    <div class="hero-sub"><span class="counts">${esc(t.open === false && !t.liftsOpen ? `${t.liftsTotal ?? '?'} lifts, ${t.trailsTotal ?? '?'} trails when open` : counts)}</span><span class="when">${esc(when)}</span></div>
+    <div class="hero-sub"><span class="counts">${esc(t.open === false && !t.liftsOpen ? whenOpen(t) : counts)}</span><span class="when">${esc(when)}</span></div>
   </div>`;
 }
