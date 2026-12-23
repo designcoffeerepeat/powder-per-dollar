@@ -68,6 +68,7 @@ export const ONTHESNOW_PATHS: Record<string, string> = {
   'bolton-valley': 'vermont/bolton-valley',
   'sunday-river': 'maine/sunday-river',
   sugarloaf: 'maine/sugarloaf',
+  hunter: 'new-york/hunter-mountain',
   tremblant: 'quebec/tremblant',
   // Europe: these pages live on OnTheSnow's UK site (the .com redirects there). Verified against its sitemap, Dec 2026.
   chamonix: 'uk:northern-alps/chamonix-mont-blanc',

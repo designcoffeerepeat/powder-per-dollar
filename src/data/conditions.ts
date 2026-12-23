@@ -68,6 +68,7 @@ export const CONDITION_SOURCES: Record<string, ConditionSources> = {
   'bolton-valley': { cams: 'https://www.boltonvalley.com/the-resort/web-cams/', openSnow: 'boltonvalley', snowForecast: 'Bolton-Valley-Resort' },
   'sunday-river': { cams: 'https://www.sundayriver.com/mountain-report', openSnow: 'sundayriver', snowForecast: 'Sunday-River' },
   sugarloaf: { cams: 'https://www.sugarloaf.com/mountain-report#cam', openSnow: 'sugarloaf', snowForecast: 'Sugarloaf' },
+  hunter: { cams: 'https://www.huntermtn.com/the-mountain/mountain-conditions/mountain-cams.aspx', openSnow: 'huntermountain', snowForecast: 'Hunter-Mountain' },
   // Eastern Canada
   tremblant: { cams: 'https://www.tremblant.ca/mountain-village/webcams', openSnow: 'catremblant', snowForecast: 'Tremblant' },
   // Europe (checked Dec 2026: every skiresort.com and Snow-Forecast.com slug below loaded)
@@ -145,6 +146,8 @@ export const ROAD_CAMS: Record<string, { label: string; url: string }> = {
   OR: { label: 'TripCheck road cams', url: 'https://www.tripcheck.com/Pages/Custom-Cameras' },
   BC: { label: 'DriveBC road cams', url: 'https://www.drivebc.ca/' },
   AB: { label: '511 Alberta road cams', url: 'https://511.alberta.ca/cctv' },
+  // The site always opens with its map layers off, so the label says which button shows the cams.
+  NY: { label: '511NY road cams (tap Traffic Cameras)', url: 'https://511ny.org/' },
   VT: { label: 'New England 511 cams', url: 'https://newengland511.org/cctv' },
   ME: { label: 'New England 511 cams', url: 'https://newengland511.org/cctv' },
   QC: { label: 'Québec 511 cams', url: 'https://www.quebec511.info/en/' },

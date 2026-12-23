@@ -237,6 +237,11 @@ export const RUN_VIDEOS: Record<string, RunVideo[]> = {
     { id: "ej1JjGKWIkI", title: "Snowboarding Sugarloaf, Maine:Top to Bottom GoPro Helmet Cam", channel: "Gulf Coast Diver" },
     { id: "9U_AgThfFAI", title: "Sugarloaf Top to Bottom - November 20th, 2023", channel: "Tucker" },
   ],
+  "hunter": [
+    { id: "G3tCPEM_bwg", title: "Skiing HUNTER MOUNTAIN, NY - Top To Bottom via Belt Parkway", channel: "Generation Snow" },
+    { id: "4eLNsS8U9oM", title: "Hunter Mountain - Belt Parkway (Top to Bottom Run) [Easiest Way Down]", channel: "Beyond the Lodge" },
+    { id: "NRtAPMwiB7s", title: "Fastest Hunter Mountain Top To Bottom Snowboarding Run 2019 - GoPro Hero 8 Hypersmooth", channel: "Kwesi Ray" },
+  ],
   "tremblant": [
     { id: "P-ydLr8aayo", title: "Mont Tremblant Top to Bottom on Longest Blue Run", channel: "Good Trails" },
     { id: "jjNSJZzNQkU", title: "Mt. Tremblant, Skiing Nansen top to bottom. Long & Easy Green Run.", channel: "Skiers3" },

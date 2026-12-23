@@ -108,4 +108,5 @@ export const TERRAIN_TOTALS: Record<string, { lifts: number; trails: number }> =
   'el-colorado': { lifts: 16, trails: 98 },
   portillo: { lifts: 14, trails: 35 },
   'bear-mountain': { lifts: 7, trails: 26 },
+  hunter: { lifts: 12, trails: 68 },
 };
