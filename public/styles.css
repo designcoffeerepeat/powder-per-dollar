@@ -428,7 +428,16 @@ header.site:not(:has(.menu-toggle)) nav { display: flex; }
 .auth-form button { justify-self: start; }
 .auth-form .note { margin: 0; }
 .auth-form .label-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.auth-form .label-hint { font-size: 13px; font-weight: 400; color: var(--muted); }
+.auth-form .field { display: flex; flex-direction: column; gap: 6px; }
+.auth-form .label-row label { font-size: 15px; font-weight: 500; }
+.auth-form .hint-wrap { position: relative; display: inline-block; }
+.auth-form .label-hint { justify-self: auto; font: inherit; font-size: 13px; font-weight: 400; color: var(--muted); background: none; border: 0; padding: 0; box-shadow: none; text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.auth-form .label-hint:hover, .auth-form .label-hint:focus-visible { color: var(--ink); background: none; transform: none; }
+.auth-form .label-hint:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.auth-form .hint-tip { display: none; position: absolute; z-index: 20; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(260px, 80vw); padding: 10px 12px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 400; line-height: 1.4; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.auth-form .hint-tip::before { content: ""; position: absolute; top: -5px; left: 50%; margin-left: -5px; border: 5px solid transparent; border-top: 0; border-bottom-color: var(--ink); }
+.auth-form .hint-wrap:hover .hint-tip, .auth-form .hint-wrap:focus-within .hint-tip, .auth-form .hint-wrap.open .hint-tip { display: block; }
+.auth-form .hint-wrap.dismissed .hint-tip { display: none; }
 .form-msg { margin: 0; min-height: 1.2em; font-size: 14px; font-weight: 500; color: #b42318; }
 .form-msg:empty { display: none; }
 .fav-add { background: var(--card); border-radius: var(--radius); padding: 22px 28px; margin: 0 0 18px; display: grid; gap: 8px; max-width: 640px; }
