@@ -1,7 +1,7 @@
 // Account area: log in or sign up, then a card grid of your saved mountains with terrain open,
 // the next days of weather, webcams, forecasts and each resort's own website. The admin (mxk)
 // also gets visitor stats (stats.js) and a list of every account with a delete button.
-import { $, ago, api, esc, fmtDate, locTag, metric, snow, snowShort, temp, passBadges } from './common.js';
+import { $, ago, api, esc, fmtDate, fmtDay, locTag, metric, snow, snowShort, temp, passBadges } from './common.js';
 import { directionsLink } from './directions.js';
 import { addressHtml, tripQuery, prefsHtml, wireAddress, wirePrefs } from './finder.js';
 import { accountGone, signOut, syncSettings } from './settings.js';
@@ -102,6 +102,7 @@ const dayName = (iso, i) => (i === 0 ? 'Today' : fmtDate(iso).split(',')[0]);
 
 /** One or two plain sentences on how the mountain looks right now and this week. */
 function summary(m) {
+  if (m.season?.closedNow) return `Closed for the season. It usually runs ${fmtDay(m.season.opens)} to ${fmtDay(m.season.closes)}.`;
   if (m.last72hCm == null) return 'No snow data for this mountain yet.';
   const some = (cm) => cm != null && !/^0 /.test(snow(cm)); // rounds to at least 1 in. (or 1 cm)
   const today = m.forecast[0]?.date;
@@ -144,7 +145,7 @@ function card(m, checkedAt, trip) {
     </div>
     <div class="loc-row">${locTag(m)} <span class="badges">${passes}${m.storm ? `<span class="badge storm">Storm ${esc(fmtDate(m.storm.date).split(',')[0])}</span>` : ''}${m.rainNext7d ? '<span class="badge warn">Rain risk</span>' : ''}</span></div>
     <p class="fav-summary">${esc(summary(m))}</p>
-    <div class="fav-sec"><h4>Terrain open</h4>${terrainHero(m.terrain, checkedAt) || '<p class="note">No lift and trail report yet.</p>'}</div>
+    <div class="fav-sec"><h4>Terrain open</h4>${terrainHero(m.terrain, checkedAt, { season: m.season }) || '<p class="note">No lift and trail report yet.</p>'}</div>
     <div class="fav-sec"><h4>Upcoming weather</h4>${forecastStrip(m)}</div>
     <div class="fav-sec"><h4>Webcams</h4><div class="fav-links">${m.webcams.map(chip).join('') || '<span class="note">None listed</span>'}</div></div>
     <div class="fav-sec"><h4>Forecasts</h4><div class="fav-links">${m.forecasts.map(chip).join('')}</div></div>

@@ -100,4 +100,8 @@ export const MOUNTAIN_REPORTS: Record<string, string> = {
   'riksgransen': 'https://riksgransen.se/fjallstatus-snorapport/',
   'bansko': 'https://banskoski.com/bg/page/lifts-and-ski-slopes',
   'jasna': 'https://www.jasna.sk/stredisko/info-o-stredisku/lanovky-a-zjazdovky',
+  'valle-nevado': 'https://www.vallenevado.com/en/mountain-report/',
+  'la-parva': 'https://laparva.cl/en/mountain-report/mountain-conditions/',
+  'el-colorado': 'https://elcolorado.cl/pistas',
+  'portillo': 'https://skiportillo.com/en/our-mountain/portillo-snow-forecast-conditions/',
 };

@@ -1,5 +1,5 @@
 import { AVALANCHE, AVALANCHE_DEFAULT, CONDITION_SOURCES, ROAD_CAMS } from '../data/conditions';
-import { inEurope, stateOf, type Resort } from '../data/resorts';
+import { inEurope, isOverseas, stateOf, type Resort } from '../data/resorts';
 
 export interface ConditionLink {
   label: string;
@@ -32,10 +32,13 @@ export function conditionLinks(resort: Resort): ConditionLinks {
   const road = ROAD_CAMS[stateOf(resort)];
   if (road) webcams.push({ label: road.label, url: road.url, note: 'Highway cams for the drive up' });
 
-  if (europe) {
+  if (isOverseas(resort)) {
     forecasts.push({ label: 'Meteoblue', url: `https://www.meteoblue.com/en/weather/week/${lat}N${lon}E`, note: '7-day mountain forecast for the area' });
-    const av = AVALANCHE[stateOf(resort)] ?? AVALANCHE_DEFAULT;
-    forecasts.push({ label: av.label, url: av.url, note: 'Avalanche danger, worth a look before going off piste' });
+    // Chile has no public avalanche bulletin to link to.
+    if (europe) {
+      const av = AVALANCHE[stateOf(resort)] ?? AVALANCHE_DEFAULT;
+      forecasts.push({ label: av.label, url: av.url, note: 'Avalanche danger, worth a look before going off piste' });
+    }
   } else if (resort.country === 'US') {
     forecasts.push({ label: 'National Weather Service', url: `https://forecast.weather.gov/MapClick.php?lat=${lat}&lon=${lon}`, note: '7-day point forecast with snow totals' });
   } else {

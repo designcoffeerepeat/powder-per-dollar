@@ -26,6 +26,8 @@ export const OUTLOOK = {
     pyrenees: 0,
     nordics: 0,
     'eastern-europe': 0,
+    // Chile: El Nino winters run snowy, but NOAA favors neutral by May to July 2027, so no tilt. Look again in May 2027.
+    'chilean-andes': 0,
   } as Record<Region, number>,
   summary: {
     colorado: 'Near normal odds. El Nino has a weak signal for central and northern Colorado.',
@@ -44,5 +46,6 @@ export const OUTLOOK = {
     pyrenees: 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
     nordics: 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
     'eastern-europe': 'Weak El Nino signal in Europe. Winter snow here follows the North Atlantic Oscillation, which is hard to call more than two weeks out, so this uses normal odds.',
+    'chilean-andes': 'El Nino winters often bring above-normal snow to central Chile, but this El Nino is expected to fade to neutral by the time the 2027 season opens in June, so this uses normal odds.',
   } as Record<Region, string>,
 };

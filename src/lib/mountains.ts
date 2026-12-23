@@ -4,6 +4,7 @@ import { REGION_LABELS, stateOf, type Resort } from '../data/resorts';
 import { conditionLinks, type ConditionLink } from './conditions';
 import { directionsFor, type Directions } from './directions';
 import type { ResortTerrain } from './lifts';
+import { seasonStatus, snowYearStart, type SeasonStatus } from './season';
 import { normalToDate } from './snow';
 import type { ResortWeather } from './types';
 
@@ -23,6 +24,8 @@ export interface MountainRow {
   summitM: number;
   pctOpen: number | null; // trails open out of all trails; null when unknown or closed
   terrain: ResortTerrain | null;
+  season: SeasonStatus | null; // Southern Hemisphere only
+  snowSince: string; // 'Nov 1' or 'May 1': what seasonCm is counted from
   last24hCm: number | null;
   last72hCm: number | null;
   last7dCm: number | null;
@@ -55,14 +58,15 @@ export function mountainRow(resort: Resort, w: ResortWeather | undefined, climo:
   let storm: MountainRow['storm'] = null;
   let rainNext7d = false;
   let pctOfNormal: number | null = null;
+  const season = w ? seasonStatus(resort, w.dates[w.todayIndex]) : null;
   if (w) {
     for (let i = w.todayIndex; i <= Math.min(w.dates.length - 1, w.todayIndex + 7); i++) {
       const cm = w.snowCm[i] ?? 0;
-      if (cm >= STORM_DAY_CM && (!storm || cm > storm.cm)) storm = { date: w.dates[i], cm: Math.round(cm) };
-      if ((w.rainMm?.[i] ?? 0) >= 2) rainNext7d = true;
+      if (cm >= STORM_DAY_CM && !season?.closedNow && (!storm || cm > storm.cm)) storm = { date: w.dates[i], cm: Math.round(cm) };
+      if ((w.rainMm?.[i] ?? 0) >= 2 && !season?.closedNow) rainNext7d = true;
     }
     if (climo && w.seasonCm != null) {
-      const normal = normalToDate(climo, w.dates[w.todayIndex]);
+      const normal = normalToDate(climo, w.dates[w.todayIndex], snowYearStart(resort));
       if (normal > 5) pctOfNormal = Math.round((w.seasonCm / normal) * 100);
     }
   }
@@ -80,6 +84,8 @@ export function mountainRow(resort: Resort, w: ResortWeather | undefined, climo:
     summitM: resort.summitM,
     pctOpen: percentOpen(terrain),
     terrain: terrain ?? null,
+    season,
+    snowSince: snowYearStart(resort) === '05-01' ? 'May 1' : 'Nov 1',
     last24hCm: has(() => sumDays(w!, 0, 0)),
     last72hCm: has(() => sumDays(w!, -2, 0)),
     last7dCm: has(() => sumDays(w!, -6, 0)),

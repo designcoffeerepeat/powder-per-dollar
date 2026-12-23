@@ -86,6 +86,8 @@ export async function api(path) {
 export function fmtDate(iso) {
   return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
+/** Month and day only, e.g. 'Jun 18'. */
+export const fmtDay = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 /** Short label for where a flight price came from. */
 export function flightLabel(o) {

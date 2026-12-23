@@ -6,7 +6,7 @@
 
 export interface ConditionSources {
   cams: string;
-  openSnow?: string; // North America only
+  openSnow?: string; // North America and part of Chile
   snowForecast: string;
 }
 
@@ -126,6 +126,11 @@ export const CONDITION_SOURCES: Record<string, ConditionSources> = {
   riksgransen: sr('riksgraensen', 'Riksgransen'),
   bansko: sr('bansko', 'Bansko'),
   jasna: sr('jasna-nizke-tatry-chopok', 'Jasna-Chopok'),
+  // Chile (checked Dec 2026): the resorts' own cam pages. OpenSnow does not list Valle Nevado or Portillo.
+  'valle-nevado': { cams: 'https://www.vallenevado.com/en/cameras/', snowForecast: 'Valle-Nevado' },
+  'la-parva': { cams: 'https://laparva.cl/en/mountain-report/web-cameras/', openSnow: 'cllaparva', snowForecast: 'La-Parva' },
+  'el-colorado': { cams: 'https://elcolorado.cl/live-cam', openSnow: 'clcolorado', snowForecast: 'El-Colorado' },
+  portillo: { cams: 'https://skiportillo.com/en/our-mountain/portillo-snow-forecast-conditions/#webcams2', snowForecast: 'Portillo' },
 };
 
 // Official road camera pages by state or province (the drive up is often the hard part).

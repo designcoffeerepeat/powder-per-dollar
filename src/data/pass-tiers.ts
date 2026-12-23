@@ -31,6 +31,8 @@ export const TOP_PASS_ONLY: Record<string, Extract<Pass, 'epic' | 'ikon'>> = {
 const EXTRA_NOTES: Record<string, string> = {
   telluride: 'Epic Day Passes of 4 to 7 days with All Resort Access also work here.',
   'aspen-snowmass': 'Ikon Base covers Snowmass only. Aspen Mountain, Aspen Highlands and Buttermilk need the full Ikon Pass.',
+  'valle-nevado': 'Ikon gives 7 days here and Ikon Base 5, and a 2026/27 pass still works in the 2027 season. Ikon lists July 3 to 18, 2027 as Southern Hemisphere blackout dates, so check your pass type. Skiing over to La Parva costs extra.',
+  'la-parva': 'Not on Epic, Ikon, Indy or Mountain Collective. The Power Pass (Purgatory, Arizona Snowbowl and others) includes 10 days shared with Valle Nevado.',
 };
 
 export const topPassOnly = (id: string) => TOP_PASS_ONLY[id] ?? null;

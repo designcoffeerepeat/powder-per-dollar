@@ -1,6 +1,6 @@
 # Powdayz
 
-Powdayz (repo name: powder-per-dollar) is a website that ranks North American and European ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
+Powdayz (repo name: powder-per-dollar) is a website that ranks North American, European and Chilean ski trips by snow quality against estimated trip cost, from your home airport. It runs entirely on free tiers: Cloudflare Workers + KV for the site, GitHub Actions for scheduled data jobs, and Open-Meteo for weather.
 
 **Status:** MVP. Snow data is real (once the ingest job runs). **Flight prices are real Google Flights fares** and **hotel prices are real Google Hotels prices**, each read twice a day by a scheduled job, and **lift tickets are the resort's posted day price** (North America). Rental cars, shuttles and European lift tickets are still estimates. Every price says which kind it is, and every result has booking links, and every resort page links to 11 booking and price comparison sites (Google Flights, Kayak, Skyscanner, Expedia, Momondo, Booking.com, Google Hotels, Hotels.com, Airbnb, Vrbo and Turo) with the route, dates and group size filled in.
 
@@ -13,7 +13,7 @@ GitHub Actions (2x/day) --> Google Hotels + OnTheSnow lift ticket pages --> Work
 Visitor --> Cloudflare Worker (Hono API + static site) --> reads KV, ranks in memory, edge-caches 1 h
 ```
 
-No visitor request ever calls an outside API, so API use depends on the number of resorts (102: 48 in North America, 54 in Europe), not the number of visitors.
+No visitor request ever calls an outside API, so API use depends on the number of resorts (106: 48 in North America, 54 in Europe, 4 in Chile), not the number of visitors.
 
 | Path | What it is |
 | --- | --- |
@@ -82,6 +82,16 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 - **Currency and units:** the settings (gear) panel in the header picks dollars or euros (fixed rate `EUR_PER_USD` in `public/common.js`) and °F and inches or °C and centimeters, separately. Prices are still computed in USD. The same panel holds the home airport and trip dates, which every page uses for prices and the forecast window.
 - **Seasonal outlook:** ENSO has little skill for European snow, so European regions get no tilt.
 - **After deploying:** run "Build climatology" once (and again the next day if it stops at the Open-Meteo daily limit) so European resorts get their 10-winter averages.
+
+## Chile
+
+Valle Nevado, La Parva, El Colorado and Portillo (`chilean-andes`), all flown into Santiago (SCL). This is the first Southern Hemisphere region, so a few things run on its calendar:
+
+- **Season window:** `season` on the resort (`src/data/resorts.ts`, MM-DD) is when it usually runs; `src/lib/season.ts` does the checks. Outside it the resort reads "Closed for the season" everywhere, is left out of rankings, Top 3 and the snow strip, and its page offers the first dates that can be priced. Trips can start up to 180 days ahead, so June dates open up from late December. Update the windows when resorts announce dates, around April and May.
+- **Snow year:** season snowfall counts from May 1, and "Build climatology" averages May to October.
+- **Prices:** hand-set from the 2026 season. The fare job reads SCL (from the 10 overseas hubs) and the price job reads hotels only for dates in season, so they start by themselves around April. Lift tickets are never read, because OnTheSnow shows Chilean ones from the season before.
+- **Passes:** Valle Nevado is on Ikon and Mountain Collective. The other three are on none of the passes the site knows.
+- **Outlook:** no El Nino tilt for the 2027 season; revisit in May 2027.
 
 ## Accounts
 

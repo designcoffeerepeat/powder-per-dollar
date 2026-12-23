@@ -62,8 +62,8 @@ describe('European resorts', () => {
 
   it('uses European school holidays for lodging but US holidays for flights', () => {
     expect(peakFor('2027-02-21', 5).label).toBe("Presidents' week");
-    expect(peakFor('2027-02-21', 5, true).label).toBe('European school holidays');
-    expect(peakFor('2027-01-15', 3, true).label).toBeNull(); // MLK weekend is not a peak in the Alps
+    expect(peakFor('2027-02-21', 5, 'eu').label).toBe('European school holidays');
+    expect(peakFor('2027-01-15', 3, 'eu').label).toBeNull(); // MLK weekend is not a peak in the Alps
     const r = RESORT_BY_ID['val-thorens'];
     expect(estimateLodging(r, '2027-02-21', 5, 2).usd).toBeGreaterThan(estimateLodging(r, '2027-01-24', 5, 2).usd);
   });

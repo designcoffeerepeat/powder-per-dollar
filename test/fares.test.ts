@@ -3,7 +3,7 @@ import { AIRPORT_BY_IATA } from '../src/data/airports';
 import { RESORT_BY_ID } from '../src/data/resorts';
 import { costOptions, quoteFare } from '../src/lib/cost';
 import { pruneStore, realFare, type FareStore } from '../src/lib/fares';
-import { EUROPE_FARE_ORIGINS, allRoutes, planRun, sampleDates } from '../scripts/fare-plan';
+import { OVERSEAS_FARE_ORIGINS, allRoutes, planRun, sampleDates } from '../scripts/fare-plan';
 import { mergeSamples } from '../scripts/fare-merge';
 
 const A = AIRPORT_BY_IATA;
@@ -72,7 +72,7 @@ describe('fare job plan', () => {
   it('reads European gateways only from the big transatlantic hubs', () => {
     const routes = allRoutes();
     const toGva = routes.filter(([, g]) => g === 'GVA').map(([o]) => o);
-    expect(toGva.sort()).toEqual([...EUROPE_FARE_ORIGINS].sort());
+    expect(toGva.sort()).toEqual([...OVERSEAS_FARE_ORIGINS].sort());
     expect(routes.some(([o, g]) => o === 'JFK' && g === 'INN')).toBe(true);
     expect(routes.some(([o, g]) => o === 'BNA' && g === 'GVA')).toBe(false);
     expect(routes.length).toBeLessThan(1500); // keep the twice-daily job about where it was
@@ -80,7 +80,7 @@ describe('fare job plan', () => {
 
   it('reads unread routes first and keeps near dates fresh', () => {
     const plan = planRun(store, TODAY, 2000);
-    expect(plan.length).toBe(allRoutes().length);
+    expect(plan.length).toBe(allRoutes().filter(([, to]) => to !== 'SCL').length); // Chile is closed on every sample date
     const slc = plan.find((p) => p.from === 'JFK' && p.to === 'SLC')!;
     expect(plan.indexOf(slc)).toBeGreaterThan(plan.length - 5); // it has fresh data, so it goes last
     expect(slc.d).toBe(sampleDates(TODAY)[0]);

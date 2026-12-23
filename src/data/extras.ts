@@ -29,4 +29,6 @@ export const AREA_COSTS: Record<Region, AreaCosts> = {
   pyrenees: { foodDay: 60, resortRentalDay: 40, shopRentalDay: 28 },
   nordics: { foodDay: 95, resortRentalDay: 60, shopRentalDay: 45 },
   'eastern-europe': { foodDay: 45, resortRentalDay: 30, shopRentalDay: 20 },
+  // El Colorado's shop charges 46,000 pesos a day and Portillo's $39 plus tax (2026 season).
+  'chilean-andes': { foodDay: 75, resortRentalDay: 50, shopRentalDay: 40 },
 };

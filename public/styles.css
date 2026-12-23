@@ -312,6 +312,9 @@ a.loc:focus-visible { outline: 2px solid hsl(var(--h) 65% 40%); outline-offset: 
 .loc-nordics { --h: 200; }
 .loc-eastern-europe { --h: 290; }
 .loc-french-alps, .loc-swiss-alps, .loc-austrian-alps, .loc-italian-alps, .loc-pyrenees, .loc-nordics, .loc-eastern-europe { border-style: dashed; }
+/* South America: dotted border. */
+.loc-chilean-andes { --h: 82; border-style: dotted; }
+.closed-note { margin-top: 18px; text-align: left; }
 
 /* Header dropdowns: All mountains (search + full list), My mountains and the settings gear panel. */
 header.site .nav-drop { position: relative; }

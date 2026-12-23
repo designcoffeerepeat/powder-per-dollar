@@ -50,14 +50,14 @@ const today = '2026-12-16';
 
 describe('real prices in the trip cost', () => {
   it('uses an exact hotel read, else the resort typical price', () => {
-    expect(realHotel(store, 'breckenridge', '2027-01-10', 5, today, false)).toMatchObject({ nightly: 300, source: 'live' });
-    const other = realHotel(store, 'breckenridge', '2027-01-31', 5, today, false)!;
+    expect(realHotel(store, 'breckenridge', '2027-01-10', 5, today, 'na')).toMatchObject({ nightly: 300, source: 'live' });
+    const other = realHotel(store, 'breckenridge', '2027-01-31', 5, today, 'na')!;
     expect(other.source).toBe('resort');
     expect(other.nightly).toBe(280);
     // Christmas week puts the holiday markup back.
-    expect(realHotel(store, 'breckenridge', '2026-12-27', 5, today, false)!.nightly).toBeCloseTo(280 * 1.4);
-    expect(realHotel(store, 'vail', '2027-01-10', 5, today, false)).toBeNull();
-    expect(realHotel(store, 'breckenridge', '2027-01-10', 5, '2027-01-05', false)).toBeNull(); // too old
+    expect(realHotel(store, 'breckenridge', '2026-12-27', 5, today, 'na')!.nightly).toBeCloseTo(280 * 1.4);
+    expect(realHotel(store, 'vail', '2027-01-10', 5, today, 'na')).toBeNull();
+    expect(realHotel(store, 'breckenridge', '2027-01-10', 5, '2027-01-05', 'na')).toBeNull(); // too old
   });
 
   it('prices lift days by weekday and weekend', () => {
