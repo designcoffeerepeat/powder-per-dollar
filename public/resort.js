@@ -284,7 +284,7 @@ async function main() {
     ${r.passNote ? `<p class="note pass-note">${esc(r.passNote)}</p>` : ''}
     <div class="sub facts">
       <p class="dot-row"><span>${esc(r.town)}</span> <span>${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m</span> <span>Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}</span></p>
-      <p class="dot-row">${r.website ? `<span><a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a></span> ` : ''}${r.mountainReport ? `<span><a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a></span> ` : ''}<span>${directionsLink(d.directions)}</span></p>
+      <p class="dot-row">${r.website ? `<span><a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a></span> ` : ''}${r.mountainReport ? `<span><a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a></span> ` : ''}<span>${directionsLink(d.directions)}</span>${GAMES[r.id] ? ` <span><a href="${GAMES[r.id].url}">Play the Mountain</a></span>` : ''}</p>
     </div>
     ${terrainTop(d.terrain, d.season)}
     ${trailMapHtml(r, d.trailMap)}
@@ -306,6 +306,7 @@ async function main() {
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     ${conditionsHtml(d)}
     ${runVideosHtml(r, d.runVideos)}
+    ${gameHtml(r)}
     ${closed ? '' : `<section class="panel"><h2>Ways to get there (per person)</h2>
       <div class="links directions-row">${directionsLink(d.directions)}${addressPrompt(d.directions)}</div>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Food, rentals</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
@@ -334,6 +335,20 @@ function runVideosHtml(r, vids) {
   return `<section class="panel" id="run-videos"><h2>Top to bottom runs</h2>
       <p class="note">See the whole mountain, summit to base, before you go. The most watched full run videos on YouTube. <a href="${esc(search)}" target="_blank" rel="noopener">More on YouTube ↗</a></p>
       <div class="run-videos">${cards}</div>
+    </section>`;
+}
+
+/** Mountains with their own game on the site. `shot` is a screenshot of the game being played. */
+const GAMES = {
+  hunter: { url: '/explore/hunter/', shot: '/img/play-hunter.webp', alt: 'Skiing down Hellgate in the Hunter Mountain game, with the chairlift and the valley ahead' },
+};
+
+function gameHtml(r) {
+  const g = GAMES[r.id];
+  if (!g) return '';
+  return `<section class="panel" id="play"><h2>Play the Mountain</h2>
+      <p class="note">Ski or snowboard ${esc(r.name)} in your browser, on its real terrain, trails and lifts. Free, with nothing to install.</p>
+      <a class="play-shot" href="${g.url}"><img src="${g.shot}" alt="${esc(g.alt)}" loading="lazy" width="1600" height="900"><span class="btn-dark">Play the Mountain</span></a>
     </section>`;
 }
 

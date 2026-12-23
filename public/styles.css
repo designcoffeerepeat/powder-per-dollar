@@ -623,6 +623,12 @@ button.tb-apply { width: 100%; padding: 13px 20px; }
 .run-video:hover .run-video-title { text-decoration: underline; }
 @media (max-width: 760px) { .run-videos { grid-template-columns: 1fr; } }
 
+/* Play the Mountain: a game screenshot that opens the game */
+.play-shot { display: block; margin-top: 14px; }
+.play-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: var(--hair); }
+.play-shot .btn-dark { margin-top: 16px; }
+.play-shot:hover .btn-dark { background: var(--yellow); color: var(--ink); }
+
 /* Google Analytics: the question shown to European visitors, and the switch on the privacy page
    (analytics.js). Both answers look the same on purpose. */
 .ask-analytics { position: fixed; z-index: 50; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); margin: 0 auto; width: min(760px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px 20px; padding: 16px 20px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: var(--lift); font-size: 15px; }
