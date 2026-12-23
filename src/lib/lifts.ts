@@ -134,10 +134,48 @@ export const slugOf = (path: string) => path.split('/').pop()!;
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : null);
 
 /**
+ * Split a React flight stream into its rows. Most rows are `<hex id>:<json>` ending in a newline, but
+ * text rows are `<hex id>:T<hex byte length>,<text>` and the next row starts right after the text.
+ */
+function flightRows(flight: string): Record<string, unknown> {
+  const bytes = new TextEncoder().encode(flight);
+  const decode = (from: number, to: number) => new TextDecoder().decode(bytes.subarray(from, to));
+  const rows: Record<string, unknown> = {};
+  for (let i = 0; i < bytes.length; ) {
+    const text = decode(i, i + 32).match(/^([0-9a-f]+):T([0-9a-f]+),/);
+    if (text) {
+      i += text[0].length + parseInt(text[2], 16);
+      continue;
+    }
+    const nl = bytes.indexOf(10, i);
+    const end = nl < 0 ? bytes.length : nl;
+    const m = decode(i, end).match(/^([0-9a-f]+):([[{].*)$/);
+    if (m) {
+      try {
+        rows[m[1]] = JSON.parse(m[2]);
+      } catch {
+        /* not a plain JSON row */
+      }
+    }
+    i = end + 1;
+  }
+  return rows;
+}
+
+/** Every resort object with this slug and its own lifts and runs, however deep it sits in the page data. */
+function* findResorts(v: unknown, slug: string): Generator<any> {
+  if (!v || typeof v !== 'object') return;
+  const o = v as any;
+  if (o.slug === slug && 'lifts' in o && 'runs' in o) yield o;
+  for (const child of Object.values(o)) yield* findResorts(child, slug);
+}
+
+/**
  * Read lifts and trails from an OnTheSnow ski report page.
  * The page is a Next.js app; its data is streamed as `self.__next_f.push([1,"..."])` chunks that,
- * joined, form lines of `<hex id>:<json>`. Objects point at each other with "$<id>" strings.
- * We find the resort object whose slug matches and follow its lifts, runs and status pointers.
+ * joined, form rows (see flightRows). The resort object is sometimes a row of its own and sometimes
+ * nested inside a component's row, and it may hold its lifts, runs and status or point at them with
+ * "$<id>" strings, so we search every row and accept both.
  * Falls back to the schema.org JSON-LD block (open counts only, no totals).
  */
 export function parseReport(html: string, slug: string, url: string): ResortTerrain | null {
@@ -150,19 +188,9 @@ export function parseReport(html: string, slug: string, url: string): ResortTerr
       }
     })
     .join('');
-  const rows: Record<string, any> = {};
-  for (const line of flight.split('\n')) {
-    const m = line.match(/^([0-9a-f]+):(\{.*\})$/);
-    if (!m) continue;
-    try {
-      rows[m[1]] = JSON.parse(m[2]);
-    } catch {
-      /* not a plain JSON row */
-    }
-  }
-  const deref = (v: unknown) => (typeof v === 'string' && v.startsWith('$') ? rows[v.slice(1)] : v);
-  const r = Object.values(rows).find((v) => v && v.slug === slug && 'lifts' in v && 'runs' in v);
-  if (r) {
+  const rows = flightRows(flight);
+  const deref = (v: unknown): any => (typeof v === 'string' && v.startsWith('$') ? rows[v.slice(1)] : v);
+  for (const r of findResorts(Object.values(rows), slug)) {
     const lifts = deref(r.lifts) ?? {};
     const runs = deref(r.runs) ?? {};
     const status = deref(r.status) ?? {};
@@ -207,4 +235,13 @@ function parseJsonLd(html: string, url: string): ResortTerrain | null {
     };
   }
   return null;
+}
+
+/**
+ * Fill in totals the report left out from the saved ones, and drop any total smaller than the open
+ * count, so the site never says "100 of 90 trails" or shows more than 100% open.
+ */
+export function withTotals(t: ResortTerrain, saved: { lifts: number; trails: number } | undefined): ResortTerrain {
+  const total = (open: number | null, live: number | null, backup: number | undefined) => [live, backup].find((x) => x != null && x >= (open ?? 0)) ?? null;
+  return { ...t, liftsTotal: total(t.liftsOpen, t.liftsTotal, saved?.lifts), trailsTotal: total(t.trailsOpen, t.trailsTotal, saved?.trails) };
 }
