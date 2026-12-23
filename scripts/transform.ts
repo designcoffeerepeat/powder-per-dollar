@@ -39,10 +39,11 @@ export function toResortWeather(fc: any, nowMs: number): ResortWeather {
   };
 }
 
-/** Season start (Nov 1) for a local date, or null in Jun-Oct. */
-export function seasonStart(today: string): string | null {
+/** Season start for a local date, or null in the off season. North: Nov 1, null in Jun-Oct. South: May 1, null in Dec-Apr. */
+export function seasonStart(today: string, south = false): string | null {
   const y = Number(today.slice(0, 4));
   const m = Number(today.slice(5, 7));
+  if (south) return m >= 5 && m <= 11 ? `${y}-05-01` : null;
   if (m >= 11) return `${y}-11-01`;
   if (m <= 5) return `${y - 1}-11-01`;
   return null;
@@ -56,7 +57,7 @@ export function seasonTotal(archiveDaily: unknown[] | null, w: ResortWeather, st
   return Math.round((sum(archiveDaily ?? []) + pastFromForecast) * 10) / 10;
 }
 
-/** Monthly means (index 0 = Jan) from archive daily series covering several Nov-Apr seasons. */
+/** Monthly means (index 0 = Jan) from archive daily series covering several winters (Nov-Apr, or May-Oct in the south). */
 export function monthlyMeans(times: string[], snow: unknown[], seasons: number): number[] {
   const totals = new Array(12).fill(0);
   times.forEach((t, i) => {

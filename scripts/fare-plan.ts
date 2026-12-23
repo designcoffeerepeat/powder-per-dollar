@@ -4,11 +4,12 @@
 //   --probe: a small JFK-only sample for checking that the readers work
 import { readFileSync, writeFileSync } from 'node:fs';
 import { AIRPORTS, AIRPORT_BY_IATA } from '../src/data/airports';
-import { RESORTS, inEurope } from '../src/data/resorts';
+import { RESORTS, isOverseas } from '../src/data/resorts';
 import { daysBetween } from '../src/lib/dates';
 import { haversineKm } from '../src/lib/geo';
 import { KM_PER_MILE } from '../src/lib/cost';
 import { LIVE_MAX_AGE_DAYS, fareKey, type FareStore } from '../src/lib/fares';
+import { tripInSeason } from '../src/lib/season';
 import { DEFAULT_NIGHTS, nextSunday } from '../src/lib/params';
 import { addDays } from '../src/lib/dates';
 
@@ -24,12 +25,12 @@ const originRank = (iata: string) => {
 };
 
 /**
- * Home airports that get real fares to European gateways. Reading every origin to every European
+ * Home airports that get real fares to European and Chilean gateways. Reading every origin to every European
  * airport would nearly double the job (about 1,000 more routes). These ten hubs cover most transatlantic
- * departures; other home airports use the distance estimate for Europe, labeled as an estimate.
+ * departures; other home airports use the distance estimate overseas, labeled as an estimate.
  */
-export const EUROPE_FARE_ORIGINS = ['JFK', 'EWR', 'BOS', 'IAD', 'ORD', 'ATL', 'MIA', 'DFW', 'LAX', 'SFO'];
-const EUROPE_GATEWAYS = new Set(RESORTS.filter(inEurope).flatMap((r) => r.gateways.map((g) => g.iata)));
+export const OVERSEAS_FARE_ORIGINS = ['JFK', 'EWR', 'BOS', 'IAD', 'ORD', 'ATL', 'MIA', 'DFW', 'LAX', 'SFO'];
+const OVERSEAS_GATEWAYS = new Set(RESORTS.filter(isOverseas).flatMap((r) => r.gateways.map((g) => g.iata)));
 
 export interface PlanItem {
   from: string;
@@ -44,7 +45,7 @@ export function allRoutes(): [string, string][] {
   for (const o of AIRPORTS.filter((a) => a.origin)) {
     for (const g of gateways) {
       if (o.iata === g) continue;
-      if (EUROPE_GATEWAYS.has(g) && !EUROPE_FARE_ORIGINS.includes(o.iata)) continue;
+      if (OVERSEAS_GATEWAYS.has(g) && !OVERSEAS_FARE_ORIGINS.includes(o.iata)) continue;
       const to = AIRPORT_BY_IATA[g];
       if (haversineKm(o.lat, o.lon, to.lat, to.lon) / KM_PER_MILE < MIN_MILES) continue;
       out.push([o.iata, g]);
@@ -58,14 +59,19 @@ export function sampleDates(today: string): string[] {
   return Array.from({ length: SAMPLE_WEEKS }, (_, i) => addDays(first, i * 7));
 }
 
+/** Whether any resort using this airport runs on these dates. Fares to Santiago in January say little about July. */
+const gatewayInSeason = (iata: string, d: string, n: number) => RESORTS.some((r) => r.gateways.some((g) => g.iata === iata) && tripInSeason(r, d, n));
+
 /**
- * Each route gets one date per run. Routes with no data go first, then the stalest.
+ * Each route gets one date per run; routes whose resorts are closed on every sample date are skipped. Routes with no data go first, then the stalest.
  * The date is the nearest sample Sunday that has no recent reading, so the default search
  * (the Sunday about two weeks out, 5 nights) usually has an exact fare.
  */
 export function planRun(store: FareStore | null, today: string, max: number): PlanItem[] {
-  const dates = sampleDates(today);
-  const rows = allRoutes().map(([from, to], order) => {
+  const allDates = sampleDates(today);
+  const rows = allRoutes().flatMap(([from, to], order) => {
+    const dates = allDates.filter((x) => gatewayInSeason(to, x, SAMPLE_NIGHTS));
+    if (!dates.length) return [];
     const list = (store?.routes[fareKey(from, to)] ?? []).filter((s) => s.d > today);
     const ageOf = (d: string) => {
       const hit = list.filter((s) => s.d === d && s.n === SAMPLE_NIGHTS).map((s) => daysBetween(s.at.slice(0, 10), today));
@@ -74,7 +80,7 @@ export function planRun(store: FareStore | null, today: string, max: number): Pl
     const newest = list.length ? Math.min(...list.map((s) => daysBetween(s.at.slice(0, 10), today))) : Infinity;
     // Near dates must stay current for exact quotes; later dates just need any reading.
     const d = dates.find((x, i) => (i < 3 ? ageOf(x) > LIVE_MAX_AGE_DAYS - 1 : ageOf(x) === Infinity)) ?? dates.reduce((a, b) => (ageOf(b) > ageOf(a) ? b : a));
-    return { from, to, d, n: SAMPLE_NIGHTS, newest, order };
+    return [{ from, to, d, n: SAMPLE_NIGHTS, newest, order }];
   });
   rows.sort((a, b) => b.newest - a.newest || a.order - b.order);
   return rows.slice(0, max).map(({ from, to, d, n }) => ({ from, to, d, n }));

@@ -12,7 +12,7 @@ const q = (s: string) => parseSearch(new URLSearchParams(s), TODAY);
 describe('rankTrips', () => {
   it('ranks all resorts and normalizes the best eligible to 100', () => {
     const res = rankTrips(q('origin=DEN&start=2027-01-15&nights=4&group=2'), snap, climo);
-    expect(res.length).toBe(RESORTS.length);
+    expect(res.length).toBe(RESORTS.filter((r) => !r.season).length); // Chile is closed in January
     expect(res[0].value).toBe(100);
     for (let i = 1; i < res.length; i++) {
       const tierA = res[i - 1].belowFloor || res[i - 1].overBudget ? 1 : 0;

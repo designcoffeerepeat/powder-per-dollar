@@ -124,6 +124,11 @@ export const ONTHESNOW_PATHS: Record<string, string> = {
   riksgransen: 'uk:norrbottens-lan/riksgransen',
   bansko: 'uk:pirin/bansko',
   jasna: 'uk:liptov/jasna-nizke-tatry-chopok-sever',
+  // Chile: on the .com
+  'valle-nevado': 'chile/valle-nevado',
+  'la-parva': 'chile/la-parva',
+  'el-colorado': 'chile/el-colorado',
+  portillo: 'chile/ski-portillo',
 };
 
 /** Paths prefixed 'uk:' are on onthesnow.co.uk (European resorts). */

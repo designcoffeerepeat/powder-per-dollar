@@ -11,6 +11,8 @@ const SORTS = ['value', 'snow', 'cost'] as const;
 /** Default search trip; public/index.html and public/app.js use the same values. */
 export const DEFAULT_NIGHTS = 5;
 export const DEFAULT_GROUP = 1;
+/** Furthest arrival date a search takes; the date inputs in public/ use the same limit. */
+export const MAX_LEAD_DAYS = 180;
 
 export class ParamError extends Error {}
 
@@ -28,7 +30,7 @@ export function parseSearch(q: URLSearchParams, today: string): SearchParams {
   const start = q.get('start') || defaultStart(today);
   if (!isIsoDate(start)) throw new ParamError('start must be YYYY-MM-DD');
   if (start <= today) throw new ParamError('start must be after today');
-  if (start > addDays(today, 180)) throw new ParamError('start must be within 180 days');
+  if (start > addDays(today, MAX_LEAD_DAYS)) throw new ParamError(`start must be within ${MAX_LEAD_DAYS} days`);
   const nights = int(q.get('nights'), DEFAULT_NIGHTS, 1, 10, 'nights');
   const group = int(q.get('group'), DEFAULT_GROUP, 1, 8, 'group');
   // One pass or several, comma separated (pass=ikon,epic). Empty or 'none' means no pass.

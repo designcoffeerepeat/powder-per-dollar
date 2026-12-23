@@ -2,8 +2,9 @@
 // Usage: npx tsx scripts/prices.ts prices.json out.json [--probe]
 //   prices.json: the current store from KV ('{}' if none). --probe reads 3 resorts and prints, for pull requests.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { RESORTS, type Resort } from '../src/data/resorts';
+import { RESORTS, inSouthernHemisphere, type Resort } from '../src/data/resorts';
 import { addDays } from '../src/lib/dates';
+import { tripInSeason } from '../src/lib/season';
 import { ONTHESNOW_BASE, ONTHESNOW_PATHS } from '../src/lib/lifts';
 import { DEFAULT_NIGHTS, defaultStart } from '../src/lib/params';
 import { googleHotelsUrl, parseGoogleHotels, parseLiftTickets, prunePrices, type HotelSample, type PriceStore } from '../src/lib/prices';
@@ -47,11 +48,12 @@ async function main() {
 
   const resorts = probe ? RESORTS.filter((r) => ['breckenridge', 'alta', 'zermatt', 'snowbird', 'park-city'].includes(r.id)) : RESORTS;
 
-  // Lift tickets: North American pages only (European pages list prices in local currencies).
+  // Lift tickets: North American pages only. European pages list prices in local currencies, and Chilean ones show
+  // last season's, in mixed currencies, until the new prices come out around May.
   let liftsOk = 0;
   for (const r of resorts) {
     const path = ONTHESNOW_PATHS[r.id];
-    if (!path || path.startsWith('uk:')) continue;
+    if (!path || path.startsWith('uk:') || inSouthernHemisphere(r)) continue;
     const url = `${ONTHESNOW_BASE}/${path}/lift-tickets`;
     try {
       const p = parseLiftTickets(await fetchHtml(url));
@@ -74,6 +76,7 @@ async function main() {
   let fails = 0;
   outer: for (const w of picks) {
     for (const r of resorts) {
+      if (!tripInSeason(r, w.d, w.n)) continue; // closed then: off-season hotel prices would mislead
       if (Date.now() - started > TIME_BUDGET_MS) {
         console.log('Time budget reached');
         break outer;

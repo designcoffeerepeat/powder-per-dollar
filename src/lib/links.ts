@@ -1,5 +1,5 @@
 import { AIRPORT_BY_IATA } from '../data/airports';
-import { inEurope, type Resort } from '../data/resorts';
+import { isOverseas, type Resort } from '../data/resorts';
 import { addDays } from './dates';
 
 // Plain deep links (no affiliate IDs) to booking and price comparison sites, prefilled with
@@ -58,9 +58,9 @@ export function deepLinks(resort: Resort, origin: string, gateway: string | null
     { kind: 'home', primary: true, label: 'Vrbo', url: `https://www.vrbo.com/search?destination=${enc(stay)}&startDate=${start}&endDate=${end}&adults=${group}&sort=PRICE_LOW_TO_HIGH` },
   );
 
-  const europe = inEurope(resort);
-  if (gateway && europe) {
-    // Most European resorts are reached by train or coach, so show the options from the airport.
+  const overseas = isOverseas(resort);
+  if (gateway && overseas) {
+    // Most resorts in Europe and Chile are reached by train or coach, so show the options from the airport.
     const airport = AIRPORT_BY_IATA[gateway]?.name ?? gateway;
     links.push({ kind: 'transfer', primary: resort.carNeeded === 'no', label: 'Rome2rio', url: `https://www.rome2rio.com/s/${r2r(`${airport} Airport`)}/${r2r(town)}` });
   }
@@ -68,11 +68,11 @@ export function deepLinks(resort: Resort, origin: string, gateway: string | null
   if (gateway) {
     // Pick up on arrival day, return on departure day, at the arrival airport.
     links.push(
-      { kind: 'car', primary: !europe || resort.carNeeded !== 'no', label: 'Kayak', url: `https://www.kayak.com/cars/${gateway}/${start}/${end}?sort=price_a` },
+      { kind: 'car', primary: !overseas || resort.carNeeded !== 'no', label: 'Kayak', url: `https://www.kayak.com/cars/${gateway}/${start}/${end}?sort=price_a` },
       { kind: 'car', label: 'Expedia', url: `https://www.expedia.com/carsearch?locn=${gateway}&date1=${enc(mdy(start))}&date2=${enc(mdy(end))}&time1=1000AM&time2=1000AM` },
       { kind: 'car', label: 'Skyscanner', url: `https://www.skyscanner.com/carhire/results/${gateway}/${gateway}/${start}T10:00/${end}T10:00/30` },
     );
-    if (!europe) links.push(
+    if (!overseas) links.push(
       { kind: 'car', label: 'Turo', url: `https://turo.com/us/en/search?location=${enc(`${gateway} airport`)}&startDate=${enc(mdy(start))}&endDate=${enc(mdy(end))}&startTime=10%3A00&endTime=10%3A00` },
     );
   }

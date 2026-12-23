@@ -1,4 +1,4 @@
-import { $, ago, api, esc, snow, usd, fmtDate, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd, passBadges } from './common.js';
+import { $, ago, api, esc, snow, usd, fmtDate, fmtDay, flightLabel, locTag, localizeSnow, currencySymbol, toUsd, fromUsd, passBadges } from './common.js';
 import { terrainHero } from './terrain.js';
 import { DEFAULT_HOME, homeOptions, setHeaderHome, savedTrip, saveTrip, savedPasses, savePasses, savedNoFlight, saveNoFlight, savedOwnGear, saveOwnGear, savedGroup, saveGroup, saveHome } from './finder.js';
 
@@ -172,8 +172,9 @@ function bar(label, v) {
 
 function render(data, q) {
   $('#meta').textContent = `${data.results.length} resorts · snow data updated ${ago(data.generatedAt)} · ${data.faresUpdatedAt ? `flight prices from Google Flights, updated ${ago(data.faresUpdatedAt)}; hotels from Google Hotels where read; cars are estimates` : 'prices are estimates, not live fares'}`;
+  const closed = closedNote(data.closed, q);
   if (!data.results.length) {
-    results.innerHTML = '<div class="empty">No resorts match. Try a higher budget, another pass or more regions.</div>';
+    results.innerHTML = closed || '<div class="empty">No resorts match. Try a higher budget, another pass or more regions.</div>';
     return;
   }
   results.innerHTML = data.results.map((r) => {
@@ -190,7 +191,7 @@ function render(data, q) {
       <div class="value"><b>${r.value}</b><span>value</span></div>
       <div>
         <h3><a class="stretch" href="/resort?id=${r.resort.id}&${detail}">${esc(r.resort.name)}</a><span class="badges">${passes}${flags}</span></h3>
-        ${terrainHero(data.terrain?.resorts?.[r.resort.id], data.terrain?.checkedAt)}
+        ${terrainHero(data.terrain?.resorts?.[r.resort.id], data.terrain?.checkedAt, { season: r.season })}
         <div class="loc-row">${locTag(r.resort)}</div>
         <div class="why">${esc(localizeSnow(r.why)) || 'No notable snow in the forecast'}${dateNote}</div>
         <div class="bars">Snow ${r.snow.score}: ${bar('Now', r.snow.now)}${bar('Forecast', r.snow.forecast)}${bar('Season', r.snow.season)}</div>
@@ -198,7 +199,16 @@ function render(data, q) {
       <div class="price"><small>${realLabel(r.cost)}</small><b>${usd(r.cost.total)}</b><small>per person, ${how}</small><small>${r.cost.lift === 0 && q.get('pass') && q.get('pass') !== 'none' ? (r.cost.liftFreeDays === r.cost.liftDays ? 'pass covers lifts' : `pass covers ${r.cost.liftFreeDays} lift days`) : 'incl. lift tickets'}</small>${r.cost.flightSource ? `<small class="src-${r.cost.flightSource}">flight: ${esc(flightLabel(r.cost))}</small>` : ''}</div>
       <div class="book"><span>Book:</span>${book}<a href="/resort?id=${r.resort.id}&${detail}#compare">Compare more sites</a></div>
     </article>`;
-  }).join('');
+  }).join('') + closed;
+}
+
+/** Southern Hemisphere resorts that fit the search but are between seasons on its dates. */
+function closedNote(list, q) {
+  if (!list?.length) return '';
+  const trip = new URLSearchParams(q);
+  trip.delete('sort'); trip.delete('flex');
+  const items = list.map((r) => `<a href="/resort?id=${encodeURIComponent(r.id)}&${esc(trip)}">${esc(r.name)}</a> (usually ${fmtDay(r.opens)} to ${fmtDay(r.closes)})`);
+  return `<div class="empty closed-note"><b>Closed for the season on your dates:</b> ${items.join(', ')}.</div>`;
 }
 
 async function loadStrip() {

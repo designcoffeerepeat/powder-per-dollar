@@ -1,4 +1,4 @@
-import { $, ago, api, esc, fmtDate, flightLabel, locTag, metric, snow, snowShort, usd, passBadges } from './common.js';
+import { $, ago, api, esc, fmtDate, fmtDay, flightLabel, locTag, metric, snow, snowShort, usd, passBadges } from './common.js';
 import { addressPrompt, directionsLink } from './directions.js';
 import { saveSetting } from './settings.js';
 import { terrainHero } from './terrain.js';
@@ -51,7 +51,12 @@ function chart(w, tripStart, nights) {
   return out + `<text x="${padL}" y="${H - 4}" font-size="10" fill="var(--muted)">Lighter bars are observed model snowfall; darker bars are forecast. ${metric() ? 'Centimeters' : 'Inches'} per day at mid-mountain.</text></svg>`;
 }
 
-function terrainTop(t) {
+function terrainTop(t, season) {
+  if (season?.closedNow) {
+    return `<section class="panel terrain-top">${terrainHero(t, null, { big: true, season })}
+      <p class="note">Winter here is the opposite of ours. The ski season usually runs ${fmtDay(season.opens)} to ${fmtDay(season.closes)}, depending on snow; the resort confirms dates each year. Lift and trail counts are from <a href="${esc(t?.url || 'https://www.onthesnow.com/')}" target="_blank" rel="noopener">OnTheSnow</a>.</p>
+    </section>`;
+  }
   if (!t) return '';
   const reported = t.reportedAt ? new Date(t.reportedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
   return `<section class="panel terrain-top">${terrainHero(t, t.checkedAt, { big: true })}
@@ -184,6 +189,19 @@ function tripForm(p, r) {
       </form>
     </details>`;
 }
+
+/** In place of prices when the mountain is between seasons on the trip's dates. */
+function closedCard(d) {
+  const s = d.season, r = d.resort, p = d.params;
+  const go = new URLSearchParams(q);
+  if (s.nextStart) go.set('start', s.nextStart);
+  return `<section class="panel trip-cost closed-trip"><h2>Closed on your dates</h2>
+        <p>${esc(r.name)} does not run on ${fmtDate(p.start)}. Its season is usually ${fmtDay(s.opens)} to ${fmtDay(s.closes)}, so there is no trip price or snow score for these dates.</p>
+        ${s.nextStart ? `<p><a class="btn-dark" href="/resort?id=${encodeURIComponent(r.id)}&${esc(go)}">See prices for ${fmtDate(s.nextStart)}</a></p>` : '<p class="note">Trips can be priced up to 6 months ahead, so check back closer to opening day.</p>'}
+        <p class="note">${esc(r.carNote)}</p>
+        ${tripForm(p, r)}
+      </section>`;
+}
 let tripFormOpen = false;
 
 /** Fill the home airport list and reprice the page when a trip setting changes. */
@@ -258,6 +276,8 @@ async function main() {
   const KINDS = { flight: `Flights${best?.gateway && best.mode === 'fly' ? `, ${esc(best.from)} to ${esc(best.gateway)}` : ''}`, hotel: 'Hotels', home: 'Vacation rentals', car: `Rental cars${best?.gateway ? ` at ${esc(best.gateway)}` : ''}`, transfer: `Trains, buses and transfers${best?.gateway ? ` from ${esc(best.gateway)}` : ''}` };
   const linkGroups = Object.keys(KINDS).map((k) => [k, d.links.filter((l) => l.kind === k)]).filter(([, g]) => g.length);
   const compare = linkGroups.map(([k, g]) => `<div class="compare-row"><h3>${KINDS[k]}</h3><div class="links">${g.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div></div>`).join('');
+  const closed = d.season?.closedForTrip;
+  const seasonNote = s.details.pctOfNormal != null ? `${s.details.pctOfNormal}% of normal to date` : d.season?.closedNow ? 'Next season has not started' : 'No climatology yet';
   $('#main').innerHTML = `
     <h1>${esc(r.name)} <span class="badges">${passes}</span></h1>
     <div class="loc-row">${locTag(r)}</div>
@@ -266,14 +286,14 @@ async function main() {
       <p class="dot-row"><span>${esc(r.town)}</span> <span>${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m</span> <span>Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}</span></p>
       <p class="dot-row">${r.website ? `<span><a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a></span> ` : ''}${r.mountainReport ? `<span><a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a></span> ` : ''}<span>${directionsLink(d.directions)}</span></p>
     </div>
-    ${terrainTop(d.terrain)}
+    ${terrainTop(d.terrain, d.season)}
     ${trailMapHtml(r, d.trailMap)}
-    <div class="grid2">
+    ${closed ? closedCard(d) : `<div class="grid2">
       <section class="panel"><h2>Snow score: ${s.score} / 100</h2>
         <table>
           <tr><td>Now (fresh snow and base)</td><td class="num">${s.now}</td><td class="note">${snow(s.details.new72hCm)} last 72 h${s.details.depthCm != null ? `, ${snow(s.details.depthCm)} modeled depth` : ''}</td></tr>
           <tr><td>Forecast for your trip</td><td class="num">${s.forecast ?? 'n/a'}</td><td class="note">${s.details.tripSnowCm != null ? `${snow(s.details.tripSnowCm)} expected${s.details.rainRisk ? ', rain risk' : ''}` : 'Beyond the 16-day forecast'}</td></tr>
-          <tr><td>Season</td><td class="num">${s.season}</td><td class="note">${s.details.pctOfNormal != null ? `${s.details.pctOfNormal}% of normal to date` : 'No climatology yet'}${s.details.mode === 'far' && climoMonth != null ? `; this month averages ${snow(climoMonth)}` : ''}</td></tr>
+          <tr><td>Season</td><td class="num">${s.season}</td><td class="note">${seasonNote}${s.details.mode === 'far' && climoMonth != null ? `; this month averages ${snow(climoMonth)}` : ''}</td></tr>
         </table>
         <p class="note">Weights for a trip this far out: now ${s.weights[0]}, forecast ${s.weights[1]}, season ${s.weights[2]}. Updated ${ago(d.generatedAt)}.</p>
       </section>
@@ -282,15 +302,15 @@ async function main() {
     <section class="panel" id="compare"><h2>Book and compare prices</h2>
       <p class="note">Each link opens that site's search with your route, dates (${fmtDate(p.start)} to ${fmtDate(new Date(Date.parse(p.start + 'T00:00:00Z') + p.nights * 864e5).toISOString().slice(0, 10))}) and group of ${p.group} filled in, sorted by lowest price where the site allows it. We earn nothing from these links.</p>
       ${compare}
-    </section>
+    </section>`}
     <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     ${conditionsHtml(d)}
     ${runVideosHtml(r, d.runVideos)}
-    <section class="panel"><h2>Ways to get there (per person)</h2>
+    ${closed ? '' : `<section class="panel"><h2>Ways to get there (per person)</h2>
       <div class="links directions-row">${directionsLink(d.directions)}${addressPrompt(d.directions)}</div>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Food, rentals</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
       <p class="note">Flight prices are the cheapest round-trip economy fare per person on Google Flights. "Checked" means we read that exact fare for your dates; "Estimate from real fares for other dates" means your dates were not read, so we adjust this route's recent fares for holidays and short notice: treat it as an estimate. Fares change daily, so confirm with the Google Flights or Kayak link above. Hotel prices are the middle of the hotels Google Hotels lists for the town, 2 people a room, when we have them; lift tickets are the resort's posted day price where OnTheSnow lists it. Rental cars, shuttles, food and ski rentals are estimates. Epic and Ikon cover every day here; Indy and Mountain Collective cover 2 days.</p>
-    </section>
+    </section>`}
     <div class="grid2">
       <section class="panel"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>
       <section class="panel"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>

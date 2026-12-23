@@ -61,4 +61,8 @@ export const TRAIL_MAPS: Record<string, TrailMap> = {
   'arapahoe-basin': { page: 'https://www.arapahoebasin.com/trail-maps/' },
   steamboat: { page: 'https://www.steamboat.com/the-mountain/trail-map' },
   crystal: { page: 'https://www.crystalmountainresort.com/the-mountain/trail-maps' },
+  'valle-nevado': { page: 'https://www.vallenevado.com/en/winter-map/' },
+  'la-parva': { page: 'https://laparva.cl/en/mountain-report/maps/' },
+  'el-colorado': { page: 'https://elcolorado.cl/mapa-de-pistas' },
+  portillo: { page: 'https://skiportillo.com/en/our-mountain/ski-slopes-skiable-terrain/' },
 };

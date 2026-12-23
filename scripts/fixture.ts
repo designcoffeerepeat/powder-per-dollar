@@ -2,6 +2,7 @@
 // Usage: npx tsx scripts/fixture.ts [snapshot.out.json] [climatology.out.json] [today]
 import { writeFileSync } from 'node:fs';
 import { RESORTS } from '../src/data/resorts';
+import { inSeason } from '../src/lib/season';
 import { addDays } from '../src/lib/dates';
 import type { Climatology, Snapshot } from '../src/lib/types';
 import { ONTHESNOW_PATHS, reportUrl, type LiftsSnapshot } from '../src/lib/lifts';
@@ -11,8 +12,8 @@ export function makeFixture(today: string): { snap: Snapshot; climo: Climatology
   const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
   const snap: Snapshot = { generatedAt: `${today}T12:00:00Z`, source: 'FIXTURE (synthetic, not real data)', resorts: {} };
   const climo: Climatology = { generatedAt: `${today}T12:00:00Z`, years: 'FIXTURE', resorts: {} };
+  const dates = Array.from({ length: 23 }, (_, i) => addDays(today, i - 7));
   for (const r of RESORTS) {
-    const dates = Array.from({ length: 23 }, (_, i) => addDays(today, i - 7));
     const stormDay = Math.floor(rand() * 20);
     const snowCm = dates.map((_, i) => (Math.abs(i - stormDay) <= 1 ? Math.round(rand() * 25) : rand() < 0.2 ? Math.round(rand() * 6) : 0));
     snap.resorts[r.id] = {
@@ -27,6 +28,12 @@ export function makeFixture(today: string): { snap: Snapshot; climo: Climatology
     const peak = 60 + rand() * 120;
     climo.resorts[r.id] = [peak, peak * 0.9, peak * 0.8, peak * 0.5, 5, 0, 0, 0, 0, 5, peak * 0.5, peak * 0.8].map((x) => Math.round(x));
   }
+  // Southern Hemisphere: winter averages six months later, and bare ground while closed.
+  for (const r of RESORTS.filter((x) => x.season)) {
+    const c = climo.resorts[r.id];
+    climo.resorts[r.id] = [...c.slice(6), ...c.slice(0, 6)];
+    if (!inSeason(r, today)) Object.assign(snap.resorts[r.id], { snowCm: dates.map(() => 0), tmaxC: dates.map(() => 14), rainMm: dates.map(() => 0), depthCm: 0, seasonCm: null });
+  }
   return { snap, climo };
 }
 
@@ -39,7 +46,7 @@ export function makeLiftsFixture(today: string): LiftsSnapshot {
     const liftsTotal = 6 + Math.floor(rand() * 30);
     const trailsTotal = 50 + Math.floor(rand() * 250);
     const share = rand();
-    const closed = share < 0.08;
+    const closed = share < 0.08 || !inSeason(r, today);
     out.resorts[r.id] = {
       liftsOpen: closed ? 0 : Math.max(1, Math.round(liftsTotal * share)),
       liftsTotal,
