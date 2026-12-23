@@ -24,6 +24,8 @@ a:hover { text-decoration-color: var(--ink); }
 header.site { --ctl-h: 44px; display: flex; align-items: center; gap: 12px 20px; max-width: 1240px; margin: 0 auto; padding: 24px 24px 12px; position: relative; }
 header.site .logo { flex: none; display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 24px; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; margin-right: 8px; }
 header.site .logo::before { content: ''; width: 34px; height: 34px; flex: none; background: url('/img/logo.svg') center / contain no-repeat; }
+/* Small beta tag beside the name. Delete this rule when the beta ends. */
+header.site .logo::after { content: 'beta'; align-self: center; margin-left: -3px; padding: 3px 7px; background: var(--yellow); border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 1; letter-spacing: 0; }
 header.site nav { margin-left: auto; display: flex; align-items: center; gap: 22px; white-space: nowrap; }
 header.site nav a { font-size: 17px; text-decoration: none; }
 header.site nav a:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
@@ -415,6 +417,9 @@ header.site .set-links a { text-decoration: underline; text-decoration-color: va
   header.site .nav-drop, .nav-drop-panel, .nav-drop .finder { min-width: 0; }
   .settings-panel { left: 16px; right: 16px; top: calc(100% + 4px); width: auto; max-width: 420px; margin-left: auto; }
 }
+/* Tight widths: make room for the logo's beta tag so the header stays on one row. */
+@media (min-width: 821px) and (max-width: 880px) { header.site { column-gap: 12px; } header.site .logo { margin-right: 0; } header.site nav { gap: 12px; } }
+@media (max-width: 359px) { header.site { column-gap: 8px; } header.site .logo { font-size: 20px; gap: 6px; } header.site .logo::before { width: 28px; height: 28px; } }
 /* Pages without the header tools (404) keep their links inline. */
 header.site:not(:has(.menu-toggle)) nav { display: flex; }
 
