@@ -18,7 +18,7 @@ const SORTS = {
   next16: { label: 'Snow coming, next 16 days', value: (m) => m.next16dCm, show: (m) => inchText(m.next16dCm), unit: 'next 16 days' },
   storm: { label: 'Biggest storm day ahead', value: (m) => m.storm?.cm ?? 0, show: (m) => (m.storm ? inchText(m.storm.cm) : 'None'), unit: 'biggest day, next 7' },
   base: { label: 'Base depth', value: (m) => m.depthCm, show: (m) => inchText(m.depthCm), unit: 'base depth' },
-  season: { label: 'Season snowfall', value: (m) => m.seasonCm, show: (m) => inchText(m.seasonCm), unit: 'since Nov 1' },
+  season: { label: 'Season snowfall', value: (m) => m.seasonCm, show: (m) => inchText(m.seasonCm), unit: (m) => `since ${m.snowSince}` },
   normal: { label: 'Season vs normal', value: (m) => m.pctOfNormal, show: (m) => (m.pctOfNormal == null ? 'n/a' : `${m.pctOfNormal}%`), unit: 'of normal' },
   vertical: { label: 'Vertical drop', value: (m) => m.verticalM, show: (m) => `${ft(m.verticalM).toLocaleString()} ft`, unit: 'vertical' },
   name: { label: 'Name, A to Z', value: () => 0, show: () => '', unit: '' },
@@ -78,13 +78,13 @@ function stat(label, value, on) {
 function row(m, i, key, trip) {
   // The terrain block already leads with % open, so only other sorts get the big number on the left.
   const noLead = key === 'name' || key === 'open';
-  const lead = noLead ? '' : `<div class="value mtn-lead"><b>${esc(SORTS[key].show(m))}</b><span>${esc(SORTS[key].unit)}</span></div>`;
+  const lead = noLead ? '' : `<div class="value mtn-lead"><b>${esc(SORTS[key].show(m))}</b><span>${esc(typeof SORTS[key].unit === 'function' ? SORTS[key].unit(m) : SORTS[key].unit)}</span></div>`;
   const passes = passBadges(m);
   const flags = [
     m.storm ? `<span class="badge storm">Storm ${fmtDate(m.storm.date)}: ${snow(m.storm.cm)}</span>` : '',
     m.rainNext7d ? '<span class="badge warn">Rain risk</span>' : '',
   ].join('');
-  const terrain = terrainHero(m.terrain, data.terrainCheckedAt) || '<div class="note">No lift and trail report yet</div>';
+  const terrain = terrainHero(m.terrain, data.terrainCheckedAt, { season: m.season }) || '<div class="note">No lift and trail report yet</div>';
   return `<article class="card mtn${noLead ? ' no-lead' : ''}">
     ${lead}
     <div class="mtn-main">

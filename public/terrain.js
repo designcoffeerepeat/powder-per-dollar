@@ -1,5 +1,5 @@
 // Lifts and trails open, shared by the results list and the resort page.
-import { ago, esc } from './common.js';
+import { ago, esc, fmtDay } from './common.js';
 
 const STALE_H = 36;
 /** "9 of 33 lifts", or just the half we know: "9 lifts open", "33 lifts in total". */
@@ -38,7 +38,14 @@ export function openPct(t) {
 const level = (pct) => (pct == null ? 'none' : pct < 25 ? 'low' : pct < 60 ? 'mid' : 'high');
 
 /** Prominent open-terrain block: big percent, meter, lift and trail counts, and timestamps. */
-export function terrainHero(t, checkedAt, { big = false } = {}) {
+export function terrainHero(t, checkedAt, { big = false, season = null } = {}) {
+  if (season?.closedNow) {
+    // Between seasons (Southern Hemisphere): the last report is months old, so show when it opens instead.
+    return `<div class="terrain-hero lvl-none${big ? ' big' : ''}" title="Usual season, not a confirmed opening date">
+    <div class="hero-top"><span class="pct"><b>Closed</b> for the season</span></div>
+    <div class="hero-sub"><span class="counts">${esc((t && whenOpen(t)) || '')}</span><span class="when">usually reopens around ${esc(fmtDay(season.opens))}</span></div>
+  </div>`;
+  }
   const s = terrainSummary(t);
   if (!s) return '';
   const pct = openPct(t);

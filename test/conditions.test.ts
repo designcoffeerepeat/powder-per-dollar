@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONDITION_SOURCES, ROAD_CAMS } from '../src/data/conditions';
-import { RESORTS, inEurope } from '../src/data/resorts';
+import { RESORTS, inEurope, inSouthernHemisphere } from '../src/data/resorts';
 import { conditionLinks, stateOf } from '../src/lib/conditions';
 
 describe('conditionLinks', () => {
@@ -12,6 +12,11 @@ describe('conditionLinks', () => {
         // skiresort.com cams; Meteoblue, avalanche bulletin and Snow-Forecast.com
         expect(c.webcams.length, r.id).toBe(1);
         expect(c.forecasts.length, r.id).toBe(3);
+      } else if (inSouthernHemisphere(r)) {
+        // the resort's own cams; Meteoblue and Snow-Forecast.com, plus OpenSnow where it covers the resort
+        const more = CONDITION_SOURCES[r.id].openSnow ? 1 : 0;
+        expect(c.webcams.length, r.id).toBe(1 + more);
+        expect(c.forecasts.length, r.id).toBe(2 + more);
       } else {
         expect(ROAD_CAMS[stateOf(r)], `${r.id} ${stateOf(r)}`).toBeDefined();
         expect(c.webcams.length).toBe(3);

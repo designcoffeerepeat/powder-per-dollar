@@ -102,5 +102,10 @@ export const TERRAIN_TOTALS: Record<string, { lifts: number; trails: number }> =
   riksgransen: { lifts: 6, trails: 16 },
   bansko: { lifts: 14, trails: 15 },
   jasna: { lifts: 20, trails: 41 },
+  // Chile, read Dec 23, 2026.
+  'valle-nevado': { lifts: 17, trails: 44 },
+  'la-parva': { lifts: 15, trails: 34 },
+  'el-colorado': { lifts: 16, trails: 98 },
+  portillo: { lifts: 14, trails: 35 },
   'bear-mountain': { lifts: 7, trails: 26 },
 };

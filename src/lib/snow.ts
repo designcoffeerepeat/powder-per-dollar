@@ -29,14 +29,14 @@ export function leadWeight(lead: number): number {
   return 0.4;
 }
 
-/** Normal snowfall from Nov 1 through `date`, from monthly means. */
-export function normalToDate(monthly: number[], date: string): number {
+/** Normal snowfall from the start of the snow year (Nov 1, or May 1 in the Southern Hemisphere) through `date`, from monthly means. */
+export function normalToDate(monthly: number[], date: string, from: '11-01' | '05-01' = '11-01'): number {
   const d = toDay(date);
   const y = Number(date.slice(0, 4));
   const m = Number(date.slice(5, 7));
-  const seasonStartYear = m >= 9 ? y : y - 1;
+  const seasonStartYear = m >= (from === '11-01' ? 9 : 5) ? y : y - 1;
   let total = 0;
-  let cursor = toDay(`${seasonStartYear}-11-01`);
+  let cursor = toDay(`${seasonStartYear}-${from}`);
   while (cursor <= d) {
     const iso = fromDay(cursor);
     const month = Number(iso.slice(5, 7));
@@ -54,6 +54,8 @@ export function snowScore(
   nights: number,
   climoMonthly: number[] | undefined,
   tilt: number,
+  /** Southern Hemisphere resorts: when their snow year starts, and whether they are closed for the season today. */
+  cycle: { from?: '11-01' | '05-01'; closedNow?: boolean } = {},
 ): SnowParts {
   const today = w.dates[w.todayIndex];
   const lead = daysBetween(today, tripStart);
@@ -68,7 +70,7 @@ export function snowScore(
   // Season: snowpack vs normal to date.
   let pct: number | null = null;
   if (climoMonthly && w.seasonCm != null) {
-    const normal = normalToDate(climoMonthly, today);
+    const normal = normalToDate(climoMonthly, today, cycle.from);
     if (normal > 5) pct = (w.seasonCm / normal) * 100;
   }
   let season = clamp01((pct ?? 100) / CAPS.pctOfNormal) * 100;
@@ -105,7 +107,8 @@ export function snowScore(
     weights = [0.25, 0.45, 0.3];
   } else {
     mode = 'far';
-    weights = [0.1, 0, 0.9];
+    // Bare ground in the off season says nothing about next winter, so it does not count.
+    weights = cycle.closedNow ? [0, 0, 1] : [0.1, 0, 0.9];
     // Far out: blend current snowpack with the trip month's climatology, tilted by the seasonal outlook.
     if (climoMonthly) {
       const month = Number(tripStart.slice(5, 7));

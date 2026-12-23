@@ -1,3 +1,5 @@
+import type { Continent } from '../data/resorts';
+
 // All dates are ISO 'YYYY-MM-DD' strings, treated as calendar days (UTC math).
 
 export const toDay = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5);
@@ -27,12 +29,18 @@ const EUROPE_PEAKS: typeof PEAKS = [
   { from: '2027-12-18', to: '2028-01-02', mult: 1.4, label: 'Holidays' },
 ];
 
-/** Highest peak multiplier touching any night of the stay. Pass europe=true for lodging at a European resort. */
-export function peakFor(start: string, nights: number, europe = false): { mult: number; label: string | null } {
+/** Chilean lodging peaks: the July school break (Santiago and Valparaiso: Jul 5 to 16, 2027) with its weekends, and Independence Day. */
+const SOUTH_AMERICA_PEAKS: typeof PEAKS = [
+  { from: '2027-07-03', to: '2027-07-18', mult: 1.3, label: 'Chilean winter holidays' },
+  { from: '2027-09-17', to: '2027-09-19', mult: 1.2, label: 'Chilean national holidays' },
+];
+
+/** Highest peak multiplier touching any night of the stay. Pass the resort's continent for lodging; flights use the US list. */
+export function peakFor(start: string, nights: number, continent: Continent = 'na'): { mult: number; label: string | null } {
   const s = toDay(start);
   const e = s + Math.max(nights, 1) - 1;
   let best = { mult: 1, label: null as string | null };
-  for (const p of europe ? EUROPE_PEAKS : PEAKS) {
+  for (const p of { na: PEAKS, eu: EUROPE_PEAKS, sa: SOUTH_AMERICA_PEAKS }[continent]) {
     if (toDay(p.from) <= e && toDay(p.to) >= s && p.mult > best.mult) best = { mult: p.mult, label: p.label };
   }
   return best;

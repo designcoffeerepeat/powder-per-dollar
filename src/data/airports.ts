@@ -101,6 +101,8 @@ export const AIRPORTS: Airport[] = [
   { iata: 'KRN', name: 'Kiruna', lat: 67.822, lon: 20.3368, origin: false, fareFactor: 1.35, carDailyUsd: 90 },
   { iata: 'SOF', name: 'Sofia', lat: 42.6967, lon: 23.4114, origin: false, fareFactor: 1.0, carDailyUsd: 40 },
   { iata: 'KRK', name: 'Kraków', lat: 50.0777, lon: 19.7848, origin: false, fareFactor: 0.95, carDailyUsd: 45 },
+  // South America. fareFactor puts a JFK round trip near Kayak's $875 yearly average; the car is a 4x4 (Dec 2026).
+  { iata: 'SCL', name: 'Santiago', lat: -33.393, lon: -70.7858, origin: false, fareFactor: 0.9, carDailyUsd: 70 },
 ];
 
 export const AIRPORT_BY_IATA: Record<string, Airport> = Object.fromEntries(AIRPORTS.map((a) => [a.iata, a]));

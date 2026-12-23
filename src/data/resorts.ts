@@ -1,4 +1,4 @@
-// Destination ski resorts in North America and Europe. All prices are USD estimates as of Dec 2026
+// Destination ski resorts in North America, Europe and South America. All prices are USD estimates as of Dec 2026
 // and must be spot-checked before launch. Pass membership reflects the 2026/27
 // season as best known; verify against each pass's official resort list.
 
@@ -20,15 +20,22 @@ export type Region =
   | 'italian-alps'
   | 'pyrenees'
   | 'nordics'
-  | 'eastern-europe';
+  | 'eastern-europe'
+  | 'chilean-andes';
 
-export type Country = 'US' | 'CA' | 'FR' | 'CH' | 'AT' | 'DE' | 'IT' | 'AD' | 'ES' | 'SE' | 'NO' | 'FI' | 'BG' | 'SK';
-export type Continent = 'na' | 'eu';
+export type Country = 'US' | 'CA' | 'FR' | 'CH' | 'AT' | 'DE' | 'IT' | 'AD' | 'ES' | 'SE' | 'NO' | 'FI' | 'BG' | 'SK' | 'CL';
+export type Continent = 'na' | 'eu' | 'sa';
 
 export interface Gateway {
   iata: string;
   driveMin: number; // normal conditions
   stormMin: number; // realistic storm-day time
+}
+
+/** The part of the year a mountain usually runs, as MM-DD, for resorts whose winter is not ours. */
+export interface SeasonWindow {
+  from: string;
+  to: string;
 }
 
 export interface Resort {
@@ -49,6 +56,7 @@ export interface Resort {
   shuttleUsd: number | null; // one-way per person from the first gateway, null if none
   passes: Pass[];
   gateways: Gateway[];
+  season?: SeasonWindow; // Southern Hemisphere only: outside it the resort is closed, not short of data
 }
 
 export const REGION_LABELS: Record<Region, string> = {
@@ -68,13 +76,19 @@ export const REGION_LABELS: Record<Region, string> = {
   pyrenees: 'Pyrenees',
   nordics: 'Scandinavia and Finland',
   'eastern-europe': 'Eastern Europe',
+  'chilean-andes': 'Chilean Andes',
 };
 
-export const CONTINENT_LABELS: Record<Continent, string> = { na: 'North America', eu: 'Europe' };
+export const CONTINENT_LABELS: Record<Continent, string> = { na: 'North America', eu: 'Europe', sa: 'South America' };
 
 const EUROPE_REGIONS: Region[] = ['french-alps', 'swiss-alps', 'austrian-alps', 'italian-alps', 'pyrenees', 'nordics', 'eastern-europe'];
-export const continentOf = (region: Region): Continent => (EUROPE_REGIONS.includes(region) ? 'eu' : 'na');
+const SOUTH_AMERICA_REGIONS: Region[] = ['chilean-andes'];
+export const continentOf = (region: Region): Continent => (EUROPE_REGIONS.includes(region) ? 'eu' : SOUTH_AMERICA_REGIONS.includes(region) ? 'sa' : 'na');
 export const inEurope = (x: Pick<Resort, 'region'>) => continentOf(x.region) === 'eu';
+/** Winter there runs from about June to October. */
+export const inSouthernHemisphere = (x: Pick<Resort, 'region'>) => continentOf(x.region) === 'sa';
+/** Reached by a long flight, then a transfer: nobody drives there from a home airport we offer. */
+export const isOverseas = (x: Pick<Resort, 'region'>) => continentOf(x.region) !== 'na';
 
 const r = (x: Resort) => x;
 
@@ -197,11 +211,19 @@ export const RESORTS: Resort[] = [
   // Eastern Europe
   r({ id: 'bansko', name: 'Bansko', website: 'https://banskoski.com/', town: 'Bansko, Bulgaria', region: 'eastern-europe', country: 'BG', lat: 41.8383, lon: 23.4885, baseM: 990, summitM: 2600, liftTicketUsd: 65, hotelNightlyUsd: 90, carNeeded: 'no', carNote: 'Transfers from Sofia in about 2.5 hours; gondola from town.', shuttleUsd: 35, passes: [], gateways: [{ iata: 'SOF', driveMin: 150, stormMin: 200 }] }),
   r({ id: 'jasna', name: 'Jasná Nízke Tatry', website: 'https://www.jasna.sk/', town: 'Demänovská Dolina, Slovakia', region: 'eastern-europe', country: 'SK', lat: 48.948, lon: 19.5967, baseM: 943, summitM: 2024, liftTicketUsd: 60, hotelNightlyUsd: 120, carNeeded: 'recommended', carNote: 'Train to Liptovský Mikuláš then bus; most visitors drive from Kraków.', shuttleUsd: null, passes: [], gateways: [{ iata: 'KRK', driveMin: 180, stormMin: 240 }] }),
+  // Chilean Andes, all within a few hours of Santiago (checked Dec 2026). Prices are the 2026 season's at about 890 pesos
+  // per dollar. Seasons: Valle Nevado has announced Jun 18 to Oct 10, 2027; La Parva and El Colorado use the 2027 projections
+  // on OnTheSnow; Portillo uses its 2026 calendar. Heavy snow years run later. Update them each year, around April.
+  // Hotels at Valle Nevado and Portillo sell packages with meals and lift tickets, so their room rate here leaves those out.
+  r({ id: 'valle-nevado', name: 'Valle Nevado', website: 'https://www.vallenevado.com/en/', town: 'Valle Nevado, Chile', region: 'chilean-andes', country: 'CL', lat: -33.3558, lon: -70.2525, baseM: 2860, summitM: 3670, liftTicketUsd: 105, hotelNightlyUsd: 400, carNeeded: 'no', carNote: 'Transfers from Santiago take about 1.5 to 2 hours on a mountain road with 60 curves; tire chains are required in winter. Hotel rates here usually include breakfast, dinner and lift tickets, so check before you add them.', shuttleUsd: 85, passes: ['ikon', 'mountain_collective'], gateways: [{ iata: 'SCL', driveMin: 100, stormMin: 180 }], season: { from: '06-18', to: '10-10' } }),
+  r({ id: 'la-parva', name: 'La Parva', website: 'https://laparva.cl/en/', town: 'La Parva, Chile', region: 'chilean-andes', country: 'CL', lat: -33.3365, lon: -70.2895, baseM: 2650, summitM: 3570, liftTicketUsd: 94, hotelNightlyUsd: 300, carNeeded: 'recommended', carNote: 'Mostly rental apartments. Transfers from Santiago take about 1.5 hours; tire chains are required in winter.', shuttleUsd: 85, passes: [], gateways: [{ iata: 'SCL', driveMin: 90, stormMin: 170 }], season: { from: '06-25', to: '10-31' } }),
+  r({ id: 'el-colorado', name: 'El Colorado', website: 'https://elcolorado.cl/en', town: 'Farellones, Chile', region: 'chilean-andes', country: 'CL', lat: -33.3525, lon: -70.3117, baseM: 2430, summitM: 3333, liftTicketUsd: 85, hotelNightlyUsd: 280, carNeeded: 'recommended', carNote: 'The closest ski area to Santiago, above Farellones village. Transfers take about 1.5 hours; tire chains are required in winter.', shuttleUsd: 85, passes: [], gateways: [{ iata: 'SCL', driveMin: 80, stormMin: 160 }], season: { from: '06-25', to: '10-17' } }),
+  r({ id: 'portillo', name: 'Portillo', website: 'https://skiportillo.com/en/', town: 'Portillo, Chile', region: 'chilean-andes', country: 'CL', lat: -32.8353, lon: -70.1293, baseM: 2548, summitM: 3310, liftTicketUsd: 71, hotelNightlyUsd: 600, carNeeded: 'no', carNote: 'One hotel at the lifts, sold mostly as Saturday to Saturday weeks with meals and lift tickets included. The shared shuttle from Santiago airport runs Wednesdays and Saturdays; the pass road can close in storms.', shuttleUsd: 130, passes: [], gateways: [{ iata: 'SCL', driveMin: 130, stormMin: 240 }], season: { from: '06-20', to: '09-26' } }),
 ];
 
 export const RESORT_BY_ID: Record<string, Resort> = Object.fromEntries(RESORTS.map((x) => [x.id, x]));
 
-/** State or province (North America) or country (Europe) from the resort's town, e.g. 'Vail, CO' -> 'CO', 'Zermatt, Switzerland' -> 'Switzerland'. */
+/** State or province (North America) or country (everywhere else) from the resort's town, e.g. 'Vail, CO' -> 'CO', 'Zermatt, Switzerland' -> 'Switzerland'. */
 export const stateOf = (x: Pick<Resort, 'town'>) => x.town.split(',').pop()!.trim();
 
 export const midElevation = (x: Resort) => Math.round((x.baseM + x.summitM) / 2);

@@ -1,5 +1,5 @@
 import type { Airport } from '../data/airports';
-import { inEurope, RESORTS, type Pass, type Region, type Resort } from '../data/resorts';
+import { continentOf, isOverseas, RESORTS, type Pass, type Region, type Resort } from '../data/resorts';
 import { AREA_COSTS } from '../data/extras';
 import { haversineKm } from './geo';
 import { peakFor } from './dates';
@@ -109,8 +109,8 @@ export interface LodgingQuote {
  * Uses real Google Hotels prices for the resort when the price job has them, otherwise the resort's estimate.
  */
 export function estimateLodging(resort: Resort, start: string, nights: number, group: number, prices?: PriceStore | null, today?: string): LodgingQuote {
-  const real = prices && today ? realHotel(prices, resort.id, start, nights, today, inEurope(resort)) : null;
-  const nightly = real ? real.nightly : resort.hotelNightlyUsd * peakFor(start, nights, inEurope(resort)).mult;
+  const real = prices && today ? realHotel(prices, resort.id, start, nights, today, continentOf(resort.region)) : null;
+  const nightly = real ? real.nightly : resort.hotelNightlyUsd * peakFor(start, nights, continentOf(resort.region)).mult;
   const src = { source: real?.source ?? ('model' as const), checked: real?.checked ?? null, samples: real?.samples ?? 0, nightly: round5(nightly) };
   const rooms = Math.ceil(group / 2);
   const hotel = (nightly * nights * rooms) / group;
@@ -218,9 +218,9 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
   const more = extras.food + extras.rentals;
   const liftInfo = { liftDays: lq.days, liftFreeDays: lq.freeDays, liftPass: lq.pass, liftSource: lq.source, liftChecked: lq.checked, liftDayUsd: lq.dayUsd };
   const lodgingInfo = { lodgingSource: lodging.source, lodgingChecked: lodging.checked, lodgingSamples: lodging.samples, lodgingNightly: lodging.nightly };
-  // Label whichever peak costs more: US travel dates (flights) or local holidays (lodging in Europe).
+  // Label whichever peak costs more: US travel dates (flights) or local holidays (lodging abroad).
   const flightPeak = peakFor(start, nights);
-  const stayPeak = peakFor(start, nights, inEurope(resort));
+  const stayPeak = peakFor(start, nights, continentOf(resort.region));
   const peakLabel = (stayPeak.mult > flightPeak.mult ? stayPeak : flightPeak).label;
   const out: CostOption[] = [];
 
@@ -229,7 +229,7 @@ export function costOptions(resort: Resort, trip: TripInput, airports: Record<st
     if (!airport) return;
     const car = (airport.carDailyUsd * (nights + 1) + 30) / group;
     // In Europe trains and coaches run from every gateway, so scale the fare by transfer time.
-    const shuttleOneWay = resort.shuttleUsd == null ? null : idx === 0 ? resort.shuttleUsd : inEurope(resort) ? resort.shuttleUsd * (g.driveMin / resort.gateways[0].driveMin) : null;
+    const shuttleOneWay = resort.shuttleUsd == null ? null : idx === 0 ? resort.shuttleUsd : isOverseas(resort) ? resort.shuttleUsd * (g.driveMin / resort.gateways[0].driveMin) : null;
     const shuttle = shuttleOneWay != null ? shuttleOneWay * 2 : null;
     let ground: number;
     let groundType: CostOption['groundType'];

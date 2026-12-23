@@ -7,6 +7,7 @@ import { addDays, daysBetween } from './dates';
 import type { FareStore } from './fares';
 import type { PriceStore } from './prices';
 import { deepLinks, type DeepLink } from './links';
+import { inSeason, seasonStatus, snowYearStart, tripInSeason, type SeasonStatus } from './season';
 import { snowScore, type SnowParts } from './snow';
 import type { Climatology, Snapshot } from './types';
 
@@ -31,6 +32,7 @@ export interface SearchParams {
 
 export interface Result {
   resort: Pick<Resort, 'id' | 'name' | 'region' | 'country' | 'passes' | 'carNeeded' | 'town'> & { regionLabel: string; state: string; topPassOnly: string | null };
+  season: SeasonStatus | null; // Southern Hemisphere only: usual dates, and whether it is closed today
   start: string;
   snow: SnowParts;
   cost: CostOption;
@@ -76,6 +78,16 @@ function flightPhrase(c: CostOption): string {
   return `flight estimate ~$${c.flight} round trip ${route}`;
 }
 
+const matches = (p: SearchParams, resort: Resort) =>
+  (!p.pass.length || p.pass.some((x) => resort.passes.includes(x))) &&
+  (!p.regions.length || p.regions.includes(resort.region)) &&
+  (!p.noCar || resort.carNeeded === 'no');
+
+/** Resorts that fit the search but are out of season on every date it covers, so the results can say so. */
+export function closedForTrip(p: SearchParams, today: string, resorts: Resort[] = RESORTS): Resort[] {
+  return resorts.filter((r) => r.season && matches(p, r) && !candidateStarts(p, today).some((s) => tripInSeason(r, s, p.nights)));
+}
+
 export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | null, resorts: Resort[] = RESORTS, airports: Record<string, Airport> = AIRPORT_BY_IATA, fares: FareStore | null = null, prices: PriceStore | null = null): Result[] {
   const origins = originAirports(p.origin)?.map((a) => airports[a.iata] ?? a);
   if (!origins) throw new Error(`Unknown origin airport ${p.origin}`);
@@ -83,21 +95,21 @@ export function rankTrips(p: SearchParams, snap: Snapshot, climo: Climatology | 
   const results: Result[] = [];
 
   for (const resort of resorts) {
-    if (p.pass.length && !p.pass.some((x) => resort.passes.includes(x))) continue;
-    if (p.regions.length && !p.regions.includes(resort.region)) continue;
-    if (p.noCar && resort.carNeeded !== 'no') continue;
+    if (!matches(p, resort)) continue;
     const w = snap.resorts[resort.id];
     if (!w) continue;
     const today = w.dates[w.todayIndex];
     let best: Result | null = null;
     for (const start of candidateStarts(p, today)) {
-      const snow = snowScore(w, start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0);
+      if (!tripInSeason(resort, start, p.nights)) continue; // closed then: see closedForTrip
+      const snow = snowScore(w, start, p.nights, climo?.resorts[resort.id], OUTLOOK.tilt[resort.region] ?? 0, { from: snowYearStart(resort), closedNow: !inSeason(resort, today) });
       const cost = cheapestOption(costOptions(resort, { origins, start, nights: p.nights, group: p.group, pass: p.pass, leadDays: daysBetween(today, start), fares, prices, today, noFlight: p.noFlight, ownGear: p.ownGear }, airports));
       if (!cost || cost.total <= 0) continue;
       const raw = Math.pow(snow.score, exp) / cost.total;
       if (!best || raw > best.raw) {
         best = {
           resort: { id: resort.id, name: resort.name, region: resort.region, country: resort.country, passes: resort.passes, topPassOnly: topPassOnly(resort.id), carNeeded: resort.carNeeded, town: resort.town, regionLabel: REGION_LABELS[resort.region], state: stateOf(resort) },
+          season: seasonStatus(resort, today),
           start,
           snow,
           cost,

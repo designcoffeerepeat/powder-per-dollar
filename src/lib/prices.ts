@@ -2,6 +2,7 @@
 // Hotels: Google Hotels results for the resort town and a set of trip dates.
 // Lift tickets: the resort's posted adult day ticket, as listed on its OnTheSnow lift ticket page.
 // The Worker never calls an outside service: it only reads these stored samples.
+import type { Continent } from '../data/resorts';
 import { addDays, daysBetween, peakFor, toDay } from './dates';
 
 /** Hotel prices for one stay, in USD per room per night for 2 adults, taxes and fees included. */
@@ -57,16 +58,16 @@ export interface HotelQuote {
  * 'live': read for these exact dates in the last few days.
  * 'resort': this resort's recent real prices for other dates, with holiday markups taken out and this trip's put back.
  */
-export function realHotel(store: PriceStore | null | undefined, resortId: string, start: string, nights: number, today: string, europe: boolean): HotelQuote | null {
+export function realHotel(store: PriceStore | null | undefined, resortId: string, start: string, nights: number, today: string, continent: Continent): HotelQuote | null {
   const list = (store?.hotels[resortId] ?? []).filter((s) => s.d > today && age(s.at, today) <= HOTEL_MAX_AGE_DAYS && s.median > 0);
   if (!list.length) return null;
   const exact = list
     .filter((s) => s.d === start && s.n === nights && age(s.at, today) <= HOTEL_LIVE_MAX_AGE_DAYS)
     .sort((a, b) => b.at.localeCompare(a.at))[0];
   if (exact) return { nightly: exact.median, source: 'live', checked: exact.at.slice(0, 10), samples: 1, hotels: exact.count };
-  const base = median(list.map((s) => s.median / peakFor(s.d, s.n, europe).mult));
+  const base = median(list.map((s) => s.median / peakFor(s.d, s.n, continent).mult));
   const newest = [...list].sort((a, b) => b.at.localeCompare(a.at))[0];
-  return { nightly: base * peakFor(start, nights, europe).mult, source: 'resort', checked: newest.at.slice(0, 10), samples: list.length, hotels: newest.count };
+  return { nightly: base * peakFor(start, nights, continent).mult, source: 'resort', checked: newest.at.slice(0, 10), samples: list.length, hotels: newest.count };
 }
 
 /** Real lift ticket price per day for each ski day of the trip, or null when none is stored or it is too old. */

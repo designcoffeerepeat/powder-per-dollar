@@ -1,9 +1,10 @@
-// One-time (and yearly) job: monthly mean snowfall per resort over the last 10 winters (Nov-Apr).
+// One-time (and yearly) job: monthly mean snowfall per resort over the last 10 winters (Nov-Apr, or May-Oct in the
+// Southern Hemisphere, where FIRST to LAST are the winters' own years).
 // Resumable: pass the previous output as the second argument and resorts already present are skipped.
 // Usage: npx tsx scripts/climatology.ts climatology.json [existing.json]
 // Budget: about 13 Open-Meteo call units per resort-winter, so ~5,700 units for 44 resorts (daily free limit 10,000).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { RESORTS, midElevation } from '../src/data/resorts';
+import { RESORTS, inSouthernHemisphere, midElevation } from '../src/data/resorts';
 import type { Climatology } from '../src/lib/types';
 import { ARCHIVE_URL, getJson, locParams, sleep } from './openmeteo';
 import { monthlyMeans } from './transform';
@@ -28,9 +29,10 @@ async function main() {
     if (climo.resorts[r.id]) continue;
     const times: string[] = [];
     const snow: unknown[] = [];
+    const south = inSouthernHemisphere(r);
     try {
       for (let y = FIRST; y <= LAST; y++) {
-        const q = new URLSearchParams({ ...locParams([{ lat: r.lat, lon: r.lon, elev: midElevation(r) }]), daily: 'snowfall_sum', start_date: `${y}-11-01`, end_date: `${y + 1}-04-30`, timezone: 'auto' });
+        const q = new URLSearchParams({ ...locParams([{ lat: r.lat, lon: r.lon, elev: midElevation(r) }]), daily: 'snowfall_sum', start_date: south ? `${y}-05-01` : `${y}-11-01`, end_date: south ? `${y}-10-31` : `${y + 1}-04-30`, timezone: 'auto' });
         const res = await getJson(`${ARCHIVE_URL}?${q}`);
         times.push(...res.daily.time);
         snow.push(...res.daily.snowfall_sum);
