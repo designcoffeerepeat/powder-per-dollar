@@ -1,5 +1,6 @@
 import { $, ago, api, esc, fmtDate, fmtDay, flightLabel, locTag, metric, snow, snowShort, usd, passBadges } from './common.js';
 import { addressPrompt, directionsLink } from './directions.js';
+import { GAMES } from './games.js';
 import { saveSetting } from './settings.js';
 import { terrainHero } from './terrain.js';
 import { DEFAULT_HOME, PASS_OPTIONS, addDays, homeOptions, savedGroup, savedNoFlight, savedOwnGear, saveOwnGear, savedTrip, savedPasses, saveGroup, saveNoFlight, savePasses, saveHome, saveTrip, setHeaderHome, todayIso } from './finder.js';
@@ -338,16 +339,12 @@ function runVideosHtml(r, vids) {
     </section>`;
 }
 
-/** Mountains with their own game on the site. `shot` is a screenshot of the game being played. */
-const GAMES = {
-  hunter: { url: '/explore/hunter/', shot: '/img/play-hunter.webp', alt: 'Skiing down Hellgate in the Hunter Mountain game, with the chairlift and the valley ahead' },
-};
-
+/** Mountains with their own game on the site (GAMES in games.js). `shot` is a screenshot of the game being played. */
 function gameHtml(r) {
   const g = GAMES[r.id];
   if (!g) return '';
   return `<section class="panel" id="play"><h2>Play the Mountain</h2>
-      <p class="note">Ski or snowboard ${esc(r.name)} in your browser, on its real terrain, trails and lifts. Free, with nothing to install.</p>
+      <p class="note">Ski or snowboard ${esc(g.name)} in your browser, on its real terrain, trails and lifts. Free, with nothing to install.</p>
       <a class="play-shot" href="${g.url}"><img src="${g.shot}" alt="${esc(g.alt)}" loading="lazy" width="1600" height="900"><span class="btn-dark">Play the Mountain</span></a>
     </section>`;
 }

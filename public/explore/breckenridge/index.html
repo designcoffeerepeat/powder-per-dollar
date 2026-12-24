@@ -1,12 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-hill="breckenridge">
 <head>
 <meta charset="utf-8">
-<base href="/explore/breckenridge/">
+<base href="/explore/game/">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://pow.mx-k.com/explore/breckenridge/">
 <meta name="description" content="Ski or snowboard the real Breckenridge, Colorado, in your browser. Eight runs over Peaks 6 to 10, terrain parks and tricks, built from survey data.">
+<meta property="og:title" content="Breckenridge Ski and Snowboard">
+<meta property="og:description" content="Ski or snowboard the real Breckenridge, Colorado, in your browser. Eight runs over Peaks 6 to 10, terrain parks and tricks, built from survey data.">
+<meta property="og:image" content="https://pow.mx-k.com/img/play-breckenridge.webp">
 <title>Breckenridge Ski and Snowboard</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="src/style.css">
@@ -30,6 +33,7 @@
 <div id="touch" hidden><button data-k="style">Style</button><button data-k="jump">Jump</button><button data-k="fire" hidden>Fire</button><button data-k="brake">Brake</button><button data-k="tuck">Tuck</button><button data-k="boost">Rocket</button><button data-k="kick">Kick</button></div>
 <main id="menu">
   <section id="title">
+    <nav id="site" aria-label="Powdayz"><a href="/explore/">All mountains</a><a href="/resort?id=breckenridge">Snow and trip details</a></nav>
     <h1>Breckenridge</h1>
     <p id="lead">Ride the real Peaks 6 to 10, from the highest chairlift in North America down to the town. Every trail, lift and tree comes from survey data.</p>
     <div id="load"><i></i><span>Loading the mountain</span></div>
@@ -49,7 +53,7 @@
     </div>
   </section>
 </main>
-<p id="credit"><a href="/">Powdayz home</a>. Terrain: USGS 3DEP. Trails and lifts: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <span id="owner">Contains modified Copernicus Sentinel data 2023. Not affiliated with Breckenridge Ski Resort.</span></p>
+<p id="credit"><span id="links"><a href="/explore/">All mountains</a><a href="/resort?id=breckenridge">Snow and trip details</a></span><a href="/">Powdayz home</a>. <span id="ground">Terrain: USGS 3DEP.</span> Trails and lifts: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <span id="owner">Contains modified Copernicus Sentinel data 2023. Not affiliated with Breckenridge Ski Resort.</span></p>
 <div id="fps" hidden></div>
 <div id="fail" hidden></div>
 <script type="module" src="src/main.js"></script>
