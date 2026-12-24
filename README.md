@@ -27,6 +27,7 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `src/lib/week.ts` | Homepage "Top 3 this week": best value trips arriving in the next 7 days |
 | `public/` | The website (plain HTML, CSS and JS; no build step) |
 | `public/explore/hunter/` | Hunter Mountain ski game, served at `/explore/hunter/`. Static files copied from the hunter-ski-game repo with its `tools/site.py`, so make changes there. Linked from Hunter's resort page (`GAMES` in `public/resort.js`) |
+| `public/explore/breckenridge/` | Breckenridge ski game, served at `/explore/breckenridge/`. Static files copied from the same hunter-ski-game repo with its `tools/site.py`, so make changes there. Not linked from the site yet |
 | `public/app/` | Old phone app address. `/app/` now sends people to the main site, and `sw.js` removes the old offline worker from phones that installed it. Saved phone app answers are carried into the site settings by `public/common.js` |
 | `src/lib/pick.ts` | `/api/pick`: the single best trip across chosen weeks, reusing the main ranking |
 | `scripts/ingest.ts` | Fetches forecasts and season-to-date snowfall |

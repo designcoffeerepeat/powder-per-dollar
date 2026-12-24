@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/explore/breckenridge/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://pow.mx-k.com/explore/breckenridge/">
+<meta name="description" content="Ski or snowboard the real Breckenridge, Colorado, in your browser. Seven runs over Peaks 6 to 10, terrain parks and tricks, built from survey data.">
+<title>Breckenridge Ski and Snowboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="speed"><b id="mph">0</b><span>mph</span></div>
+  <div id="clock"><b id="time">0:00.0</b><span id="alt"></span><div id="tally"><p id="tScore" hidden><b>0</b> points</p><p id="tCoin" hidden><i></i><b>0</b></p><p id="tHit" hidden><i></i><b>0</b></p></div></div>
+  <div id="trail"><canvas id="sym" width="64" height="64"></canvas><span id="tname"></span></div>
+  <canvas id="map" aria-hidden="true"></canvas>
+  <div id="lock" hidden><i></i></div>
+  <div id="aim" hidden></div>
+  <div id="toast" role="status"><b></b><span></span></div>
+  <div id="hint"></div>
+  <button id="bPause" aria-label="Pause">II</button>
+</div>
+<div id="touch" hidden><button data-k="style">Style</button><button data-k="jump">Jump</button><button data-k="fire" hidden>Fire</button><button data-k="brake">Brake</button><button data-k="tuck">Tuck</button></div>
+<main id="menu">
+  <section id="title">
+    <h1>Breckenridge</h1>
+    <p id="lead">Ride the real Peaks 6 to 10, from the highest chairlift in North America down to the town. Every trail, lift and tree comes from survey data.</p>
+    <div id="load"><i></i><span>Loading the mountain</span></div>
+    <div id="pick" hidden>
+      <div id="runs" role="group" aria-label="Choose a trail"></div>
+      <div id="opts" role="group" aria-label="Options"></div>
+    </div>
+    <button id="go" hidden>Drop in</button>
+    <dl id="keys" hidden></dl>
+  </section>
+  <section id="card" hidden>
+    <div id="sum"><h2 id="ch"></h2><dl id="stats"></dl><div id="optsHere"></div><div class="row"><button id="again"></button><button id="redo" class="quiet" hidden>Start again</button><button id="other" class="quiet">Pick another trail</button></div></div>
+    <div id="help" hidden>
+      <h3>How to ride</h3>
+      <table id="ctl"></table>
+      <ul id="tips"></ul>
+    </div>
+  </section>
+</main>
+<p id="credit"><a href="/">Powdayz home</a>. Terrain: USGS 3DEP. Trails and lifts: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. <span id="owner">Contains modified Copernicus Sentinel data 2023. Not affiliated with Breckenridge Ski Resort.</span></p>
+<div id="fps" hidden></div>
+<div id="fail" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
