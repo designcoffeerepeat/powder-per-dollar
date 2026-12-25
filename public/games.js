@@ -10,6 +10,7 @@ export const GAMES = {
   "jackson-hole": {"url": "/explore/jackson-hole/", "shot": "/img/play-jackson-hole.webp", "name": "Jackson Hole", "alt": "Skiing down Gros Ventre in the Jackson Hole game, high above the wide white valley"},
   "lake-louise": {"url": "/explore/lake-louise/", "shot": "/img/play-lake-louise.webp", "name": "Lake Louise", "alt": "Skiing down Wiwaxy in the Lake Louise game, with Mount Temple across the Bow Valley"},
   "palisades-tahoe": {"url": "/explore/palisades-tahoe/", "shot": "/img/play-palisades-tahoe.webp", "name": "Palisades Tahoe", "alt": "Skiing down Werner’s Schuss in the Palisades Tahoe game, with KT-22 on the left and white mountains ahead"},
+  "portillo": {"url": "/explore/portillo/", "shot": "/img/play-portillo.webp", "name": "Portillo", "alt": "Skiing down to the yellow Hotel Portillo in the Portillo game, with the lake on the right and the Andes behind"},
   "snowbird": {"url": "/explore/snowbird/", "shot": "/img/play-snowbird.webp", "name": "Snowbird", "alt": "Skiing down Regulator Johnson in the Snowbird game, with a wall of rocky peaks across the canyon"},
   "stratton": {"url": "/explore/stratton/", "shot": "/img/play-stratton.webp", "name": "Stratton", "alt": "Skiing down Standard in the Stratton game, beside the summit gondola, with the village and the hills of Vermont ahead"},
   "val-gardena": {"url": "/explore/sellaronda/", "shot": "/img/play-sellaronda.webp", "name": "Sellaronda", "alt": "Skiing down Sas Betit in the Sellaronda game, under rock towers of the Dolomites"},
