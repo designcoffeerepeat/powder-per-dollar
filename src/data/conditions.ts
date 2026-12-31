@@ -10,6 +10,29 @@ export interface ConditionSources {
   snowForecast: string;
 }
 
+/** A live cam the resort streams itself, shown on the resort page in the stream host's own player. */
+export interface LiveCam {
+  name: string;
+  elevationFt?: number;
+  embed: string;
+}
+
+/**
+ * Live cam players, by resort id. Only embed players the resort itself uses on its webcam page.
+ * Do not use OpenSnow's cams: it blocks framing and its terms do not allow reusing its content (checked Dec 2026).
+ * Stratton: from https://www.stratton.com/the-mountain/webcams. If a cam stops playing, copy its new address from there.
+ */
+export const LIVE_CAMS: Record<string, LiveCam[]> = {
+  stratton: [
+    { name: 'Summit', elevationFt: 3875, embed: 'https://www.youtube.com/embed/9E00W9R_Cnc?autoplay=1&mute=1' },
+    { name: 'Snow Bowl', elevationFt: 2600, embed: 'https://www.youtube.com/embed/ildHe_RG1Mk?autoplay=1&mute=1' },
+    { name: 'Mid Mountain', elevationFt: 2575, embed: 'https://camstreamer.com/embed/6d876e50aed9a9f/S-10051?autoplay=1&mute=1' },
+    { name: 'Main Base Lodge', elevationFt: 2124, embed: 'https://camstreamer.com/embed/70ccf46040b5642/S-19241?autoplay=1&mute=1' },
+    { name: 'Sun Bowl', embed: 'https://www.youtube.com/embed/ATM2utwOLOE?autoplay=1&mute=1' },
+    { name: 'Golf Course', embed: 'https://camstreamer.com/embed/51a3cf116dea6bf/S-61347?autoplay=1&mute=1' },
+  ],
+};
+
 /** European resorts: webcams from skiresort.com (it gathers each resort's official cams on one page). */
 const sr = (slug: string, snowForecast: string): ConditionSources => ({ cams: `https://www.skiresort.com/en/ski-resort/${slug}/webcams/`, snowForecast });
 

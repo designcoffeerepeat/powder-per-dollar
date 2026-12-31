@@ -6,6 +6,7 @@ import { MOUNTAIN_REPORTS } from './data/mountain-reports';
 import { trailMapFor } from './lib/trail-maps';
 import { RUN_VIDEOS } from './data/run-videos';
 import { OUTLOOK } from './data/outlook';
+import { LIVE_CAMS } from './data/conditions';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
 import { daysBetween } from './lib/dates';
@@ -206,6 +207,7 @@ app.get('/api/resort/:id', async (c) => {
       terrain: lifts?.resorts[resort.id] ? { checkedAt: lifts.checkedAt, ...lifts.resorts[resort.id] } : null,
       directions: directionsFor(resort, options[0]?.gateway ?? undefined),
       conditions: conditionLinks(resort),
+      liveCams: LIVE_CAMS[resort.id] ?? [],
       trailMap: trailMapFor(resort.id, resort.name, MOUNTAIN_REPORTS[resort.id] ?? null),
       runVideos: RUN_VIDEOS[resort.id] ?? [],
     });
