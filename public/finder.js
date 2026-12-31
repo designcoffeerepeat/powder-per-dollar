@@ -328,32 +328,56 @@ function mountMine(nav) {
   if (cta) cta.before(drop); else nav.append(drop);
   const panel = drop.querySelector('.nav-drop-panel');
 
-  // Loaded on every open, so mountains saved, removed or moved on this page show up.
-  async function render() {
-    const seeAll = (text) => `<a class="see-all" href="/account"${current ? ' aria-current="page"' : ''}>${text}</a>`;
-    try {
-      const [{ account }, data] = await Promise.all([api('/api/account'), resortsData()]);
-      if (!account) {
-        panel.innerHTML = `<p class="mine-note">Log in to see your saved mountains here.</p>
-          <div class="mine-auth"><a href="/account">Log in</a><a href="/account?mode=signup">Create an account</a></div>`;
-        return;
-      }
-      if (!account.favorites.length) {
-        panel.innerHTML = `<p class="mine-note">No saved mountains yet. Press Save on any mountain's page to add it here.</p>${seeAll('Add mountains')}`;
-        return;
-      }
-      if (!data) throw new Error('No mountain list');
-      const byId = new Map(data.resorts.map((r) => [r.id, r]));
-      const saved = account.favorites.map((id) => byId.get(id)).filter(Boolean);
-      const trip = esc(tripQuery());
-      panel.innerHTML = `<ul class="mine-list">${saved.slice(0, MINE_MAX).map((r) =>
-        `<li><a href="/resort?id=${encodeURIComponent(r.id)}&amp;${trip}"><span class="finder-name">${esc(r.name)}</span>${locTag(r, { link: false })}</a></li>`).join('')}</ul>
-        ${seeAll(saved.length > MINE_MAX ? `View all ${saved.length} of my mountains` : 'View more in My mountains')}`;
-    } catch {
-      panel.innerHTML = `<p class="mine-note">Could not load your mountains.</p>${seeAll('Open My mountains')}`;
+  disclosure(drop, drop.querySelector('.nav-drop-btn'), panel, { onOpen: () => renderMine(panel, { current }) });
+}
+
+/** Fill a panel with the saved mountains, on every open, so ones saved, removed or moved on this page show up. `links` adds account settings and Sign out under them. */
+async function renderMine(panel, { current = false, links = false } = {}) {
+  const seeAll = (text) => `<a class="see-all" href="/account"${current ? ' aria-current="page"' : ''}>${text}</a>`;
+  try {
+    const [{ account }, data] = await Promise.all([api('/api/account'), resortsData()]);
+    if (!account) {
+      panel.innerHTML = `<p class="mine-note">Log in to see your saved mountains here.</p>
+        <div class="mine-auth"><a href="/account">Log in</a><a href="/account?mode=signup">Create an account</a></div>`;
+      return;
     }
+    const foot = links ? `<div class="mine-acct"><p class="mine-note">Signed in as <b>${esc(account.username)}</b></p>
+        <div class="mine-auth"><a href="/account#account">Account settings</a><button type="button" class="linkbtn" data-sign-out>Sign out</button></div></div>` : '';
+    if (!account.favorites.length) {
+      panel.innerHTML = `<p class="mine-note">No saved mountains yet. Press Save on any mountain's page to add it here.</p>${seeAll('Add mountains')}${foot}`;
+      return;
+    }
+    if (!data) throw new Error('No mountain list');
+    const byId = new Map(data.resorts.map((r) => [r.id, r]));
+    const saved = account.favorites.map((id) => byId.get(id)).filter(Boolean);
+    const trip = esc(tripQuery());
+    panel.innerHTML = `<ul class="mine-list">${saved.slice(0, MINE_MAX).map((r) =>
+      `<li><a href="/resort?id=${encodeURIComponent(r.id)}&amp;${trip}"><span class="finder-name">${esc(r.name)}</span>${locTag(r, { link: false })}</a></li>`).join('')}</ul>
+      ${seeAll(saved.length > MINE_MAX ? `View all ${saved.length} of my mountains` : 'View more in My mountains')}${foot}`;
+  } catch {
+    panel.innerHTML = `<p class="mine-note">Could not load your mountains.</p>${seeAll('Open My mountains')}`;
   }
-  disclosure(drop, drop.querySelector('.nav-drop-btn'), panel, { onOpen: render });
+}
+
+const PERSON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+
+/** The account button in the section nav (sectionnav.js): saved mountains and account links. `close` shuts its panel. */
+export function accountMenu() {
+  const wrap = document.createElement('div');
+  wrap.className = 'sn-account';
+  wrap.innerHTML = `
+    <button type="button" class="settings-btn" aria-expanded="false" aria-controls="acct-drop" aria-label="Account and my mountains" title="Account">${PERSON}</button>
+    <div class="nav-drop-panel" id="acct-drop" hidden><p class="mine-note">Loading your account...</p></div>`;
+  const panel = wrap.querySelector('.nav-drop-panel');
+  const setOpen = disclosure(wrap, wrap.querySelector('button'), panel, { onOpen: () => renderMine(panel, { links: true }) });
+  panel.addEventListener('click', async (e) => {
+    const out = e.target.closest('[data-sign-out]');
+    if (!out) return;
+    out.disabled = true;
+    await signOut();
+    location.reload();
+  });
+  return { el: wrap, close: () => setOpen(false) };
 }
 
 /** Small screens fold the nav links into a menu button; on wide screens they show in the header row. */
