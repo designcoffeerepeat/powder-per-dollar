@@ -80,7 +80,8 @@ export function parseNws(body: Json): WeatherAlert[] {
     const title = str(p?.event);
     const ends = time(p?.ends);
     const until = ends ?? time(p?.expires);
-    if (!title || !until || p.status !== 'Actual' || p.messageType === 'Cancel' || NOT_WEATHER.test(title)) return [];
+    if (!title || !until) throw new Error('A National Weather Service alert without a name or an end');
+    if (p.status !== 'Actual' || p.messageType === 'Cancel' || NOT_WEATHER.test(title)) return [];
     return [{
       id: str(p.id) || `${title} ${until}`, title, level: levelOf(title), area: str(p.areaDesc),
       starts: time(p.onset) ?? time(p.effective), ends, until, issued: time(p.sent),
@@ -95,7 +96,8 @@ export function parseCanada(body: Json): WeatherAlert[] {
     const name = str(p?.alert_name_en);
     const ends = time(p?.event_end_datetime);
     const until = ends ?? time(p?.expiration_datetime);
-    if (!name || !until || /ended|cancel/i.test(str(p.status_en)) || NOT_WEATHER.test(name)) return [];
+    if (!name || !until) throw new Error('An Environment Canada alert without a name or an end');
+    if (/ended|cancel/i.test(str(p.status_en)) || NOT_WEATHER.test(name)) return [];
     const title = name[0].toUpperCase() + name.slice(1);
     return [{
       id: `${str(p.alert_code)} ${str(p.feature_id) || str(p.id)} ${until}`, title, level: COLOURS[str(p.risk_colour_en).toLowerCase()] ?? levelOf(`${title} ${str(p.alert_type)}`), area: str(p.feature_name_en),

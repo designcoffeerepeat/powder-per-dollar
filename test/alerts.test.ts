@@ -48,6 +48,11 @@ describe('weather alerts', () => {
     expect(titles(a)).toHaveLength(1);
   });
 
+  it('does not skip over an alert it cannot read', async () => {
+    expect((await ask('stratton', answer({ features: [nws({ event: undefined })] }))).status).toBe('unavailable');
+    expect((await ask('whistler', answer({ features: [{ properties: { renamed: 'snowfall warning' } }] }))).status).toBe('unavailable');
+  });
+
   it('uses the color of an Environment Canada warning as its level', async () => {
     const p = { alert_name_en: 'yellow warning - snowfall', risk_colour_en: 'Yellow', status_en: 'issued', expiration_datetime: '2027-01-11T02:00:00Z' };
     expect((await ask('whistler', answer({ features: [{ properties: p }] })) as any).alerts[0]).toMatchObject({ level: 1, ends: null, until: '2027-01-11T02:00:00.000Z' });
