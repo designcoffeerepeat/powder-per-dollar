@@ -1,4 +1,4 @@
-import { $, ago, api, esc, fmtDate, fmtDay, flightLabel, locTag, metric, snow, snowShort, usd, passBadges } from './common.js';
+import { $, ago, api, elevation, errorBox, esc, fmtDate, fmtDay, flightLabel, locTag, metric, snow, snowShort, usd, passBadges } from './common.js';
 import { addressPrompt, directionsLink } from './directions.js';
 import { GAMES } from './games.js';
 import { saveSetting } from './settings.js';
@@ -25,9 +25,12 @@ $('#back').href = '/?' + back;
 
 import { conditionsHtml } from './conditions.js';
 
+const SMALL = matchMedia('(max-width: 760px)');
 function chart(w, tripStart, nights) {
   const n = w.dates.length;
-  const W = 720, H = 200, padL = 36, padB = 34, padT = 12;
+  // Phones get a narrower drawing, so the labels stay readable instead of shrinking with the chart.
+  const small = SMALL.matches;
+  const W = small ? 300 : 720, H = small ? 200 : 190, padL = 36, padB = 22, padT = 20;
   const max = Math.max(10, ...w.snowCm.map((x) => x ?? 0));
   const bw = (W - padL - 8) / n;
   const y = (cm) => padT + (H - padT - padB) * (1 - cm / max);
@@ -36,12 +39,12 @@ function chart(w, tripStart, nights) {
   if (tripStartIdx >= 0) {
     const x0 = padL + tripStartIdx * bw;
     const x1 = padL + Math.min(n, tripStartIdx + nights) * bw;
-    out += `<rect x="${x0}" y="${padT}" width="${x1 - x0}" height="${H - padT - padB}" fill="var(--accent-soft)"/><text x="${x0 + 4}" y="${padT + 12}" font-size="11" fill="var(--accent)">your trip</text>`;
+    out += `<rect x="${x0}" y="${padT}" width="${x1 - x0}" height="${H - padT - padB}" fill="var(--accent-soft)"/><text x="${x0 + 4}" y="${padT + 12}" font-size="12" fill="var(--accent)">your trip</text>`;
   }
   const todayX = padL + w.todayIndex * bw;
-  out += `<line x1="${todayX}" x2="${todayX}" y1="${padT}" y2="${H - padB}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${todayX + 3}" y="${H - padB - 4}" font-size="10" fill="var(--muted)">today</text>`;
+  out += `<line x1="${todayX}" x2="${todayX}" y1="${padT}" y2="${H - padB}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${todayX + 3}" y="13" font-size="12" fill="var(--muted)">today</text>`;
   for (const t of [0, max / 2, max]) {
-    out += `<text x="${padL - 6}" y="${y(t) + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${snowShort(t)}</text><line x1="${padL}" x2="${W - 8}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/>`;
+    out += `<text x="${padL - 6}" y="${y(t) + 4}" font-size="12" text-anchor="end" fill="var(--muted)">${snowShort(t)}</text><line x1="${padL}" x2="${W - 8}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/>`;
   }
   w.dates.forEach((d, i) => {
     const cm = w.snowCm[i] ?? 0;
@@ -49,9 +52,9 @@ function chart(w, tripStart, nights) {
     const past = i < w.todayIndex;
     const unsure = i >= w.todayIndex + 10; // past day 10 the forecast section shows odds instead
     out += `<rect x="${x}" y="${y(cm)}" width="${bw - 4}" height="${Math.max(0, H - padB - y(cm))}" rx="2" fill="var(--snow)" opacity="${past ? 0.55 : unsure ? 0.22 : 1}"><title>${d}: ${snow(cm)}</title></rect>`;
-    if (i % 3 === 0) out += `<text x="${x + (bw - 4) / 2}" y="${H - padB + 14}" font-size="10" text-anchor="middle" fill="var(--muted)">${d.slice(5).replace('-', '/')}</text>`;
+    if (i % (small ? 5 : 3) === 0) out += `<text x="${x + (bw - 4) / 2}" y="${H - padB + 14}" font-size="12" text-anchor="middle" fill="var(--muted)">${d.slice(5).replace('-', '/')}</text>`;
   });
-  return out + `<text x="${padL}" y="${H - 4}" font-size="10" fill="var(--muted)">Lighter bars are observed model snowfall; darker bars are forecast; the faintest, past day 10, are one rough guess. ${metric() ? 'Centimeters' : 'Inches'} per day at mid-mountain.</text></svg>`;
+  return out + `</svg><p class="note">${metric() ? 'Centimeters' : 'Inches'} per day at mid-mountain. Bars left of today are what the model says fell. Black bars are the forecast, and the faintest, past day 10, are one rough guess.</p>`;
 }
 
 function terrainTop(t, season) {
@@ -241,7 +244,14 @@ async function wireTripForm() {
     history.replaceState(null, '', '/resort?' + new URLSearchParams([['id', id], ...q]));
     $('#back').href = '/?' + q;
     status.textContent = 'Updating prices...';
+    const at = document.activeElement;
+    const field = form.contains(at) ? [at.name, at.type === 'checkbox' ? at.value : null] : null;
     await main();
+    // The page was redrawn: carry on from the same field, unless the visitor has moved on.
+    const next = $('#trip-form');
+    if (!next) return;
+    next.querySelector('.tf-status').textContent = 'Prices updated.';
+    if (field && document.activeElement === document.body) next.querySelector(`[name="${field[0]}"]${field[1] ? `[value="${field[1]}"]` : ''}`)?.focus({ preventScroll: true });
   });
 }
 
@@ -261,14 +271,21 @@ window.addEventListener('tripsettings', (e) => {
   main();
 });
 
+let shown = null; // the answer on the page, to redraw the chart when the screen turns
+SMALL.addEventListener('change', () => { if (shown && $('#snow-chart')) $('#snow-chart').innerHTML = chart(shown.weather, shown.params.start, shown.params.nights); });
+
 async function main() {
   let d;
   try {
     d = await api(`/api/resort/${encodeURIComponent(id)}?${q}`);
   } catch (e) {
-    $('#main').innerHTML = `<div class="error">${esc(e.message)}</div>`;
+    $('#main').innerHTML = e.status === 404
+      ? '<h1>We do not track that mountain</h1><p>The link may be old or mistyped. <a href="/mountains">See all mountains</a></p>'
+      : `<h1>Mountain page</h1>${errorBox('Could not load this mountain.', e, ['/mountains', 'See all mountains'])}`;
+    $('#main').classList.remove('loading');
     return;
   }
+  shown = d;
   const r = d.resort, s = d.snow, p = d.params;
   document.title = `${r.name} · Powdayz`;
   const passes = passBadges(r) || '<span class="note">No multi-resort pass</span>';
@@ -286,7 +303,7 @@ async function main() {
     <div class="loc-row">${locTag(r)}</div>
     ${r.passNote ? `<p class="note pass-note">${esc(r.passNote)}</p>` : ''}
     <div class="sub facts">
-      <p class="dot-row"><span>${esc(r.town)}</span> <span>${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m</span> <span>Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}</span></p>
+      <p class="dot-row"><span>${esc(r.town)}</span> <span>${elevation(r.baseM, false)} to ${elevation(r.summitM)}</span> <span>Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}</span></p>
       <p class="dot-row">${r.website ? `<span><a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a></span> ` : ''}${r.mountainReport ? `<span><a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a></span> ` : ''}<span>${directionsLink(d.directions)}</span>${GAMES[r.id] ? ` <span><a href="${GAMES[r.id].url}">Play the Mountain</a></span>` : ''}</p>
     </div>
     <div class="sn-mark"></div>
@@ -296,7 +313,7 @@ async function main() {
     ${closed ? closedCard(d) : `<div class="grid2">
       <section class="panel" id="snow-score"><h2>Snow score: ${s.score} / 100</h2>
         <table>
-          <tr><td>Now (fresh snow and base)</td><td class="num">${s.now}</td><td class="note">${snow(s.details.new72hCm)} last 72 h${s.details.depthCm != null ? `, ${snow(s.details.depthCm)} modeled depth` : ''}</td></tr>
+          <tr><td>Now (fresh snow and base)</td><td class="num">${s.now}</td><td class="note">${snow(s.details.new72hCm)} last 72 h${s.details.depthCm != null ? `, ${snow(s.details.depthCm)} modeled depth` : ', no base reading'}</td></tr>
           <tr><td>Forecast for your trip</td><td class="num">${s.forecast ?? 'n/a'}</td><td class="note">${s.details.tripSnowCm != null ? `${snow(s.details.tripSnowCm)} expected${s.details.rainRisk ? ', rain risk' : ''}` : 'Beyond the 16-day forecast'}</td></tr>
           <tr><td>Season</td><td class="num">${s.season}</td><td class="note">${seasonNote}${s.details.mode === 'far' && climoMonth != null ? `; this month averages ${snow(climoMonth)}` : ''}</td></tr>
         </table>
@@ -308,7 +325,7 @@ async function main() {
       <p class="note">Each link opens that site's search with your route, dates (${fmtDate(p.start)} to ${fmtDate(new Date(Date.parse(p.start + 'T00:00:00Z') + p.nights * 864e5).toISOString().slice(0, 10))}) and group of ${p.group} filled in, sorted by lowest price where the site allows it. We earn nothing from these links.</p>
       ${compare}
     </section>`}
-    <section class="panel chart" id="snowfall"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
+    <section class="panel chart" id="snowfall"><h2>Daily snowfall</h2><div id="snow-chart">${chart(d.weather, p.start, p.nights)}</div></section>
     ${conditionsHtml(d)}
     ${runVideosHtml(r, d.runVideos)}
     ${gameHtml(r)}
@@ -321,6 +338,7 @@ async function main() {
       <section class="panel" id="airports"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>
       <section class="panel" id="outlook"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>
     </div>`;
+  $('#main').classList.remove('loading');
   sectionNav($('#main'), r.name);
   saveButton(r);
   wireCostToggles();

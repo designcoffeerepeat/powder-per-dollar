@@ -220,10 +220,24 @@ function disclosure(wrap, btn, panel, { onOpen, onClose } = {}) {
   return set;
 }
 
+/** Lets keyboard users jump past the header. */
+function mountSkip(header) {
+  const main = document.querySelector('main');
+  if (!main) return;
+  main.id ||= 'main';
+  const a = document.createElement('a');
+  a.className = 'skip-link';
+  a.href = `#${main.id}`;
+  a.textContent = 'Skip to content';
+  a.addEventListener('click', (e) => { e.preventDefault(); main.tabIndex = -1; main.focus(); });
+  header.before(a);
+}
+
 function mount() {
   const header = document.querySelector('header.site');
   const nav = header?.querySelector('nav');
   if (!header || !nav || header.querySelector('.finder')) return;
+  mountSkip(header);
   mountMountains(nav);
   mountMine(nav);
   mountMenu(header);

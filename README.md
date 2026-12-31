@@ -18,7 +18,7 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | Path | What it is |
 | --- | --- |
 | `src/data/` | Resorts, airports, passes, cost inputs and the seasonal outlook (hand-maintained) |
-| `src/lib/snow.ts` | Snow Score: now, forecast and season parts |
+| `src/lib/snow.ts` | Snow Score: now, forecast and season parts. `checkBase` drops the modeled base depth where it reads bare ground but the resort reports trails open |
 | `src/lib/cost.ts` | Flight, lodging, ground and lift cost model |
 | `src/lib/rank.ts` | Value Score = Snow^1.5 / cost, filters and sorting |
 | `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now`, `/api/week`, `/api/cards` |

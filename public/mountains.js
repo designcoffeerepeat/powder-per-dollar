@@ -1,11 +1,10 @@
 // All mountains: every resort with terrain open, recent snow and storms on the way, sortable and filterable.
 // Sort and filters live in the URL so a view can be shared.
-import { $, ago, api, esc, fmtDate, inches, locTag, snow, passBadges } from './common.js';
+import { $, ago, api, elevation, errorBox, esc, fmtDate, inches, locTag, snow, passBadges } from './common.js';
 import { tripQuery } from './finder.js';
 import { terrainHero } from './terrain.js';
 
 const inch = (cm) => (cm == null ? null : inches(cm));
-const ft = (m) => Math.round(m * 3.28084);
 
 // key: how the sort reads, value(m): the number sorted on (bigger first), show(m): the big number, unit: under it.
 const SORTS = {
@@ -20,7 +19,7 @@ const SORTS = {
   base: { label: 'Base depth', value: (m) => m.depthCm, show: (m) => inchText(m.depthCm), unit: 'base depth' },
   season: { label: 'Season snowfall', value: (m) => m.seasonCm, show: (m) => inchText(m.seasonCm), unit: (m) => `since ${m.snowSince}` },
   normal: { label: 'Season vs normal', value: (m) => m.pctOfNormal, show: (m) => (m.pctOfNormal == null ? 'n/a' : `${m.pctOfNormal}%`), unit: 'of normal' },
-  vertical: { label: 'Vertical drop', value: (m) => m.verticalM, show: (m) => `${ft(m.verticalM).toLocaleString()} ft`, unit: 'vertical' },
+  vertical: { label: 'Vertical drop', value: (m) => m.verticalM, show: (m) => elevation(m.verticalM), unit: 'vertical' },
   name: { label: 'Name, A to Z', value: () => 0, show: () => '', unit: '' },
 };
 const DEFAULT_SORT = 'open';
@@ -130,8 +129,9 @@ function render() {
   const list = sorted(filtered(s), key);
   const total = data.mountains.length;
   const inArea = s.region ? data.mountains.filter((m) => m.region === s.region).length : total;
-  $('#meta').textContent = `${list.length === inArea ? `All ${inArea}` : `${list.length} of ${inArea}`} mountains · snow data updated ${ago(data.generatedAt)}${data.terrainCheckedAt ? ` · lift reports checked ${ago(data.terrainCheckedAt)}` : ''}`;
+  $('#meta').textContent = `${list.length === inArea ? `All ${inArea}` : `${list.length} of ${inArea}`} mountains. Snow data updated ${ago(data.generatedAt)}${data.terrainCheckedAt ? `, lift reports checked ${ago(data.terrainCheckedAt)}` : ''}`;
   const trip = tripQuery();
+  $('#list').classList.remove('loading');
   $('#list').innerHTML = list.length
     ? list.map((m, i) => row(m, i, key, trip)).join('')
     : '<div class="empty">No mountains match these filters. Try clearing one.</div>';
@@ -142,7 +142,8 @@ async function init() {
   try {
     data = await api('/api/mountains');
   } catch (e) {
-    $('#list').innerHTML = `<div class="error">Could not load the mountains: ${esc(e.message)}</div>`;
+    $('#list').innerHTML = errorBox('Could not load the mountains.', e);
+    $('#list').classList.remove('loading');
     return;
   }
   $('#region').insertAdjacentHTML('beforeend', data.regions.map((r) => `<option value="${r.id}">${esc(r.label)}</option>`).join(''));

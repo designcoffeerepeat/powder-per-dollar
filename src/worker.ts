@@ -17,7 +17,7 @@ import { addDays } from './lib/dates';
 import { bestPick, parseWeeks } from './lib/pick';
 import { closedForTrip, rankTrips } from './lib/rank';
 import { inSeason, nextOpening, seasonStatus, snowYearStart, tripInSeason } from './lib/season';
-import { snowScore } from './lib/snow';
+import { checkBase, snowScore } from './lib/snow';
 import { monthForecast, type LongRangeStore } from './lib/longrange';
 import { mountainCard, mountainRow } from './lib/mountains';
 import { accountApi, type AccountEnv } from './account';
@@ -56,7 +56,7 @@ async function loadData(env: Env) {
     env.SNOW_KV.get<CamsSnapshot>(CAMS_KEY, 'json').catch(() => null),
     env.SNOW_KV.get<LongRangeStore>(LONGRANGE_KEY, 'json').catch(() => null),
   ]);
-  memo = { at: Date.now(), snap, climo, fares, lifts, prices, cams, longRange };
+  memo = { at: Date.now(), snap: snap && checkBase(snap, lifts), climo, fares, lifts, prices, cams, longRange };
   return memo;
 }
 
@@ -172,10 +172,10 @@ app.get('/api/week', async (c) => {
   const url = new URL(c.req.url);
   const origin = (url.searchParams.get('origin') || '').toUpperCase();
   if (!originAirports(origin)) return c.redirect(`/api/week?origin=${DEFAULT_ORIGIN}`, 302);
-  const { snap, climo, fares, prices } = await loadData(c.env);
+  const { snap, climo, fares, lifts, prices } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const week = topThisWeek(origin, snap, climo, fares, undefined, undefined, undefined, prices);
-  return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, ...week });
+  return c.json({ generatedAt: snap.generatedAt, faresUpdatedAt: fares?.generatedAt ?? null, ...week, picks: week.picks.map((r) => ({ ...r, terrain: lifts?.resorts[r.resort.id] ?? null })) });
 });
 
 app.get('/api/resort/:id', async (c) => {

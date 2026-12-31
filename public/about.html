@@ -14,7 +14,7 @@
   <main>
     <h1>About the numbers</h1>
     <section class="panel"><h2>Value score</h2>
-      <p>Value = Snow<sup>1.5</sup> divided by cost per person, scaled so the best trip in your results is 100. "Powder first" uses an exponent of 2.0 and "Budget first" uses 1.0. Resorts with a snow score under 40, or over your budget, are greyed out and listed after the rest.</p>
+      <p>Value = Snow<sup>1.5</sup> divided by cost per person, scaled so the best trip in your results is 100. "Powder first" uses an exponent of 2.0 and "Budget first" uses 1.0. Resorts with a snow score under 40, or over your budget, are labeled, shown flat and listed after the rest.</p>
     </section>
     <section class="panel"><h2>Lifts and trails open</h2>
       <p>Each resort's own daily report of lifts and trails open, as published on <a href="https://www.onthesnow.com/">OnTheSnow</a>. We read every report about once an hour from early morning Eastern time to evening Pacific time. Each result shows when the resort last updated its report; reports more than 36 hours old are marked as possibly out of date. These counts are shown for information and do not change the snow or value scores.</p>
@@ -26,7 +26,7 @@
         <li><b>Season:</b> snowfall since November 1 compared with the 10-winter average to date. 150% of normal scores 100. In Chile the count starts May 1.</li>
       </ul>
       <p>The three parts are blended by how far away your trip is: 0.45 / 0.40 / 0.15 within 5 days, 0.25 / 0.45 / 0.30 within 16 days, and 0.10 / 0 / 0.90 beyond that. Past 16 days we also use the resort's average snowfall for that month, adjusted for the current El Ni&ntilde;o outlook.</p>
-      <p>Weather comes from the <a href="https://open-meteo.com/">Open-Meteo</a> forecast and historical APIs at each resort's mid-mountain elevation, refreshed four times a day. Snow depth is modeled, not a resort report.</p>
+      <p>Weather comes from the <a href="https://open-meteo.com/">Open-Meteo</a> forecast and historical APIs at each resort's mid-mountain elevation, refreshed four times a day. Snow depth is modeled, not a resort report. The model can miss packed and man-made snow, so where it reads bare ground but the resort has trails open, we show no base depth and count it as average in the score.</p>
     </section>
     <section class="panel"><h2>Mountains in Chile</h2>
       <p>Chile's ski season runs from about mid June to early October, the opposite of ours. Outside each mountain's usual dates it shows as closed for the season and is left out of trip results. The dates are the resort's announced or usual ones, and snow can move them. Flight, hotel and lift prices there are estimates from the 2026 season until we can read prices for the next one.</p>
