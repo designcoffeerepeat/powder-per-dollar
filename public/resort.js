@@ -288,7 +288,8 @@ async function main() {
       <p class="dot-row"><span>${esc(r.town)}</span> <span>${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m</span> <span>Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}</span></p>
       <p class="dot-row">${r.website ? `<span><a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a></span> ` : ''}${r.mountainReport ? `<span><a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a></span> ` : ''}<span>${directionsLink(d.directions)}</span>${GAMES[r.id] ? ` <span><a href="${GAMES[r.id].url}">Play the Mountain</a></span>` : ''}</p>
     </div>
-    <nav class="secnav" aria-label="Sections on this page"></nav>
+    <div class="sn-mark"></div>
+    <div class="secnav"></div>
     ${terrainTop(d.terrain, d.season)}
     ${trailMapHtml(r, d.trailMap)}
     ${closed ? closedCard(d) : `<div class="grid2">
@@ -319,7 +320,7 @@ async function main() {
       <section class="panel" id="airports"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>
       <section class="panel" id="outlook"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>
     </div>`;
-  sectionNav($('#main'));
+  sectionNav($('#main'), r.name);
   saveButton(r);
   wireCostToggles();
   wireTripForm();
