@@ -1,0 +1,27 @@
+name: Check live cam pictures
+on:
+  schedule:
+    - cron: '20 * * * *' # hourly: finds streams that stopped, whose last picture YouTube keeps serving
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: cams
+jobs:
+  cams:
+    # Only while the repo is public: GitHub Actions minutes are free for public repos but billed past the free quota on private ones.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Read the previous check from Workers KV
+        run: npx wrangler kv key get cams:latest --binding SNOW_KV --remote > previous.json || echo '{}' > previous.json
+      - run: npx tsx scripts/cams.ts cams.json previous.json
+      - name: Upload to Workers KV
+        run: npx wrangler kv key put cams:latest --path=cams.json --binding SNOW_KV --remote

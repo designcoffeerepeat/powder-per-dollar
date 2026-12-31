@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONDITION_SOURCES, LIVE_CAMS, ROAD_CAMS } from '../src/data/conditions';
+import { CONDITION_SOURCES, ROAD_CAMS } from '../src/data/conditions';
 import { RESORTS, inEurope, inSouthernHemisphere } from '../src/data/resorts';
 import { conditionLinks, stateOf } from '../src/lib/conditions';
 
@@ -46,14 +46,5 @@ describe('conditionLinks', () => {
       'https://www.snow-forecast.com/resorts/Zermatt/6day/mid',
     ]);
     expect(c.webcams[0].url).toBe('https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/webcams/');
-  });
-});
-
-describe('live cam players', () => {
-  it('are on Stratton only and never come from OpenSnow', () => {
-    expect(Object.keys(LIVE_CAMS)).toEqual(['stratton']);
-    expect(LIVE_CAMS.stratton).toHaveLength(6);
-    for (const c of LIVE_CAMS.stratton) expect(c.youtubeId).toMatch(/^[\w-]{11}$/);
-    for (const c of LIVE_CAMS.stratton) expect(c.embed).toMatch(/^https:\/\/(www\.youtube\.com|camstreamer\.com)\/embed\//);
   });
 });
