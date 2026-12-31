@@ -671,13 +671,13 @@ body:has(.ask-analytics) .tripbar { display: none; }
 
 /* Floating section nav on a mountain page (sectionnav.js): sticks to the top while the page scrolls.
    Below the header dropdowns (30) and the trip settings bar (40). */
-.secnav { position: sticky; z-index: 20; top: 12px; width: fit-content; max-width: 100%; margin: 0 auto 22px; background: #fff; border: 1px solid var(--ink); border-radius: 999px; box-shadow: var(--lift); }
+.secnav { position: sticky; z-index: 20; top: 12px; margin: 0 0 22px; background: #fff; border: 1px solid var(--ink); border-radius: 999px; box-shadow: var(--lift); }
 .sn-row { position: relative; min-width: 0; border-radius: inherit; overflow: hidden; }
 .sn-name, .sn-account { display: none; }
-.sn-row ul { position: relative; display: flex; gap: 2px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 5px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.sn-row ul { position: relative; display: flex; gap: 2px; margin: 0; padding: 5px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .sn-row ul::-webkit-scrollbar { display: none; }
-.sn-row li { flex: none; }
-.sn-row a { display: flex; align-items: center; height: 38px; padding: 0 11px; border-radius: 999px; font-size: 15px; white-space: nowrap; text-decoration: none; }
+.sn-row li { flex: 1 0 auto; } /* links share any spare width, so the row lines up with the sections */
+.sn-row a { display: flex; align-items: center; justify-content: center; height: 38px; padding: 0 11px; border-radius: 999px; font-size: 15px; white-space: nowrap; text-decoration: none; }
 @media (hover: hover) { .sn-row a:hover { background: var(--yellow-soft); } }
 .sn-row a[aria-current] { background: var(--yellow); }
 .sn-row a:focus-visible { outline-offset: -3px; }
@@ -690,7 +690,7 @@ body:has(.ask-analytics) .tripbar { display: none; }
 #main section.panel { scroll-margin-top: 80px; }
 #main section.panel:focus { outline: 0; }
 @media (max-width: 760px) {
-  .secnav { top: 8px; margin: 0 -14px 20px; max-width: none; width: auto; border-radius: var(--radius); }
+  .secnav { top: 8px; margin-bottom: 20px; border-radius: var(--radius); }
   .sn-row a { height: 40px; border-radius: 999px; }
 }
 /* Wide screens: once it reaches the top it becomes a full-width bar with the mountain's name and an
@@ -698,8 +698,9 @@ body:has(.ask-analytics) .tripbar { display: none; }
 @media (min-width: 961px) {
   .secnav { top: 0; }
   #main section.panel { scroll-margin-top: 76px; } /* tucks the card above fully under the bar */
-  .secnav.stuck { --ctl-h: 44px; display: flex; align-items: center; gap: 20px; width: var(--page-w); max-width: none; height: 62px; margin: 0 calc(50% - var(--page-w) / 2) 10px; padding: 0 24px; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
+  .secnav.stuck { --ctl-h: 44px; display: flex; align-items: center; gap: 20px; width: var(--page-w); height: 62px; margin: 0 calc(50% - var(--page-w) / 2) 10px; padding: 0 24px; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
   .secnav.stuck .sn-row { flex: 1; }
+  .secnav.stuck .sn-row ul { width: fit-content; max-width: 100%; margin: 0 auto; }
   .secnav.stuck .sn-row a { padding: 0 9px; }
   .stuck .sn-name { display: block; flex: none; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
   .stuck .sn-name:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
