@@ -326,16 +326,16 @@ header.site .nav-drop { position: relative; }
 .nav-drop-panel, .settings-panel { position: absolute; z-index: 30; top: calc(100% + 10px); padding: 12px; background: #fff; border: 1px solid var(--ink); border-radius: var(--radius-sm); box-shadow: var(--lift); white-space: normal; }
 .nav-drop-panel { left: -12px; width: 400px; }
 .nav-drop-panel[hidden], .settings-panel[hidden] { display: none; }
-header.site nav .nav-drop-panel a.see-all { display: block; margin-top: 8px; padding: 10px 10px 4px; border-top: 1px solid var(--hair); font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--yellow); }
+:is(header.site nav, .sn-account) .nav-drop-panel a.see-all { display: block; margin-top: 8px; padding: 10px 10px 4px; border-top: 1px solid var(--hair); font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--yellow); }
 .nav-mine .nav-drop-panel { left: auto; right: -12px; width: 360px; }
 .mine-list { margin: 0; padding: 0; list-style: none; }
-header.site nav .mine-list a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 16px; }
-header.site nav .mine-list a:hover { background: var(--yellow); text-decoration: none; }
+:is(header.site nav, .sn-account) .mine-list a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 16px; }
+:is(header.site nav, .sn-account) .mine-list a:hover { background: var(--yellow); text-decoration: none; }
 .mine-list .loc { flex: 0 1 auto; min-width: 0; max-width: 58%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .mine-list .loc::before { display: inline-block; margin-right: 5px; vertical-align: 1px; }
 .mine-note { margin: 0; padding: 6px 10px; font-size: 15px; color: var(--muted); }
 .mine-auth { display: flex; gap: 20px; padding: 6px 10px; }
-header.site nav .mine-auth a { display: inline; padding: 0; font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+:is(header.site nav, .sn-account) .mine-auth a { display: inline; padding: 0; font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }
 header.site .settings { position: relative; flex: none; }
 .settings-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: #fff; color: var(--ink); cursor: pointer; }
 .settings-btn svg { transition: transform 0.3s; }
@@ -665,14 +665,16 @@ body:has(.ask-analytics) .tripbar { display: none; }
 
 /* Floating section nav on a mountain page (sectionnav.js): sticks to the top while the page scrolls.
    Below the header dropdowns (30) and the trip settings bar (40). */
-.secnav { position: sticky; z-index: 20; top: 12px; width: fit-content; max-width: 100%; margin: 0 auto 22px; background: #fff; border: 1px solid var(--ink); border-radius: 999px; box-shadow: var(--lift); overflow: hidden; }
-.secnav ul { position: relative; display: flex; gap: 2px; margin: 0; padding: 5px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.secnav { position: sticky; z-index: 20; top: 12px; width: fit-content; max-width: 100%; margin: 0 auto 22px; background: #fff; border: 1px solid var(--ink); border-radius: 999px; box-shadow: var(--lift); }
+.sn-row { position: relative; min-width: 0; border-radius: inherit; overflow: hidden; }
+.sn-name, .sn-account { display: none; }
+.secnav ul { position: relative; display: flex; gap: 2px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 5px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .secnav ul::-webkit-scrollbar { display: none; }
 .secnav li { flex: none; }
-.secnav a { display: flex; align-items: center; height: 38px; padding: 0 11px; border-radius: 999px; font-size: 15px; white-space: nowrap; text-decoration: none; }
-@media (hover: hover) { .secnav a:hover { background: var(--yellow-soft); } }
-.secnav a[aria-current] { background: var(--yellow); }
-.secnav a:focus-visible { outline-offset: -3px; }
+.sn-row a { display: flex; align-items: center; height: 38px; padding: 0 11px; border-radius: 999px; font-size: 15px; white-space: nowrap; text-decoration: none; }
+@media (hover: hover) { .sn-row a:hover { background: var(--yellow-soft); } }
+.sn-row a[aria-current] { background: var(--yellow); }
+.sn-row a:focus-visible { outline-offset: -3px; }
 .sn-more { position: absolute; z-index: 1; top: 0; bottom: 0; width: 52px; padding: 0 14px; display: flex; align-items: center; color: var(--ink); border-radius: 0; }
 .sn-more:hover { color: var(--ink); }
 .sn-more[hidden] { display: none; }
@@ -683,5 +685,20 @@ body:has(.ask-analytics) .tripbar { display: none; }
 #main section.panel:focus { outline: 0; }
 @media (max-width: 760px) {
   .secnav { top: 8px; margin: 0 -14px 20px; max-width: none; width: auto; border-radius: 18px; }
-  .secnav a { height: 40px; border-radius: 13px; }
+  .sn-row a { height: 40px; border-radius: 13px; }
 }
+/* Wide screens: once it reaches the top it becomes a full-width bar with the mountain's name and an
+   account button. Its height and bottom margin add up to the same as before, so the page doesn't jump. */
+@media (min-width: 961px) {
+  .secnav { top: 0; }
+  #main section.panel { scroll-margin-top: 76px; } /* tucks the card above fully under the bar */
+  .secnav.stuck { --ctl-h: 44px; display: flex; align-items: center; gap: 20px; width: var(--page-w); max-width: none; height: 62px; margin: 0 calc(50% - var(--page-w) / 2) 10px; padding: 0 24px; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
+  .secnav.stuck .sn-row { flex: 1; }
+  .secnav.stuck .sn-row a { padding: 0 9px; }
+  .stuck .sn-name { display: block; flex: none; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+  .stuck .sn-name:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
+  .stuck .sn-account { display: block; position: relative; flex: none; }
+  .sn-account .nav-drop-panel { left: auto; right: 0; width: 360px; }
+  .sn-account.open .settings-btn { background: var(--yellow-soft); }
+}
+.mine-acct { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--hair); }
