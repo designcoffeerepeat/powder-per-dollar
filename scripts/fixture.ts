@@ -5,6 +5,8 @@ import { RESORTS } from '../src/data/resorts';
 import { inSeason } from '../src/lib/season';
 import { addDays } from '../src/lib/dates';
 import type { Climatology, Snapshot } from '../src/lib/types';
+import type { LongRangeStore, OddsDay } from '../src/lib/longrange';
+import { percents } from './transform';
 import { ONTHESNOW_PATHS, reportUrl, type LiftsSnapshot } from '../src/lib/lifts';
 
 export function makeFixture(today: string): { snap: Snapshot; climo: Climatology } {
@@ -22,6 +24,8 @@ export function makeFixture(today: string): { snap: Snapshot; climo: Climatology
       snowCm,
       tmaxC: dates.map(() => Math.round(-10 + rand() * 12)),
       rainMm: dates.map(() => (rand() < 0.05 ? 3 : 0)),
+      tminC: dates.map(() => Math.round(-22 + rand() * 8)),
+      sunPct: dates.map(() => Math.round(rand() * 100)),
       depthCm: Math.round(40 + rand() * 160),
       seasonCm: Math.round(50 + rand() * 250),
     };
@@ -60,11 +64,25 @@ export function makeLiftsFixture(today: string): LiftsSnapshot {
   return out;
 }
 
+/** Fake long-range odds, for local development only. */
+export function makeLongRangeFixture(today: string): LongRangeStore {
+  let seed = 11;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  const day = (date: string): OddsDay => {
+    const [snow, rain, sun, cloud] = percents([5 + rand() * 55, rand() * 12, 10 + rand() * 40, 10 + rand() * 30]);
+    const mid = -8 + rand() * 6;
+    return { date, snow, rain, sun, cloud, hiC: [mid - 6, mid + 6] };
+  };
+  const resorts = Object.fromEntries(RESORTS.map((r) => [r.id, Array.from({ length: 24 }, (_, i) => day(addDays(today, 9 + i)))]));
+  return { generatedAt: new Date().toISOString(), source: 'FIXTURE (synthetic, not real data)', resorts };
+}
+
 if (process.argv[1]?.endsWith('fixture.ts')) {
   const today = process.argv[4] ?? new Date().toISOString().slice(0, 10);
   const { snap, climo } = makeFixture(today);
   writeFileSync(process.argv[2] ?? '.fixture-snapshot.json', JSON.stringify(snap));
   writeFileSync(process.argv[3] ?? '.fixture-climatology.json', JSON.stringify(climo));
   writeFileSync('.fixture-lifts.json', JSON.stringify(makeLiftsFixture(today)));
+  writeFileSync('.fixture-longrange.json', JSON.stringify(makeLongRangeFixture(today)));
   console.log(`Wrote fixture data for ${today}`);
 }

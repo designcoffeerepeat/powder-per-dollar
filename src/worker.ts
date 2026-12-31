@@ -18,6 +18,7 @@ import { bestPick, parseWeeks } from './lib/pick';
 import { closedForTrip, rankTrips } from './lib/rank';
 import { inSeason, nextOpening, seasonStatus, snowYearStart, tripInSeason } from './lib/season';
 import { snowScore } from './lib/snow';
+import { monthForecast, type LongRangeStore } from './lib/longrange';
 import { mountainCard, mountainRow } from './lib/mountains';
 import { accountApi, type AccountEnv } from './account';
 import { BUILD } from './build';
@@ -38,22 +39,24 @@ const CLIMO_KEY = 'climatology:v1';
 const FARES_KEY = 'fares:v1';
 const LIFTS_KEY = 'lifts:latest';
 const PRICES_KEY = 'prices:v1';
+const LONGRANGE_KEY = 'longrange:v1';
 const CAMS_KEY = 'cams:latest';
 const EDGE_TTL = 3600;
 
-let memo: { at: number; snap: Snapshot | null; climo: Climatology | null; fares: FareStore | null; lifts: LiftsSnapshot | null; prices: PriceStore | null; cams: CamsSnapshot | null } | null = null;
+let memo: { at: number; snap: Snapshot | null; climo: Climatology | null; fares: FareStore | null; lifts: LiftsSnapshot | null; prices: PriceStore | null; cams: CamsSnapshot | null; longRange: LongRangeStore | null } | null = null;
 
 async function loadData(env: Env) {
   if (memo && Date.now() - memo.at < 5 * 60_000) return memo;
-  const [snap, climo, fares, lifts, prices, cams] = await Promise.all([
+  const [snap, climo, fares, lifts, prices, cams, longRange] = await Promise.all([
     env.SNOW_KV.get<Snapshot>(SNAPSHOT_KEY, 'json'),
     env.SNOW_KV.get<Climatology>(CLIMO_KEY, 'json'),
     env.SNOW_KV.get<FareStore>(FARES_KEY, 'json').catch(() => null),
     env.SNOW_KV.get<LiftsSnapshot>(LIFTS_KEY, 'json').catch(() => null),
     env.SNOW_KV.get<PriceStore>(PRICES_KEY, 'json').catch(() => null),
     env.SNOW_KV.get<CamsSnapshot>(CAMS_KEY, 'json').catch(() => null),
+    env.SNOW_KV.get<LongRangeStore>(LONGRANGE_KEY, 'json').catch(() => null),
   ]);
-  memo = { at: Date.now(), snap, climo, fares, lifts, prices, cams };
+  memo = { at: Date.now(), snap, climo, fares, lifts, prices, cams, longRange };
   return memo;
 }
 
@@ -178,7 +181,7 @@ app.get('/api/week', async (c) => {
 app.get('/api/resort/:id', async (c) => {
   const resort = RESORT_BY_ID[c.req.param('id')];
   if (!resort) return c.json({ error: 'Unknown resort' }, 404);
-  const { snap, climo, fares, lifts, prices, cams } = await loadData(c.env);
+  const { snap, climo, fares, lifts, prices, cams, longRange } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const w = snap.resorts[resort.id];
   if (!w) return c.json({ error: 'No snow data for this resort yet' }, 503);
@@ -201,6 +204,7 @@ app.get('/api/resort/:id', async (c) => {
       gateways: resort.gateways.map((g) => ({ ...g, name: AIRPORT_BY_IATA[g.iata]?.name ?? g.iata })),
       season,
       weather: w,
+      month: monthForecast(w, longRange, resort.id),
       climatology: climo?.resorts[resort.id] ?? null,
       snow,
       options,

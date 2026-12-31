@@ -47,10 +47,11 @@ function chart(w, tripStart, nights) {
     const cm = w.snowCm[i] ?? 0;
     const x = padL + i * bw + 2;
     const past = i < w.todayIndex;
-    out += `<rect x="${x}" y="${y(cm)}" width="${bw - 4}" height="${Math.max(0, H - padB - y(cm))}" rx="2" fill="var(--snow)" opacity="${past ? 0.55 : 1}"><title>${d}: ${snow(cm)}</title></rect>`;
+    const unsure = i >= w.todayIndex + 10; // past day 10 the forecast section shows odds instead
+    out += `<rect x="${x}" y="${y(cm)}" width="${bw - 4}" height="${Math.max(0, H - padB - y(cm))}" rx="2" fill="var(--snow)" opacity="${past ? 0.55 : unsure ? 0.22 : 1}"><title>${d}: ${snow(cm)}</title></rect>`;
     if (i % 3 === 0) out += `<text x="${x + (bw - 4) / 2}" y="${H - padB + 14}" font-size="10" text-anchor="middle" fill="var(--muted)">${d.slice(5).replace('-', '/')}</text>`;
   });
-  return out + `<text x="${padL}" y="${H - 4}" font-size="10" fill="var(--muted)">Lighter bars are observed model snowfall; darker bars are forecast. ${metric() ? 'Centimeters' : 'Inches'} per day at mid-mountain.</text></svg>`;
+  return out + `<text x="${padL}" y="${H - 4}" font-size="10" fill="var(--muted)">Lighter bars are observed model snowfall; darker bars are forecast; the faintest, past day 10, are one rough guess. ${metric() ? 'Centimeters' : 'Inches'} per day at mid-mountain.</text></svg>`;
 }
 
 function terrainTop(t, season) {
