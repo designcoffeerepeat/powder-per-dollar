@@ -15,21 +15,24 @@ export interface LiveCam {
   name: string;
   elevationFt?: number;
   embed: string;
+  /** YouTube video id of the stream, for the still on the tile. */
+  youtubeId: string;
 }
 
 /**
  * Live cam players, by resort id. Only embed players the resort itself uses on its webcam page.
  * Do not use OpenSnow's cams: it blocks framing and its terms do not allow reusing its content (checked Dec 2026).
  * Stratton: from https://www.stratton.com/the-mountain/webcams. If a cam stops playing, copy its new address from there.
+ * CamStreamer addresses redirect to a YouTube player: that is where their video ids come from.
  */
 export const LIVE_CAMS: Record<string, LiveCam[]> = {
   stratton: [
-    { name: 'Summit', elevationFt: 3875, embed: 'https://www.youtube.com/embed/9E00W9R_Cnc?autoplay=1&mute=1' },
-    { name: 'Snow Bowl', elevationFt: 2600, embed: 'https://www.youtube.com/embed/ildHe_RG1Mk?autoplay=1&mute=1' },
-    { name: 'Mid Mountain', elevationFt: 2575, embed: 'https://camstreamer.com/embed/6d876e50aed9a9f/S-10051?autoplay=1&mute=1' },
-    { name: 'Main Base Lodge', elevationFt: 2124, embed: 'https://camstreamer.com/embed/70ccf46040b5642/S-19241?autoplay=1&mute=1' },
-    { name: 'Sun Bowl', embed: 'https://www.youtube.com/embed/ATM2utwOLOE?autoplay=1&mute=1' },
-    { name: 'Golf Course', embed: 'https://camstreamer.com/embed/51a3cf116dea6bf/S-61347?autoplay=1&mute=1' },
+    { name: 'Summit', elevationFt: 3875, embed: 'https://www.youtube.com/embed/9E00W9R_Cnc?autoplay=1&mute=1', youtubeId: '9E00W9R_Cnc' },
+    { name: 'Snow Bowl', elevationFt: 2600, embed: 'https://www.youtube.com/embed/ildHe_RG1Mk?autoplay=1&mute=1', youtubeId: 'ildHe_RG1Mk' },
+    { name: 'Mid Mountain', elevationFt: 2575, embed: 'https://camstreamer.com/embed/6d876e50aed9a9f/S-10051?autoplay=1&mute=1', youtubeId: 'AhcH03HwuH0' },
+    { name: 'Main Base Lodge', elevationFt: 2124, embed: 'https://camstreamer.com/embed/70ccf46040b5642/S-19241?autoplay=1&mute=1', youtubeId: 'H-_sGi4Sbtk' },
+    { name: 'Sun Bowl', embed: 'https://www.youtube.com/embed/ATM2utwOLOE?autoplay=1&mute=1', youtubeId: 'ATM2utwOLOE' },
+    { name: 'Golf Course', embed: 'https://camstreamer.com/embed/51a3cf116dea6bf/S-61347?autoplay=1&mute=1', youtubeId: 'SqWPtm63rJc' },
   ],
 };
 

@@ -19,15 +19,23 @@ function forecastTable(w) {
     <table><thead><tr><th>Day</th><th class="num">Snow</th><th class="num">High</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
-/** The resort's own live streams. Each player loads only when pressed. */
+/** The resort's own live streams, each with YouTube's latest still of the stream (replaced every few minutes). The player loads only when pressed. */
 function liveCamsHtml(name, cams) {
   const cards = cams.map((c) => {
     const height = c.elevationFt ? (metric() ? `${Math.round(c.elevationFt * 0.3048).toLocaleString()} m` : `${c.elevationFt.toLocaleString()} ft`) : '';
-    return `<li><div class="live-cam-frame"><button type="button" data-cam="${esc(c.embed)}" data-title="${esc(`${name} ${c.name} live cam`)}" aria-label="Play the ${esc(c.name)} live cam"><span aria-hidden="true">&#9654;</span>Play live</button></div>
+    return `<li><div class="live-cam-frame"><button type="button" data-cam="${esc(c.embed)}" data-title="${esc(`${name} ${c.name} live cam`)}" aria-label="Play the ${esc(c.name)} live cam"><img src="https://i.ytimg.com/vi/${encodeURIComponent(c.youtubeId)}/sddefault_live.jpg" alt="" loading="lazy" width="640" height="480"><span class="live-cam-play"><span aria-hidden="true">&#9654;</span> Play live</span></button></div>
         <b>${esc(c.name)}</b>${height ? ` <span class="note">${height}</span>` : ''}</li>`;
   }).join('');
   return `<ul class="live-cams">${cards}</ul>
-        <p class="note">These are ${esc(name)}'s own live streams, played by YouTube or CamStreamer. If one is down, try the official cams link below.</p>`;
+        <p class="note">These are ${esc(name)}'s own live streams, played by YouTube or CamStreamer. The pictures are usually a few minutes old, so press play to see it live. If one is down, try the official cams link below.</p>`;
+}
+
+// No still (the stream is down or has a new id): fall back to the plain tile. YouTube answers with a
+// 120 px wide gray placeholder, which counts as a load. Neither event bubbles, so capture them.
+for (const type of ['load', 'error']) {
+  document.addEventListener(type, (e) => {
+    if (e.target.matches?.('.live-cam-frame img') && e.target.naturalWidth <= 120) e.target.remove();
+  }, true);
 }
 
 document.addEventListener('click', (e) => {
