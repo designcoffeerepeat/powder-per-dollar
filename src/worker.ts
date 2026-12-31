@@ -6,7 +6,7 @@ import { MOUNTAIN_REPORTS } from './data/mountain-reports';
 import { trailMapFor } from './lib/trail-maps';
 import { RUN_VIDEOS } from './data/run-videos';
 import { OUTLOOK } from './data/outlook';
-import { LIVE_CAMS } from './data/conditions';
+import { camsFor, type CamsSnapshot } from './lib/cams';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
 import { daysBetween } from './lib/dates';
@@ -40,21 +40,23 @@ const FARES_KEY = 'fares:v1';
 const LIFTS_KEY = 'lifts:latest';
 const PRICES_KEY = 'prices:v1';
 const LONGRANGE_KEY = 'longrange:v1';
+const CAMS_KEY = 'cams:latest';
 const EDGE_TTL = 3600;
 
-let memo: { at: number; snap: Snapshot | null; climo: Climatology | null; fares: FareStore | null; lifts: LiftsSnapshot | null; prices: PriceStore | null; longRange: LongRangeStore | null } | null = null;
+let memo: { at: number; snap: Snapshot | null; climo: Climatology | null; fares: FareStore | null; lifts: LiftsSnapshot | null; prices: PriceStore | null; cams: CamsSnapshot | null; longRange: LongRangeStore | null } | null = null;
 
 async function loadData(env: Env) {
   if (memo && Date.now() - memo.at < 5 * 60_000) return memo;
-  const [snap, climo, fares, lifts, prices, longRange] = await Promise.all([
+  const [snap, climo, fares, lifts, prices, cams, longRange] = await Promise.all([
     env.SNOW_KV.get<Snapshot>(SNAPSHOT_KEY, 'json'),
     env.SNOW_KV.get<Climatology>(CLIMO_KEY, 'json'),
     env.SNOW_KV.get<FareStore>(FARES_KEY, 'json').catch(() => null),
     env.SNOW_KV.get<LiftsSnapshot>(LIFTS_KEY, 'json').catch(() => null),
     env.SNOW_KV.get<PriceStore>(PRICES_KEY, 'json').catch(() => null),
+    env.SNOW_KV.get<CamsSnapshot>(CAMS_KEY, 'json').catch(() => null),
     env.SNOW_KV.get<LongRangeStore>(LONGRANGE_KEY, 'json').catch(() => null),
   ]);
-  memo = { at: Date.now(), snap, climo, fares, lifts, prices, longRange };
+  memo = { at: Date.now(), snap, climo, fares, lifts, prices, cams, longRange };
   return memo;
 }
 
@@ -179,7 +181,7 @@ app.get('/api/week', async (c) => {
 app.get('/api/resort/:id', async (c) => {
   const resort = RESORT_BY_ID[c.req.param('id')];
   if (!resort) return c.json({ error: 'Unknown resort' }, 404);
-  const { snap, climo, fares, lifts, prices, longRange } = await loadData(c.env);
+  const { snap, climo, fares, lifts, prices, cams, longRange } = await loadData(c.env);
   if (!snap) return c.json({ error: 'Snow data has not been loaded yet. Run the ingest job.' }, 503);
   const w = snap.resorts[resort.id];
   if (!w) return c.json({ error: 'No snow data for this resort yet' }, 503);
@@ -211,7 +213,7 @@ app.get('/api/resort/:id', async (c) => {
       terrain: lifts?.resorts[resort.id] ? { checkedAt: lifts.checkedAt, ...lifts.resorts[resort.id] } : null,
       directions: directionsFor(resort, options[0]?.gateway ?? undefined),
       conditions: conditionLinks(resort),
-      liveCams: LIVE_CAMS[resort.id] ?? [],
+      liveCams: camsFor(resort.id, cams),
       trailMap: trailMapFor(resort.id, resort.name, MOUNTAIN_REPORTS[resort.id] ?? null),
       runVideos: RUN_VIDEOS[resort.id] ?? [],
     });
