@@ -14,11 +14,19 @@ export interface Loc {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** GET with retries on 429/5xx. Returns parsed JSON. */
+/** GET with retries on 429/5xx and dropped connections. Returns parsed JSON. */
 export async function getJson(url: string, tries = 4, waitMs = 2000): Promise<any> {
   for (let i = 0; i < tries; i++) {
-    const res = await fetch(url, { headers: { 'User-Agent': 'powder-per-dollar ingest (non-commercial)' } });
-    if (res.ok) return res.json();
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { 'User-Agent': 'powder-per-dollar ingest (non-commercial)' } });
+      if (res.ok) return await res.json();
+    } catch (e) {
+      // Connection timed out or dropped: one bad moment shouldn't lose a run of many batches.
+      if (i === tries - 1) throw e;
+      await sleep(waitMs * 2 ** i);
+      continue;
+    }
     if (res.status === 429 || res.status >= 500) {
       await sleep(waitMs * 2 ** i);
       continue;
