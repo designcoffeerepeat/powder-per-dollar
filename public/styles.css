@@ -668,9 +668,9 @@ body:has(.ask-analytics) .tripbar { display: none; }
 .secnav { position: sticky; z-index: 20; top: 12px; width: fit-content; max-width: 100%; margin: 0 auto 22px; background: #fff; border: 1px solid var(--ink); border-radius: 999px; box-shadow: var(--lift); }
 .sn-row { position: relative; min-width: 0; border-radius: inherit; overflow: hidden; }
 .sn-name, .sn-account { display: none; }
-.secnav ul { position: relative; display: flex; gap: 2px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 5px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.secnav ul::-webkit-scrollbar { display: none; }
-.secnav li { flex: none; }
+.sn-row ul { position: relative; display: flex; gap: 2px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 5px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.sn-row ul::-webkit-scrollbar { display: none; }
+.sn-row li { flex: none; }
 .sn-row a { display: flex; align-items: center; height: 38px; padding: 0 11px; border-radius: 999px; font-size: 15px; white-space: nowrap; text-decoration: none; }
 @media (hover: hover) { .sn-row a:hover { background: var(--yellow-soft); } }
 .sn-row a[aria-current] { background: var(--yellow); }
@@ -699,6 +699,7 @@ body:has(.ask-analytics) .tripbar { display: none; }
   .stuck .sn-name:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
   .stuck .sn-account { display: block; position: relative; flex: none; }
   .sn-account .nav-drop-panel { left: auto; right: 0; width: 360px; }
+  .sn-account .mine-list a { text-decoration: none; }
   .sn-account.open .settings-btn { background: var(--yellow-soft); }
 }
 .mine-acct { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--hair); }
