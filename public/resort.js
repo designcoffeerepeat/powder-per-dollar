@@ -2,6 +2,7 @@ import { $, ago, api, esc, fmtDate, fmtDay, flightLabel, locTag, metric, snow, s
 import { addressPrompt, directionsLink } from './directions.js';
 import { GAMES } from './games.js';
 import { saveSetting } from './settings.js';
+import { sectionNav } from './sectionnav.js';
 import { terrainHero } from './terrain.js';
 import { DEFAULT_HOME, PASS_OPTIONS, addDays, homeOptions, savedGroup, savedNoFlight, savedOwnGear, saveOwnGear, savedTrip, savedPasses, saveGroup, saveNoFlight, savePasses, saveHome, saveTrip, setHeaderHome, todayIso } from './finder.js';
 
@@ -54,13 +55,13 @@ function chart(w, tripStart, nights) {
 
 function terrainTop(t, season) {
   if (season?.closedNow) {
-    return `<section class="panel terrain-top">${terrainHero(t, null, { big: true, season })}
+    return `<section class="panel terrain-top" id="terrain">${terrainHero(t, null, { big: true, season })}
       <p class="note">Winter here is the opposite of ours. The ski season usually runs ${fmtDay(season.opens)} to ${fmtDay(season.closes)}, depending on snow; the resort confirms dates each year. Lift and trail counts are from <a href="${esc(t?.url || 'https://www.onthesnow.com/')}" target="_blank" rel="noopener">OnTheSnow</a>.</p>
     </section>`;
   }
   if (!t) return '';
   const reported = t.reportedAt ? new Date(t.reportedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
-  return `<section class="panel terrain-top">${terrainHero(t, t.checkedAt, { big: true })}
+  return `<section class="panel terrain-top" id="terrain">${terrainHero(t, t.checkedAt, { big: true })}
       <p class="note">${reported ? `Resort report updated ${esc(reported)}. ` : ''}Percent is trails open out of all trails, from the <a href="${esc(t.url)}" target="_blank" rel="noopener">resort's report on OnTheSnow</a>. Counts can lag on busy mornings.</p>
     </section>`;
 }
@@ -130,7 +131,7 @@ function wireCostToggles() {
 /** "Trip cost" card: the cheapest way to go, split into its parts, with the trip settings to change. */
 function costCard(d, best) {
   const r = d.resort, p = d.params;
-  if (!best) return `<section class="panel trip-cost"><h2>Trip cost: n/a</h2>${tripForm(p, r)}</section>`;
+  if (!best) return `<section class="panel trip-cost" id="trip-cost"><h2>Trip cost: n/a</h2>${tripForm(p, r)}</section>`;
   const route = best.mode === 'drive' ? 'Driving your own car from home' : best.flightExcluded ? `Flights not included, arriving at ${esc(best.gateway)}` : best.flight === 0 ? `Starting at ${esc(best.gateway)} airport` : `Flying ${esc(best.from)} to ${esc(best.gateway)}`;
   const flightSrc = best.flightSource === 'model' ? 'estimate, no real fares for this route yet' : esc(flightLabel(best));
   const stay = best.lodgingType === 'rental' ? 'vacation rental shared by the group' : `hotel, ${p.group === 1 ? '1 room' : '2 people a room'}`;
@@ -163,7 +164,7 @@ function costCard(d, best) {
     costLine('rentals', 'Ski rentals', best.rentals, p.ownGear ? 'none: you have your own skis or board' : `estimate: ${DAY(best.liftDays)} at an independent shop in the area, about ${usd(best.rentalShopDay)} a day booked ahead (the resort's own shop is about ${usd(best.rentalResortDay)})`, p.ownGear ? 'pass' : 'model', p.ownGear ? '' : `<span class="cost-links"><a href="https://www.google.com/maps/search/${encodeURIComponent(`ski rental near ${r.name}, ${r.town.split(',').pop().trim()}`)}" target="_blank" rel="noopener">Find ski rental shops nearby</a></span>`),
     costLine('food', 'Food and drink', best.food, `estimate: about ${usd(Math.round(best.food / Math.max(p.nights, 1)))} a day for breakfast, lunch on the mountain, dinner in town and a drink, at ${esc(r.town.split(',')[0])} prices`, 'model'),
   ].join('');
-  return `<section class="panel trip-cost"><h2>Trip cost: ${usd(best.total)} per person</h2>
+  return `<section class="panel trip-cost" id="trip-cost"><h2>Trip cost: ${usd(best.total)} per person</h2>
         <p class="note">${route}, ${fmtDate(p.start)} to ${fmtDate(addDays(p.start, p.nights))}, ${p.group} ${p.group === 1 ? 'person' : 'people'}.${d.options.length > 1 ? ` Cheapest of ${d.options.length} ways to go; all are compared below.` : ''}</p>
         <p class="note cost-tip">Uncheck anything you already have covered and the total updates.</p>
         <ul class="cost-lines">${lines}</ul>
@@ -196,7 +197,7 @@ function closedCard(d) {
   const s = d.season, r = d.resort, p = d.params;
   const go = new URLSearchParams(q);
   if (s.nextStart) go.set('start', s.nextStart);
-  return `<section class="panel trip-cost closed-trip"><h2>Closed on your dates</h2>
+  return `<section class="panel trip-cost closed-trip" id="closed"><h2>Closed on your dates</h2>
         <p>${esc(r.name)} does not run on ${fmtDate(p.start)}. Its season is usually ${fmtDay(s.opens)} to ${fmtDay(s.closes)}, so there is no trip price or snow score for these dates.</p>
         ${s.nextStart ? `<p><a class="btn-dark" href="/resort?id=${encodeURIComponent(r.id)}&${esc(go)}">See prices for ${fmtDate(s.nextStart)}</a></p>` : '<p class="note">Trips can be priced up to 6 months ahead, so check back closer to opening day.</p>'}
         <p class="note">${esc(r.carNote)}</p>
@@ -287,10 +288,11 @@ async function main() {
       <p class="dot-row"><span>${esc(r.town)}</span> <span>${r.baseM.toLocaleString()} to ${r.summitM.toLocaleString()} m</span> <span>Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}</span></p>
       <p class="dot-row">${r.website ? `<span><a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a></span> ` : ''}${r.mountainReport ? `<span><a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a></span> ` : ''}<span>${directionsLink(d.directions)}</span>${GAMES[r.id] ? ` <span><a href="${GAMES[r.id].url}">Play the Mountain</a></span>` : ''}</p>
     </div>
+    <nav class="secnav" aria-label="Sections on this page"></nav>
     ${terrainTop(d.terrain, d.season)}
     ${trailMapHtml(r, d.trailMap)}
     ${closed ? closedCard(d) : `<div class="grid2">
-      <section class="panel"><h2>Snow score: ${s.score} / 100</h2>
+      <section class="panel" id="snow-score"><h2>Snow score: ${s.score} / 100</h2>
         <table>
           <tr><td>Now (fresh snow and base)</td><td class="num">${s.now}</td><td class="note">${snow(s.details.new72hCm)} last 72 h${s.details.depthCm != null ? `, ${snow(s.details.depthCm)} modeled depth` : ''}</td></tr>
           <tr><td>Forecast for your trip</td><td class="num">${s.forecast ?? 'n/a'}</td><td class="note">${s.details.tripSnowCm != null ? `${snow(s.details.tripSnowCm)} expected${s.details.rainRisk ? ', rain risk' : ''}` : 'Beyond the 16-day forecast'}</td></tr>
@@ -304,19 +306,20 @@ async function main() {
       <p class="note">Each link opens that site's search with your route, dates (${fmtDate(p.start)} to ${fmtDate(new Date(Date.parse(p.start + 'T00:00:00Z') + p.nights * 864e5).toISOString().slice(0, 10))}) and group of ${p.group} filled in, sorted by lowest price where the site allows it. We earn nothing from these links.</p>
       ${compare}
     </section>`}
-    <section class="panel chart"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
+    <section class="panel chart" id="snowfall"><h2>Daily snowfall</h2>${chart(d.weather, p.start, p.nights)}</section>
     ${conditionsHtml(d)}
     ${runVideosHtml(r, d.runVideos)}
     ${gameHtml(r)}
-    ${closed ? '' : `<section class="panel"><h2>Ways to get there (per person)</h2>
+    ${closed ? '' : `<section class="panel" id="getting-there"><h2>Ways to get there (per person)</h2>
       <div class="links directions-row">${directionsLink(d.directions)}${addressPrompt(d.directions)}</div>
       <table><thead><tr><th>Route</th><th class="num">Flight</th><th class="num">Lodging</th><th class="num">Ground</th><th class="num">Lifts</th><th class="num">Food, rentals</th><th class="num">Total</th></tr></thead><tbody>${optRows}</tbody></table>
       <p class="note">Flight prices are the cheapest round-trip economy fare per person on Google Flights. "Checked" means we read that exact fare for your dates; "Estimate from real fares for other dates" means your dates were not read, so we adjust this route's recent fares for holidays and short notice: treat it as an estimate. Fares change daily, so confirm with the Google Flights or Kayak link above. Hotel prices are the middle of the hotels Google Hotels lists for the town, 2 people a room, when we have them; lift tickets are the resort's posted day price where OnTheSnow lists it. Rental cars, shuttles, food and ski rentals are estimates. Epic and Ikon cover every day here; Indy and Mountain Collective cover 2 days.</p>
     </section>`}
     <div class="grid2">
-      <section class="panel"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>
-      <section class="panel"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>
+      <section class="panel" id="airports"><h2>Airports</h2><table><thead><tr><th>Airport</th><th class="num">Normal drive</th><th class="num">Storm day</th></tr></thead><tbody>${gw}</tbody></table></section>
+      <section class="panel" id="outlook"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>
     </div>`;
+  sectionNav($('#main'));
   saveButton(r);
   wireCostToggles();
   wireTripForm();

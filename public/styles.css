@@ -662,3 +662,26 @@ button.tb-apply { width: 100%; padding: 13px 20px; }
 .ask-analytics button, .analytics-choice button { padding: 11px 18px; font-size: 15px; }
 body:has(.ask-analytics) .tripbar { display: none; }
 @media (max-width: 640px) { .ask-analytics { flex-direction: column; align-items: stretch; } .ask-analytics button { flex: 1; } }
+
+/* Floating section nav on a mountain page (sectionnav.js): sticks to the top while the page scrolls.
+   Below the header dropdowns (30) and the trip settings bar (40). */
+.secnav { position: sticky; z-index: 20; top: 12px; width: fit-content; max-width: 100%; margin: 0 auto 22px; background: #fff; border: 1px solid var(--ink); border-radius: 999px; box-shadow: var(--lift); overflow: hidden; }
+.secnav ul { position: relative; display: flex; gap: 2px; margin: 0; padding: 5px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.secnav ul::-webkit-scrollbar { display: none; }
+.secnav li { flex: none; }
+.secnav a { display: flex; align-items: center; height: 38px; padding: 0 11px; border-radius: 999px; font-size: 15px; white-space: nowrap; text-decoration: none; }
+@media (hover: hover) { .secnav a:hover { background: var(--yellow-soft); } }
+.secnav a[aria-current] { background: var(--yellow); }
+.secnav a:focus-visible { outline-offset: -3px; }
+.sn-more { position: absolute; z-index: 1; top: 0; bottom: 0; width: 52px; padding: 0 14px; display: flex; align-items: center; color: var(--ink); border-radius: 0; }
+.sn-more:hover { color: var(--ink); }
+.sn-more[hidden] { display: none; }
+.sn-prev { left: 0; background: linear-gradient(to left, transparent, #fff 45%); }
+.sn-next { right: 0; justify-content: flex-end; background: linear-gradient(to right, transparent, #fff 45%); }
+/* A section jumped to lands clear of the nav. */
+#main section.panel { scroll-margin-top: 80px; }
+#main section.panel:focus { outline: 0; }
+@media (max-width: 760px) {
+  .secnav { top: 8px; margin: 0 -14px 20px; max-width: none; width: auto; border-radius: 18px; }
+  .secnav a { height: 40px; border-radius: 13px; }
+}
