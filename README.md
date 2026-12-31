@@ -36,6 +36,7 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `scripts/fares/fetch_fares.py` | Reads Google Flights round-trip prices (Agent-Reach first, fast-flights as backup) |
 | `scripts/fare-merge.ts` | Merges new fares into the store and drops stale ones |
 | `src/lib/prices.ts`, `scripts/prices.ts` | Real hotel prices (Google Hotels) and posted lift ticket prices (OnTheSnow): parsers, store and how a trip uses them |
+| `scripts/longrange.ts`, `src/lib/longrange.ts`, `public/month.js` | 30-day forecast: 10 daily days, then odds from ECMWF's 51 long-range runs |
 | `scripts/climatology.ts` | One-time job: 10-winter monthly snowfall averages |
 | `scripts/fixture.ts` | Fake data for local development and tests only |
 
@@ -71,6 +72,14 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 ## Lifts and trails open
 
 `scripts/lifts.ts` reads each resort's ski report page on OnTheSnow (resort-reported lifts and trails open, plus when the resort last updated it) and writes `lifts:latest` to Workers KV. The "Update lifts and trails open" workflow runs it hourly from 12:00 to 03:00 UTC, about 16 runs and 16 KV writes a day, roughly 1 minute each. Resort-to-page mapping lives in `src/lib/lifts.ts`; the parser reads the page's embedded Next.js data and falls back to its schema.org block. If OnTheSnow changes its page format the job fails loudly (fewer than half the resorts parsed) and the site keeps showing the last good counts with their age.
+
+## 30-day forecast
+
+The Forecast section on a mountain page (`public/month.js`, data from `src/lib/longrange.ts`) has two parts that look different on purpose:
+
+- **Days 1 to 10** are a daily forecast (sunny, cloudy, snow, rain, high and low) from the same `snow:latest` data as the rest of the site.
+- **Days 11 to 30** are odds, not a forecast for each day. `scripts/longrange.ts` reads the 51 runs of ECMWF's extended-range ensemble (EC46, through Open-Meteo's seasonal API), sorts each run's day into snowy, rainy, sunny or cloudy, and stores the shares in `longrange:v1`. Daily forecasts lose most of their skill after 10 to 14 days, so a single icon there would be a guess.
+- The "Update long-range odds" workflow runs once a day after ECMWF's evening update. Open-Meteo counts every run as its own variable, so one update is an estimated 3,700 of the 10,000 free calls a day, and the job waits between batches to stay under 600 a minute. If the data is over 4 days old or missing, the page shows only the 10-day part.
 
 ## Europe
 
@@ -134,6 +143,7 @@ Logged in as `mxk`, `/account#stats` shows people and probable bots on the site 
 | Service | Use | Free limit |
 | --- | --- | --- |
 | Open-Meteo forecast | 7 batched calls x 4 runs/day | 10,000/day, non-commercial only |
+| Open-Meteo seasonal (long-range odds) | 11 batched calls x 1 run/day, about 3,700 counted calls (estimate) | same |
 | Open-Meteo archive | 7 calls x 4 runs/day + ~13,000 units once for climatology (run it on two days; it resumes) | same |
 | Workers | 1 request per page view or search | 100,000/day |
 | Workers KV | 2 reads per request (memoized), 4 writes/day | 100,000 reads, 1,000 writes/day |

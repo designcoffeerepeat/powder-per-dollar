@@ -5,6 +5,8 @@ export interface ResortWeather {
   snowCm: (number | null)[]; // daily snowfall
   tmaxC: (number | null)[]; // daily max temperature at mid-mountain
   rainMm?: (number | null)[]; // daily rain at mid-mountain
+  tminC?: (number | null)[]; // daily min temperature at mid-mountain
+  sunPct?: (number | null)[]; // share of daylight with sunshine
   depthCm: number | null; // modeled snow depth today
   seasonCm: number | null; // snowfall since Nov 1
 }

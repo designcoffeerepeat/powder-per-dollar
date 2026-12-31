@@ -1,4 +1,5 @@
 // Pure transforms from Open-Meteo responses to our snapshot format. Unit-tested.
+import type { OddsDay } from '../src/lib/longrange';
 import type { ResortWeather } from '../src/lib/types';
 
 export const PAST_DAYS = 7;
@@ -34,6 +35,11 @@ export function toResortWeather(fc: any, nowMs: number): ResortWeather {
     snowCm: (fc.daily.snowfall_sum as unknown[]).map(n),
     tmaxC: (fc.daily.temperature_2m_max as unknown[]).map(n),
     rainMm: ((fc.daily.rain_sum ?? []) as unknown[]).map(n),
+    tminC: ((fc.daily.temperature_2m_min ?? []) as unknown[]).map(n),
+    sunPct: ((fc.daily.sunshine_duration ?? []) as unknown[]).map((x, i) => {
+      const sun = n(x), light = n(fc.daily.daylight_duration?.[i]);
+      return sun == null || !light ? null : Math.min(100, Math.round((sun / light) * 100));
+    }),
     depthCm,
     seasonCm: null,
   };
@@ -64,4 +70,52 @@ export function monthlyMeans(times: string[], snow: unknown[], seasons: number):
     totals[Number(t.slice(5, 7)) - 1] += n(snow[i]) ?? 0;
   });
   return totals.map((x) => Math.round((x / seasons) * 10) / 10);
+}
+
+/** Every run's values for one variable: "name" is the control run and "name_member01" onward are the others. */
+const runsOf = (daily: Record<string, unknown[]>, name: string): Map<string, unknown[]> =>
+  new Map(Object.keys(daily).flatMap((k) => (k === name || k.startsWith(`${name}_member`) ? [[k.slice(name.length), daily[k]] as const] : [])));
+
+/** Round shares to whole percents that still add up to 100. */
+export function percents(counts: number[]): number[] {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return counts.map(() => 0);
+  const raw = counts.map((c) => (c / total) * 100);
+  const out = raw.map(Math.floor);
+  const order = raw.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0]);
+  for (let k = 0, left = 100 - out.reduce((a, b) => a + b, 0); k < left; k++) out[order[k][1]]++;
+  return out;
+}
+
+/** Fewer runs than this is not enough to count odds from. */
+export const MIN_RUNS = 30;
+
+/**
+ * Turn one location's ensemble response into odds per day. Each run's day counts once: snowy (1 cm or
+ * more, or wet and at or below 1 C at mid-mountain, since the model's ground is lower than the
+ * mountain), else rainy (1 mm or more), else sunny (under half the sky covered), else cloudy.
+ */
+export function toOdds(res: any): OddsDay[] {
+  const daily = (res?.daily ?? {}) as Record<string, unknown[]>;
+  const snow = runsOf(daily, 'snowfall_sum');
+  const wet = runsOf(daily, 'precipitation_sum');
+  const cloud = runsOf(daily, 'cloud_cover_mean');
+  const high = runsOf(daily, 'temperature_2m_max');
+  const out: OddsDay[] = [];
+  ((daily.time ?? []) as string[]).forEach((date, i) => {
+    const c = [0, 0, 0, 0]; // snow, rain, sun, cloud
+    const highs: number[] = [];
+    for (const [run, vals] of snow) {
+      const s = n(vals[i]), p = n(wet.get(run)?.[i]), k = n(cloud.get(run)?.[i]), t = n(high.get(run)?.[i]);
+      if (s == null || p == null || k == null || t == null) continue;
+      highs.push(t);
+      c[s >= 1 || (p >= 1 && t <= 1) ? 0 : p >= 1 ? 1 : k < 50 ? 2 : 3]++;
+    }
+    if (highs.length < MIN_RUNS) return;
+    highs.sort((a, b) => a - b);
+    const at = (q: number) => Math.round(highs[Math.round(q * (highs.length - 1))] * 10) / 10;
+    const [sn, ra, su, cl] = percents(c);
+    out.push({ date, snow: sn, rain: ra, sun: su, cloud: cl, hiC: [at(0.1), at(0.9)] });
+  });
+  return out;
 }

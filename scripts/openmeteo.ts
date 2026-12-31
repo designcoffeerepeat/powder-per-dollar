@@ -4,6 +4,8 @@
 export const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 export const ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
 
+export const SEASONAL_URL = 'https://seasonal-api.open-meteo.com/v1/seasonal';
+
 export interface Loc {
   lat: number;
   lon: number;
@@ -13,12 +15,12 @@ export interface Loc {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** GET with retries on 429/5xx. Returns parsed JSON. */
-export async function getJson(url: string, tries = 4): Promise<any> {
+export async function getJson(url: string, tries = 4, waitMs = 2000): Promise<any> {
   for (let i = 0; i < tries; i++) {
     const res = await fetch(url, { headers: { 'User-Agent': 'powder-per-dollar ingest (non-commercial)' } });
     if (res.ok) return res.json();
     if (res.status === 429 || res.status >= 500) {
-      await sleep(2000 * 2 ** i);
+      await sleep(waitMs * 2 ** i);
       continue;
     }
     throw new Error(`HTTP ${res.status} for ${url}: ${(await res.text()).slice(0, 300)}`);

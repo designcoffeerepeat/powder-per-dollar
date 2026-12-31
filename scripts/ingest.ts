@@ -19,7 +19,7 @@ async function main() {
     const locs = batch.map((r) => ({ lat: r.lat, lon: r.lon, elev: midElevation(r) }));
     const qs = new URLSearchParams({
       ...locParams(locs),
-      daily: 'snowfall_sum,rain_sum,temperature_2m_max',
+      daily: 'snowfall_sum,rain_sum,temperature_2m_max,temperature_2m_min,sunshine_duration,daylight_duration',
       hourly: 'snow_depth',
       past_days: String(PAST_DAYS),
       forecast_days: String(FORECAST_DAYS),
