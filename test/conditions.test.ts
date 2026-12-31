@@ -53,6 +53,7 @@ describe('live cam players', () => {
   it('are on Stratton only and never come from OpenSnow', () => {
     expect(Object.keys(LIVE_CAMS)).toEqual(['stratton']);
     expect(LIVE_CAMS.stratton).toHaveLength(6);
+    for (const c of LIVE_CAMS.stratton) expect(c.youtubeId).toMatch(/^[\w-]{11}$/);
     for (const c of LIVE_CAMS.stratton) expect(c.embed).toMatch(/^https:\/\/(www\.youtube\.com|camstreamer\.com)\/embed\//);
   });
 });
