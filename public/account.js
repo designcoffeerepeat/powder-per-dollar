@@ -1,7 +1,7 @@
 // Account area: log in or sign up, then a card grid of your saved mountains with terrain open,
 // the next days of weather, webcams, forecasts and each resort's own website. The admin (mxk)
 // also gets visitor stats (stats.js) and a list of every account with a delete button.
-import { $, ago, api, esc, fmtDate, fmtDay, locTag, metric, snow, snowShort, temp, passBadges } from './common.js';
+import { $, ago, api, errorBox, esc, fmtDate, fmtDay, locTag, metric, snow, snowShort, temp, passBadges } from './common.js';
 import { directionsLink } from './directions.js';
 import { addressHtml, tripQuery, prefsHtml, wireAddress, wirePrefs } from './finder.js';
 import { accountGone, signOut, syncSettings } from './settings.js';
@@ -9,6 +9,7 @@ import { showStats } from './stats.js';
 import { terrainHero } from './terrain.js';
 
 const main = $('#main');
+const shown = () => main.classList.remove('loading');
 let me = null; // the logged in account
 let info = { maxAccounts: 100, admin: 'mxk' };
 let resorts = []; // every mountain, for the add box
@@ -16,8 +17,8 @@ let resorts = []; // every mountain, for the add box
 /** JSON request to the account API; throws with the server's message. */
 async function send(method, path, body) {
   const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin' });
-  const out = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-  if (!res.ok) throw new Error(out.error || `HTTP ${res.status}`);
+  const out = await res.json().catch(() => null);
+  if (!res.ok || !out) throw new Error(out?.error || 'Powdayz did not answer. This is on our side, so please try again in a minute.');
   return out;
 }
 
@@ -30,6 +31,7 @@ const pendingSave = params.get('save');
 function authView(mode = 'login', message = '') {
   const signup = mode === 'signup';
   const saving = pendingSave && resorts.find((r) => r.id === pendingSave);
+  shown();
   main.innerHTML = `
     <div class="sec-head"><h1 class="hl">My mountains</h1><p>${saving ? `Log in or create an account to save <b>${esc(saving.name)}</b>.` : 'Save your favorite mountains and see terrain open, the forecast, webcams and each resort\'s website in one place.'}</p></div>
     <section class="panel auth-panel">
@@ -123,7 +125,7 @@ function forecastStrip(m) {
   return `<ol class="fav-days" aria-label="Next ${m.forecast.length} days at mid-mountain">${m.forecast.map((d, i) => {
     const cm = d.snowCm ?? 0;
     const shown = d.snowCm == null ? 'n/a' : cm < 0.5 ? snowShort(0) : snowShort(metric() ? Math.max(1, cm) : Math.max(2.54, cm));
-    return `<li class="${cm >= 15 ? 'powder' : ''}"><span>${esc(dayName(d.date, i))}</span><b>${shown}</b><small>${temp(d.tmaxC)}${(d.rainMm ?? 0) >= 2 ? ' · rain' : ''}</small></li>`;
+    return `<li class="${cm >= 15 ? 'powder' : ''}"><span>${esc(dayName(d.date, i))}</span><b>${shown}</b><small>${temp(d.tmaxC)}${(d.rainMm ?? 0) >= 2 ? ', rain' : ''}</small></li>`;
   }).join('')}</ol>`;
 }
 
@@ -169,9 +171,9 @@ async function renderCards() {
     const d = await api(`/api/cards?ids=${me.favorites.map(encodeURIComponent).join(',')}`);
     const trip = tripQuery();
     grid.innerHTML = d.cards.map((m) => card(m, d.terrainCheckedAt, trip)).join('');
-    $('#fav-meta').textContent = `${d.cards.length} saved · snow data updated ${ago(d.generatedAt)}${d.terrainCheckedAt ? ` · lift reports checked ${ago(d.terrainCheckedAt)}` : ''}`;
+    $('#fav-meta').textContent = `${d.cards.length} saved. Snow data updated ${ago(d.generatedAt)}${d.terrainCheckedAt ? `, lift reports checked ${ago(d.terrainCheckedAt)}` : ''}`;
   } catch (e) {
-    grid.innerHTML = `<div class="error">Could not load your mountains: ${esc(e.message)}</div>`;
+    grid.innerHTML = errorBox('Could not load your mountains.', e);
   }
   grid.removeAttribute('aria-busy');
 }
@@ -190,6 +192,7 @@ function addBox() {
 }
 
 async function homeView() {
+  shown();
   main.innerHTML = `
     <div class="sec-head"><h1 class="hl">My mountains</h1><p>Hi ${esc(me.username)}. Your saved mountains with terrain open, the next 5 days of weather, webcams and each resort's website.${me.admin ? ' <a href="#stats">See visitor stats</a>' : ''}</p></div>
     ${addBox()}
@@ -227,10 +230,16 @@ async function homeView() {
     const b = e.target.closest('[data-remove]');
     if (!b) return;
     b.disabled = true;
+    const before = [...me.favorites];
     try {
       me = (await send('DELETE', `/api/account/favorites/${encodeURIComponent(b.dataset.remove)}`)).account;
-      b.closest('.fav-card').remove();
-      if (!me.favorites.length) await renderCards();
+      const gone = b.closest('.fav-card');
+      $('#fav-grid .fav-undo')?.remove(); // only the latest removal can be undone
+      gone.insertAdjacentHTML('afterend', `<div class="fav-undo" role="status"><span>${esc(gone.dataset.name)} removed.</span><button type="button" data-undo>Undo</button></div>`);
+      const row = gone.nextElementSibling;
+      gone.remove();
+      row.querySelector('button').addEventListener('click', () => undoRemove(row, b.dataset.remove, before));
+      row.querySelector('button').focus();
       $('#fav-add').outerHTML = addBox();
       wireAddBox();
     } catch (err) { b.disabled = false; alertIn(b.closest('.fav-card'), err.message); }
@@ -359,6 +368,21 @@ function wireReorder(grid) {
   });
 }
 
+/** Save a just removed mountain again, in its old place. */
+async function undoRemove(row, id, before) {
+  const btn = row.querySelector('button');
+  btn.disabled = true;
+  try {
+    me = (await send('POST', `/api/account/favorites/${encodeURIComponent(id)}`)).account;
+    const ids = [...before.filter((x) => me.favorites.includes(x)), ...me.favorites.filter((x) => !before.includes(x))];
+    me = (await send('PUT', '/api/account/favorites', { ids })).account;
+    $('#fav-add').outerHTML = addBox();
+    wireAddBox();
+    await renderCards();
+    $(`#fav-grid [data-remove="${id}"]`)?.focus();
+  } catch (err) { btn.disabled = false; alertIn(row, err.message); }
+}
+
 function alertIn(el, text) {
   let p = el.querySelector('.form-msg');
   if (!p) { p = document.createElement('p'); p.className = 'form-msg'; p.setAttribute('role', 'alert'); el.append(p); }
@@ -405,7 +429,8 @@ async function init() {
     me = acct.account;
     resorts = list.resorts;
   } catch (e) {
-    main.innerHTML = `<div class="error">Could not load your account: ${esc(e.message)}</div>`;
+    shown();
+    main.innerHTML = errorBox('Could not load your account.', e, ['/mountains', 'See all mountains']);
     return;
   }
   if (me) await afterLogin();

@@ -49,7 +49,7 @@ export function terrainHero(t, checkedAt, { big = false, season = null } = {}) {
   const s = terrainSummary(t);
   if (!s) return '';
   const pct = openPct(t);
-  const counts = [count(t.liftsOpen, t.liftsTotal, 'lifts'), count(t.trailsOpen, t.trailsTotal, 'trails')].filter(Boolean).join(' · ');
+  const counts = [count(t.liftsOpen, t.liftsTotal, 'lifts'), count(t.trailsOpen, t.trailsTotal, 'trails')].filter(Boolean).join(', ');
   const when = [terrainAge(t), checkedAt ? `checked ${ago(checkedAt)}` : ''].filter(Boolean).join(', ');
   const head = pct != null
     ? `<span class="pct"><b>${pct}%</b> terrain open</span><i class="meter" style="--w:${pct}%"></i>`

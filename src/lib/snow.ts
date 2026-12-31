@@ -1,4 +1,5 @@
-import type { Climatology, ResortWeather } from './types';
+import type { LiftsSnapshot } from './lifts';
+import type { Climatology, ResortWeather, Snapshot } from './types';
 import { daysBetween, toDay, fromDay } from './dates';
 
 export interface SnowParts {
@@ -46,6 +47,26 @@ export function normalToDate(monthly: number[], date: string, from: '11-01' | '0
     cursor++;
   }
   return total;
+}
+
+/** Below this the model is saying "bare ground". */
+const BARE_CM = 5;
+const REPORT_FRESH_MS = 7 * 864e5;
+
+/**
+ * Drops the modeled base where the resort itself contradicts it. The model misses packed and man-made
+ * snow, so it can read bare ground at a mountain with trails open. An unknown base (null) is shown as
+ * such and counts as average in the score, like any resort without a reading.
+ */
+export function checkBase(snap: Snapshot, lifts: LiftsSnapshot | null): Snapshot {
+  if (!lifts) return snap;
+  const checked = Date.parse(lifts.checkedAt);
+  const resorts = Object.fromEntries(Object.entries(snap.resorts).map(([id, w]) => {
+    const t = lifts.resorts[id];
+    const skiing = !!t && t.open !== false && (t.trailsOpen ?? 0) > 0 && !(t.reportedAt && checked - Date.parse(t.reportedAt) > REPORT_FRESH_MS);
+    return [id, skiing && w.depthCm != null && w.depthCm < BARE_CM ? { ...w, depthCm: null } : w];
+  }));
+  return { ...snap, resorts };
 }
 
 export function snowScore(

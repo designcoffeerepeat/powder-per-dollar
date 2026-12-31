@@ -59,6 +59,8 @@ export const fromUsd = (n) => (euros() ? Math.round(n * EUR_PER_USD) : n);
 export const snow = (cm) => (metric() ? `${Math.round(cm)} cm` : `${inches(cm)} in.`);
 /** Short snow amount for tight spots, e.g. '12"' or '30cm'. */
 export const snowShort = (cm) => (metric() ? `${Math.round(cm)}cm` : `${inches(cm)}"`);
+/** Elevation or vertical from meters, e.g. '8,123 ft' or '2,476 m'. */
+export const elevation = (m, unit = true) => `${Math.round(metric() ? m : m * 3.28084).toLocaleString('en-US')}${unit ? (metric() ? ' m' : ' ft') : ''}`;
 export const temp = (c) => (c == null ? 'n/a' : metric() ? `${Math.round(c)}°C` : `${Math.round(c * 1.8 + 32)}°F`);
 /** Server text such as '8 in. forecast around your trip' in the chosen units. */
 export const localizeSnow = (text) => (metric() ? String(text ?? '').replace(/(\d+) in\./g, (_, n) => `${Math.round(n * 2.54)} cm`) : text);
@@ -78,11 +80,17 @@ export function ago(iso) {
   return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
 }
 export async function api(path) {
-  const res = await fetch(path);
-  const body = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  let res;
+  try { res = await fetch(path); } catch { throw new Error('We could not reach Powdayz. Check your connection.'); }
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body) throw Object.assign(new Error(body?.error || 'Powdayz did not answer. This is on our side.'), { status: res.status });
   return body;
 }
+/** A failed load: what is missing, why, and a way on. `link` is an optional [address, label]. */
+export function errorBox(what, e, link) {
+  return `<div class="error" role="alert"><p><b>${esc(what)}</b> ${esc(e.message)}</p><p class="error-ways"><button type="button" data-retry>Try again</button>${link ? `<a href="${esc(link[0])}">${esc(link[1])}</a>` : ''}</p></div>`;
+}
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest?.('[data-retry]')) location.reload(); });
 export function fmtDate(iso) {
   return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
@@ -97,11 +105,11 @@ export function flightLabel(o) {
   return 'estimate, no real fares for this route yet';
 }
 
-/** Color coded tag with the resort's region and state or province, e.g. "Utah · UT". */
+/** Color coded tag with the resort's region and state or province, e.g. "Utah, UT". */
 // The region pill. By default it links to the area page (All mountains filtered to that region);
 // pass { link: false } where it sits inside another control, like the search dropdown.
 export function locTag(r, { link = true } = {}) {
-  const label = [r.regionLabel, r.state || r.town?.split(',').pop().trim()].filter(Boolean).join(' · ');
+  const label = [r.regionLabel, r.state || r.town?.split(',').pop().trim()].filter(Boolean).join(', ');
   if (!label) return '';
   if (link && r.region) {
     const where = r.regionLabel || label;

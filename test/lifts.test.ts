@@ -87,8 +87,8 @@ describe('totals', () => {
   });
 
   it('never shows a question mark', () => {
-    expect(terrainHero(t, null)).toContain('13 lifts open · 100 trails open');
-    expect(terrainHero({ ...t, liftsTotal: 15, trailsTotal: 131 }, null)).toContain('13 of 15 lifts · 100 of 131 trails');
+    expect(terrainHero(t, null)).toContain('13 lifts open, 100 trails open');
+    expect(terrainHero({ ...t, liftsTotal: 15, trailsTotal: 131 }, null)).toContain('13 of 15 lifts, 100 of 131 trails');
     for (const open of [true, false]) for (const liftsOpen of [null, 0, 1]) for (const liftsTotal of [null, 9]) for (const trailsOpen of [null, 4]) for (const trailsTotal of [null, 50]) {
       expect(terrainHero({ ...t, open, liftsOpen, liftsTotal, trailsOpen, trailsTotal }, null)).not.toContain('?');
     }

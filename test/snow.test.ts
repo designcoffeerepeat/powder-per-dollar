@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leadWeight, normalToDate, snowScore } from '../src/lib/snow';
+import { checkBase, leadWeight, normalToDate, snowScore } from '../src/lib/snow';
 import type { ResortWeather } from '../src/lib/types';
 import { addDays } from '../src/lib/dates';
 
@@ -62,5 +62,19 @@ describe('snowScore', () => {
 
   it('weights lead time', () => {
     expect([1, 5, 6, 10, 11, 16].map(leadWeight)).toEqual([1, 1, 0.7, 0.7, 0.4, 0.4]);
+  });
+});
+
+describe('checkBase', () => {
+  const at = '2026-12-31T22:00:00Z';
+  const snap = (depthCm: number | null) => ({ generatedAt: at, resorts: { vail: weather({ depthCm }) } }) as never;
+  const lifts = (o: object) => ({ checkedAt: at, source: '', resorts: { vail: { open: true, trailsOpen: 197, trailsTotal: 277, reportedAt: at, ...o } } }) as never;
+  const depth = (d: number | null, o: object) => checkBase(snap(d), lifts(o)).resorts.vail.depthCm;
+  it('drops a bare-ground base where the resort has trails open', () => expect(depth(0, {})).toBeNull());
+  it('keeps a real depth', () => expect(depth(80, {})).toBe(80));
+  it('keeps bare ground when closed, with nothing open, or on an old report', () => {
+    expect(depth(0, { open: false })).toBe(0);
+    expect(depth(0, { trailsOpen: 0 })).toBe(0);
+    expect(depth(0, { reportedAt: '2026-12-01T00:00:00Z' })).toBe(0);
   });
 });
