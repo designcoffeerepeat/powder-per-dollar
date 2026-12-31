@@ -1,35 +1,45 @@
 import { describe, expect, it } from 'vitest';
 import { makeFixture, makeLongRangeFixture } from '../scripts/fixture';
-import { percents, toOdds, toResortWeather } from '../scripts/transform';
+import { percents, daylightSec, toOdds, toResortWeather } from '../scripts/transform';
 import { monthForecast, skyOf } from '../src/lib/longrange';
 
-/** Ensemble response with `n` runs; each run's day is [snow cm, precip mm, cloud %, high C]. */
+/** Ensemble response with `n` runs; each run's day is [snow cm, precip mm, hours of sun, high C]. */
 function ensemble(runs: number[][]) {
   const daily: Record<string, unknown[]> = { time: ['2027-01-20'] };
+  const hourly: Record<string, unknown[]> = { time: ['2027-01-20T01:00', '2027-01-20T07:00', '2027-01-20T13:00', '2027-01-20T19:00'] };
   runs.forEach((v, i) => {
     const tail = i ? `_member${String(i).padStart(2, '0')}` : '';
-    ['snowfall_sum', 'precipitation_sum', 'cloud_cover_mean', 'temperature_2m_max'].forEach((k, j) => (daily[k + tail] = [v[j]]));
+    daily[`snowfall_sum${tail}`] = [v[0]];
+    daily[`precipitation_sum${tail}`] = [v[1]];
+    daily[`temperature_2m_max${tail}`] = [v[3]];
+    hourly[`sunshine_duration${tail}`] = [0, v[2] * 1800, v[2] * 1800, 0];
   });
-  return { daily };
+  return { daily, hourly };
 }
 const times = (n: number, v: number[]) => Array.from({ length: n }, () => v);
 
 describe('long-range odds', () => {
   it('counts each run once as snowy, rainy, sunny or cloudy', () => {
     const [d] = toOdds(ensemble([
-      ...times(16, [5, 6, 90, -4]), // snow
-      ...times(4, [0, 3, 90, -2]), // wet and cold up high: snow
-      ...times(10, [0, 3, 90, 5]), // rain
-      ...times(10, [0, 0, 20, -1]), // sun
-      ...times(10, [0, 0, 80, -1]), // cloud
-    ]));
+      ...times(16, [5, 6, 8, -4]), // snow
+      ...times(4, [0, 3, 0, -2]), // wet and cold up high: snow
+      ...times(10, [0, 3, 0, 5]), // rain
+      ...times(10, [0, 0, 7, -1]), // sun
+      ...times(10, [0, 0, 4, -1]), // cloud
+    ]), 43);
     expect(d).toMatchObject({ date: '2027-01-20', snow: 40, rain: 20, sun: 20, cloud: 20 });
     expect(d.hiC).toEqual([-4, 5]);
   });
 
   it('gives no odds from too few runs or missing values', () => {
-    expect(toOdds(ensemble(times(10, [0, 0, 0, 0])))).toEqual([]);
-    expect(toOdds({})).toEqual([]);
+    expect(toOdds(ensemble(times(10, [0, 0, 0, 0])), 43)).toEqual([]);
+    expect(toOdds({}, 43)).toEqual([]);
+  });
+
+  it('knows how long the day is in both hemispheres', () => {
+    expect(daylightSec(40, '2027-03-20') / 3600).toBeCloseTo(12, 0);
+    expect(daylightSec(43, '2026-12-21') / 3600).toBeCloseTo(9, 0);
+    expect(daylightSec(-33, '2026-12-21') / 3600).toBeCloseTo(14.2, 0);
   });
 
   it('rounds shares so they add up to 100', () => {

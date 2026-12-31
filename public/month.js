@@ -29,7 +29,7 @@ function dayCard(d, i) {
 
 // 51 runs can't tell 41% from 43%, so odds are shown to the nearest 5.
 const near5 = (p) => Math.round(p / 5) * 5;
-const PARTS = [['snow', 'Snow'], ['rain', 'Rain'], ['cloud', 'Cloudy'], ['sun', 'Sunny']];
+const PARTS = [['snow', 'Snow'], ['rain', 'Rain'], ['cloud', 'Cloudy or mixed'], ['sun', 'Sunny']];
 
 function oddsDay(d) {
   const bar = PARTS.map(([k]) => (d[k] ? `<i class="mf-${k}" style="flex-grow:${d[k]}"></i>` : '')).join('');

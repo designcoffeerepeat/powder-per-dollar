@@ -6,10 +6,12 @@ import type { ResortWeather } from './types';
 
 export const DAILY_DAYS = 10;
 export const TOTAL_DAYS = 30;
+/** A day is sunny when the sun is out for this share of daylight, in both parts of the forecast. */
+export const SUNNY_SHARE = 0.6;
 /** Older long-range data than this is left out rather than shown as current. */
 const MAX_AGE_MS = 4 * 864e5;
 
-/** One day of odds: percent of runs that are snowy, rainy, sunny or cloudy (adds up to 100). */
+/** One day of odds: percent of runs that are snowy, rainy, sunny, or cloudy or mixed (adds up to 100). */
 export interface OddsDay {
   date: string;
   snow: number;
@@ -53,7 +55,7 @@ export function skyOf(snowCm: number | null, rainMm: number | null, sunPct: numb
   }
   if (wet) return { sky: 'rain', label: 'Rain' };
   if (sunPct == null) return { sky: 'dry', label: 'Dry' };
-  if (sunPct >= 60) return { sky: 'sunny', label: 'Sunny' };
+  if (sunPct >= SUNNY_SHARE * 100) return { sky: 'sunny', label: 'Sunny' };
   if (sunPct >= 30) return { sky: 'partly', label: 'Partly sunny' };
   return { sky: 'cloudy', label: 'Cloudy' };
 }

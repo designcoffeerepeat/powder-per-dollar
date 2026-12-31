@@ -23,7 +23,8 @@ async function main() {
     if (i) await sleep(PAUSE_MS);
     const qs = new URLSearchParams({
       ...locParams(batch.map((r) => ({ lat: r.lat, lon: r.lon, elev: midElevation(r) }))),
-      daily: 'snowfall_sum,precipitation_sum,cloud_cover_mean,temperature_2m_max',
+      daily: 'snowfall_sum,precipitation_sum,temperature_2m_max',
+      hourly: 'sunshine_duration', // comes in 6-hour steps
       // A day early and a few days late, so a missed run or a time zone doesn't leave a gap.
       start_date: addDays(today, DAILY_DAYS - 1),
       end_date: addDays(today, TOTAL_DAYS + 2),
@@ -31,7 +32,7 @@ async function main() {
     });
     const res = asArray(await getJson(`${SEASONAL_URL}?${qs}`, 4, 30_000));
     batch.forEach((r, k) => {
-      const odds = toOdds(res[k]);
+      const odds = toOdds(res[k], r.lat);
       if (odds.length >= TOTAL_DAYS - DAILY_DAYS) store.resorts[r.id] = odds;
     });
   }

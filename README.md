@@ -78,7 +78,7 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 The Forecast section on a mountain page (`public/month.js`, data from `src/lib/longrange.ts`) has two parts that look different on purpose:
 
 - **Days 1 to 10** are a daily forecast (sunny, cloudy, snow, rain, high and low) from the same `snow:latest` data as the rest of the site.
-- **Days 11 to 30** are odds, not a forecast for each day. `scripts/longrange.ts` reads the 51 runs of ECMWF's extended-range ensemble (EC46, through Open-Meteo's seasonal API), sorts each run's day into snowy, rainy, sunny or cloudy, and stores the shares in `longrange:v1`. Daily forecasts lose most of their skill after 10 to 14 days, so a single icon there would be a guess.
+- **Days 11 to 30** are odds, not a forecast for each day. `scripts/longrange.ts` reads the 51 runs of ECMWF's extended-range ensemble (EC46, through Open-Meteo's seasonal API), sorts each run's day into snowy, rainy, sunny (sun for 60% of daylight), or cloudy or mixed, and stores the shares in `longrange:v1`. Daily forecasts lose most of their skill after 10 to 14 days, so a single icon there would be a guess.
 - The "Update long-range odds" workflow runs once a day after ECMWF's evening update. Open-Meteo counts every run as its own variable, so one update is an estimated 3,700 of the 10,000 free calls a day, and the job waits between batches to stay under 600 a minute. If the data is over 4 days old or missing, the page shows only the 10-day part.
 
 ## Europe
