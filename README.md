@@ -24,6 +24,7 @@ No visitor request ever calls an outside API, so API use depends on the number o
 | `src/worker.ts` | API: `/api/meta`, `/api/search`, `/api/resort/:id`, `/api/now`, `/api/week`, `/api/cards` |
 | `src/account.ts`, `src/lib/accounts.ts` | Accounts, saved mountains and the admin list (see Accounts below) |
 | `public/account.html` | My mountains: log in, saved mountain cards, admin |
+| `public/sectionnav.js` | Floating nav on a mountain page: links to every section the page has, stuck to the top while scrolling |
 | `src/lib/week.ts` | Homepage "Top 3 this week": best value trips arriving in the next 7 days |
 | `public/` | The website (plain HTML, CSS and JS; no build step) |
 | `public/explore/` | Page with every mountain that can be skied in the browser, linked as "Game" in the menu. `explore/<mountain>/` is one small page for each of them and `explore/game/` holds the game itself. All of it, with the cards on that page and `public/games.js` (which mountain pages show "Play the Mountain"), is written by `python3 tools/site.py <this folder>/public` of the hunter-ski-game repo from its `tools/site.json`, so make changes there |
