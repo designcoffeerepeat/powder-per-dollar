@@ -19,11 +19,36 @@ function forecastTable(w) {
     <table><thead><tr><th>Day</th><th class="num">Snow</th><th class="num">High</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
+/** The resort's own live streams. Each player loads only when pressed. */
+function liveCamsHtml(name, cams) {
+  const cards = cams.map((c) => {
+    const height = c.elevationFt ? (metric() ? `${Math.round(c.elevationFt * 0.3048).toLocaleString()} m` : `${c.elevationFt.toLocaleString()} ft`) : '';
+    return `<li><div class="live-cam-frame"><button type="button" data-cam="${esc(c.embed)}" data-title="${esc(`${name} ${c.name} live cam`)}" aria-label="Play the ${esc(c.name)} live cam"><span aria-hidden="true">&#9654;</span>Play live</button></div>
+        <b>${esc(c.name)}</b>${height ? ` <span class="note">${height}</span>` : ''}</li>`;
+  }).join('');
+  return `<ul class="live-cams">${cards}</ul>
+        <p class="note">These are ${esc(name)}'s own live streams, played by YouTube or CamStreamer. If one is down, try the official cams link below.</p>`;
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-cam]');
+  if (!btn) return;
+  const frame = document.createElement('iframe');
+  frame.src = btn.dataset.cam;
+  frame.title = btn.dataset.title;
+  frame.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  btn.replaceWith(frame);
+  frame.focus();
+});
+
 /** Webcams and snow forecast panels for a resort page. */
 export function conditionsHtml(d) {
   const c = d.conditions;
   if (!c) return '';
-  return `<div class="grid2">
+  // Players need the full page width, so the two panels stack when a resort has them.
+  const cams = d.liveCams ?? [];
+  return `<div${cams.length ? '' : ' class="grid2"'}>
       <section class="panel" id="forecast"><h2>Snow forecast</h2>
         ${forecastTable(d.weather)}
         <p class="note">Mid-mountain model forecast from Open-Meteo, updated 4 times a day. Compare with forecasters below.</p>
@@ -31,6 +56,7 @@ export function conditionsHtml(d) {
       </section>
       <section class="panel" id="webcams"><h2>Live webcams</h2>
         <p class="note">See the snow and the crowds for yourself before you book.</p>
+        ${cams.length ? liveCamsHtml(d.resort.name, cams) : ''}
         ${linkList(c.webcams)}
       </section>
     </div>`;
