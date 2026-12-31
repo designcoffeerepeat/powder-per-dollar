@@ -6,6 +6,7 @@ import { MOUNTAIN_REPORTS } from './data/mountain-reports';
 import { trailMapFor } from './lib/trail-maps';
 import { RUN_VIDEOS } from './data/run-videos';
 import { OUTLOOK } from './data/outlook';
+import { alertsFor } from './lib/alerts';
 import { camsFor, type CamsSnapshot } from './lib/cams';
 import { conditionLinks } from './lib/conditions';
 import { costOptions } from './lib/cost';
@@ -81,7 +82,8 @@ app.use('/api/*', async (c, next) => {
   if (hit) return hit;
   await next();
   if (c.res.status === 200) {
-    c.res.headers.set('Cache-Control', `public, max-age=60, s-maxage=${EDGE_TTL}`);
+    // A route whose data goes stale sooner sets its own (weather warnings).
+    if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', `public, max-age=60, s-maxage=${EDGE_TTL}`);
     c.executionCtx.waitUntil(cache.put(key, c.res.clone()));
   }
 });
@@ -221,6 +223,16 @@ app.get('/api/resort/:id', async (c) => {
     if (e instanceof ParamError) return c.json({ error: e.message }, 400);
     throw e;
   }
+});
+
+// Official weather warnings at a mountain, asked for while the visitor waits because they can't be an hour old.
+// The edge cache holds an answer for 2 minutes (MeteoAlarm's terms cap the delay at 10, with the page's own refresh) and a failed check for 30 seconds, so visitors share the lookups.
+app.get('/api/alerts/:id', async (c) => {
+  const resort = RESORT_BY_ID[c.req.param('id')];
+  if (!resort) return c.json({ error: 'Unknown resort' }, 404);
+  const answer = await alertsFor(resort);
+  c.header('Cache-Control', `public, max-age=30, s-maxage=${answer.status === 'unavailable' ? 30 : 120}`);
+  return c.json(answer);
 });
 
 // Home airport for the phone app's first-run setup: the one named, else the default (JFK + LaGuardia).

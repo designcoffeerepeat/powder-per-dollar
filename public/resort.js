@@ -1,4 +1,5 @@
 import { $, ago, api, elevation, errorBox, esc, fmtDate, fmtDay, flightLabel, locTag, metric, snow, snowShort, usd, passBadges } from './common.js';
+import { placeAlerts, watchAlerts } from './alerts.js';
 import { addressPrompt, directionsLink } from './directions.js';
 import { GAMES } from './games.js';
 import { saveSetting } from './settings.js';
@@ -306,6 +307,7 @@ async function main() {
       <p class="dot-row"><span>${esc(r.town)}</span> <span>${elevation(r.baseM, false)} to ${elevation(r.summitM)}</span> <span>Trip: ${fmtDate(p.start)}, ${p.nights} night${p.nights === 1 ? '' : 's'}, ${p.group} ${p.group === 1 ? 'person' : 'people'}</span></p>
       <p class="dot-row">${r.website ? `<span><a href="${esc(r.website)}" target="_blank" rel="noopener">Official website ↗</a></span> ` : ''}${r.mountainReport ? `<span><a href="${esc(r.mountainReport)}" target="_blank" rel="noopener">Mountain Report ↗</a></span> ` : ''}<span>${directionsLink(d.directions)}</span>${GAMES[r.id] ? ` <span><a href="${GAMES[r.id].url}">Play the Mountain</a></span>` : ''}</p>
     </div>
+    <div id="wx" aria-live="polite"></div>
     <div class="sn-mark"></div>
     <div class="secnav"></div>
     ${terrainTop(d.terrain, d.season)}
@@ -339,6 +341,7 @@ async function main() {
       <section class="panel" id="outlook"><h2>Season outlook</h2><p>${esc(d.outlook.summary)}</p><p class="note">${esc(d.outlook.phase)}, updated ${esc(d.outlook.updated)}. Source: NOAA CPC and WMO ENSO updates.</p></section>
     </div>`;
   $('#main').classList.remove('loading');
+  placeAlerts($('#wx'));
   sectionNav($('#main'), r.name);
   saveButton(r);
   wireCostToggles();
@@ -408,4 +411,5 @@ async function saveButton(r) {
   draw();
   h1.append(btn);
 }
+if (id) watchAlerts(id);
 main();
