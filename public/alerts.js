@@ -5,12 +5,14 @@ import { ago, api, esc } from './common.js';
 
 const REFRESH = 4 * 60_000;
 const SHOWN = 3; // rows before the rest go behind a button, so the page is not pushed far down
-let id = null, box = null, answer = null, checked = 0, drawn = '';
+let id = null, box = null, answer = null, checked = 0, drawn = '', slow = false;
 
 /** Start checking for a mountain; call before the page is drawn so the two load side by side. */
 export function watchAlerts(resortId) {
   id = resortId;
   check();
+  // Europe's feeds can take several seconds; say so, rather than look like there are no warnings.
+  setTimeout(() => { slow = true; draw(); }, 1500);
   setInterval(() => { if (!document.hidden) (Date.now() - checked >= REFRESH ? check() : draw()); }, 60_000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); if (Date.now() - checked >= REFRESH) check(); } });
 }
@@ -50,17 +52,17 @@ function when(a, timeZone) {
 const link = (s, label) => (s?.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : '');
 const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>';
 
-/** One row per kind of warning. A service may issue the same one for several periods; Details lists them all. */
+/** One row per kind of warning. A service may issue the same one for several periods or areas; Details lists them all. */
 function row(group, { timeZone, source }) {
   const [a] = group;
   const body = group.map((x) => `<div class="wx-part">${group.length > 1 ? `<p><b>${esc(when(x, timeZone))}</b></p>` : ''}
       ${x.text ? `<p class="wx-text"${source.language === 'Spanish' ? ' lang="es"' : ''}>${esc(x.text)}</p>` : ''}
       <p class="wx-meta">${[x.area && `Area: ${esc(x.area)}.`, x.issued && `Issued ${esc(stamp(x.issued, timeZone))} ${esc(zone(x.issued, timeZone))}.`].filter(Boolean).join(' ')}</p></div>`).join('');
-  return `<li class="wx-${a.level}"><details data-key="${esc(a.title)}"><summary>${ICON}<span class="wx-what"><b>${esc(a.title)}</b><span>${esc(when(a, timeZone))}${group.length > 1 ? `, and ${group.length - 1} more period${group.length > 2 ? 's' : ''}` : ''}</span></span><span class="wx-more">Details</span></summary>${body}</details></li>`;
+  return `<li class="wx-${a.level}"><details data-key="${esc(a.title)}"><summary>${ICON}<span class="wx-what"><b>${esc(a.title)}</b><span>${esc(when(a, timeZone))}${group.length > 1 ? `, plus ${group.length - 1} more notice${group.length > 2 ? 's' : ''}` : ''}</span></span><span class="wx-more">Details</span></summary>${body}</details></li>`;
 }
 
 function html() {
-  if (!answer) return '';
+  if (!answer) return slow ? '<p class="wx-none">Checking for official weather warnings...</p>' : '';
   const s = answer.source;
   const go = s ? link(s, `Check ${s.name}`) : '';
   if (answer.status === 'uncovered') return `<p class="wx-none">We have no reliable source of official weather warnings for this mountain. ${go}</p>`;
