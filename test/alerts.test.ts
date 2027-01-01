@@ -41,6 +41,12 @@ describe('weather alerts', () => {
     }
   });
 
+  it('tries a dropped connection once more', async () => {
+    const good = answer({ features: [nws()] });
+    let n = 0;
+    expect((await ask('stratton', ((u: string, i: RequestInit) => (n++ ? good(u, i) : Promise.reject(new TypeError('fetch failed')))) as typeof fetch)).status).toBe('ok');
+  });
+
   it('reads Environment Canada', async () => {
     const p = { alert_name_en: 'snowfall warning', alert_type: 'warning', status_en: 'issued', feature_name_en: 'Whistler', validity_datetime: '2027-01-10T10:00:00Z', expiration_datetime: '2027-01-11T02:00:00Z', event_end_datetime: '2027-01-11T08:00:00Z', alert_text_en: 'Snow.' };
     const a = await ask('whistler', answer({ features: [{ properties: p }, { properties: { ...p, alert_name_en: 'wind warning', status_en: 'ended' } }] }));

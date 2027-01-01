@@ -285,7 +285,9 @@ export async function alertsFor(r: Place, fetcher: typeof fetch = fetch, now = D
   const service = SERVICES[r.country];
   const base = { source: service.source(r), timeZone: timeZoneOf(r) };
   const get: Get = async (url, headers) => {
-    const res = await fetcher(url, { headers: { 'User-Agent': USER_AGENT, ...headers }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const ask = () => fetcher(url, { headers: { 'User-Agent': USER_AGENT, ...headers }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // A dropped connection gets one more try; a service that is too slow does not.
+    const res = await ask().catch((e) => { if (e?.name === 'TimeoutError') throw e; return ask(); });
     if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
     return res;
   };
