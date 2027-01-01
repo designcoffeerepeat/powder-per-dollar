@@ -671,6 +671,29 @@ body:has(.ask-analytics) .tripbar { display: none; }
 
 /* Floating section nav on a mountain page (sectionnav.js): sticks to the top while the page scrolls.
    Below the header dropdowns (30) and the trip settings bar (40). */
+/* Official weather warnings (alerts.js), as wide as the section nav below them. */
+.wx { margin: 0 0 22px; }
+.wx ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wx li { border: 1px solid var(--ink); border-radius: 20px; background: var(--yellow-soft); }
+.wx li.wx-2 { background: #ffb35c; }
+.wx li.wx-3 { background: #b42318; color: #fff; }
+.wx summary, .wx-row { display: flex; align-items: center; gap: 14px; padding: 12px 20px; }
+.wx summary { cursor: pointer; list-style: none; border-radius: 20px; }
+.wx summary::-webkit-details-marker { display: none; }
+.wx svg { flex: none; }
+.wx-what { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 14px; align-items: baseline; }
+.wx-what b { font-size: 18px; }
+.wx-more { flex: none; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.wx details[open] .wx-more { font-weight: 700; }
+.wx-part { padding: 0 20px 14px 58px; }
+.wx-part p { margin: 0 0 6px; }
+.wx-meta { font-size: 14px; }
+.wx-text { white-space: pre-line; overflow-wrap: anywhere; font-size: 15px; }
+.wx .wx-rest > summary { display: list-item; list-style: disclosure-closed inside; padding: 8px 4px; font-weight: 500; }
+.wx .wx-rest[open] > summary { list-style-type: disclosure-open; }
+.wx > .note, .wx-none { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.wx-none { margin: 0 0 16px; }
+@media (max-width: 760px) { .wx summary, .wx-row { padding: 12px 16px; gap: 12px; } .wx-part { padding: 0 16px 12px; } }
 .secnav { position: sticky; z-index: 20; top: 12px; margin: 0 0 22px; background: #fff; border: 1px solid var(--ink); border-radius: 999px; box-shadow: var(--lift); }
 .sn-row { position: relative; min-width: 0; border-radius: inherit; overflow: hidden; }
 .sn-name, .sn-account { display: none; }

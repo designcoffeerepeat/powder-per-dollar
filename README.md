@@ -13,7 +13,7 @@ GitHub Actions (2x/day) --> Google Hotels + OnTheSnow lift ticket pages --> Work
 Visitor --> Cloudflare Worker (Hono API + static site) --> reads KV, ranks in memory, edge-caches 1 h
 ```
 
-No visitor request ever calls an outside API, so API use depends on the number of resorts (106: 48 in North America, 54 in Europe, 4 in Chile), not the number of visitors.
+No visitor request calls an outside API except official weather warnings (see below), so API use depends on the number of resorts (106: 48 in North America, 54 in Europe, 4 in Chile), not the number of visitors.
 
 | Path | What it is |
 | --- | --- |
@@ -72,6 +72,22 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 ## Lifts and trails open
 
 `scripts/lifts.ts` reads each resort's ski report page on OnTheSnow (resort-reported lifts and trails open, plus when the resort last updated it) and writes `lifts:latest` to Workers KV. The "Update lifts and trails open" workflow runs it hourly from 12:00 to 03:00 UTC, about 16 runs and 16 KV writes a day, roughly 1 minute each. Resort-to-page mapping lives in `src/lib/lifts.ts`; the parser reads the page's embedded Next.js data and falls back to its schema.org block. If OnTheSnow changes its page format the job fails loudly (fewer than half the resorts parsed) and the site keeps showing the last good counts with their age.
+
+## Official weather warnings
+
+`public/alerts.js` shows warnings in effect above the section nav of a mountain page, from `/api/alerts/:id` (`src/lib/alerts.ts`). They are only ever the weather service's own warnings, never worked out from our forecast.
+
+| Where | Source | How a mountain is matched |
+| --- | --- | --- |
+| US | National Weather Service API | the mountain's coordinates |
+| Canada | Environment Canada (MSC GeoMet) | the mountain's coordinates |
+| Europe | the national services through MeteoAlarm's country feeds | region code, or the warning's outline (`REGIONS`) |
+| Chile | Direccion Meteorologica de Chile, in Spanish | the high Andes part of the region |
+
+- **Read live, not by a job:** warnings can't be an hour old, and MeteoAlarm's terms cap the delay at 5 minutes on average and 10 at most. Answers are edge cached for 2 minutes, an open page asks again every 4 minutes, and a warning is taken off the page at its end time.
+- **Never "no warnings" by accident:** an empty answer shows nothing. A failed lookup, or a feed that is cut short or over 3 hours old, says "We could not check". Val Gardena, Alta Badia, Val di Fassa and Madonna di Campiglio say we have no reliable source: Italy's feed did not mention Trentino-Alto Adige at all when checked in Dec 2026. A warning for it would still show.
+- **Live check:** `scripts/check-alerts.ts` (the "Check weather warning sources" workflow, weekly and on pull requests that change it) fails if a source stops answering the way we read it.
+- **New European mountain:** add its region code to `REGIONS` (codes are in the country's feed), unless the country sends outlines (Switzerland, Andorra, Sweden, Norway).
 
 ## 30-day forecast
 
