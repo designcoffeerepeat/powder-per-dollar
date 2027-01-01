@@ -18,25 +18,16 @@ function middle(f: any): { lat: number; lon: number } | null {
 }
 
 async function probe(country: Resort['country'], town: string, url: string) {
-  const places = (await json(url)).features.map(middle).filter(Boolean).slice(0, 8);
+  const places = (await json(url)).features.filter((f: any) => f.properties.status_en !== 'ended').map(middle).filter(Boolean).slice(0, 8);
   if (!places.length) return console.log(`${country}: nothing with an outline in effect to test with`);
   const answers = await Promise.all(places.map((p: { lat: number; lon: number }) => alertsFor({ id: 'probe', country, town, ...p } as Place)));
   const found = answers.flatMap((a) => (a.status === 'ok' ? a.alerts : []));
   console.log(`${country}: ${places.length} spots under a warning, ${found.length} warnings found. ${found.slice(0, 4).map((a) => `${a.title} (level ${a.level}, ${a.area}, ${a.starts} to ${a.ends ?? 'open'}, text ${a.text.length})`).join('; ')}`);
-  if (!found.length) {
-    failed = true;
-    const [p] = places, d = 0.001;
-    const all = await json(url);
-    console.log('sample', JSON.stringify(all.features.slice(0, 3).map((f: any) => ({ g: JSON.stringify(f.geometry).slice(0, 150), ...f.properties }))).slice(0, 5000));
-    if (country === 'CA') {
-      const near = await json(`https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=100&bbox=${p.lon - d},${p.lat - d},${p.lon + d},${p.lat + d}`);
-      console.log('at', p, 'statuses', all.features.map((f: any) => `${f.properties.status_en}/${f.properties.expiration_datetime}`).join(' '), 'near', JSON.stringify(near).slice(0, 1500));
-    }
-  }
+  if (!found.length) failed = true;
 }
 
 await probe('US', 'Denver, CO', 'https://api.weather.gov/alerts/active?status=actual&message_type=alert&region_type=land');
-await probe('CA', 'Banff, AB', 'https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=40');
+await probe('CA', 'Banff, AB', 'https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=400');
 
 const count: Record<string, number> = {};
 for (const r of RESORTS) {

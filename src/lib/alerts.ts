@@ -38,7 +38,7 @@ type Json = Record<string, any>;
 
 /** The National Weather Service asks every client to name itself. */
 export const USER_AGENT = 'Powdayz ski conditions site';
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 12_000;
 
 const ZONES: Record<string, string> = {
   CO: 'America/Denver', NM: 'America/Denver', UT: 'America/Denver', WY: 'America/Denver', MT: 'America/Denver', ID: 'America/Boise',
@@ -254,7 +254,7 @@ const SERVICES: Record<Resort['country'], Service> = {
     source: () => ({ name: 'Environment Canada', url: 'https://weather.gc.ca/' }),
     read: async (r, get) => {
       const box = [r.lon - 0.001, r.lat - 0.001, r.lon + 0.001, r.lat + 0.001].map((x) => x.toFixed(4)).join(',');
-      return parseCanada(await (await get(`https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=100&bbox=${box}`)).json());
+      return parseCanada(await (await get(`https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=100&skipGeometry=true&bbox=${box}`)).json());
     },
   },
   FR: meteoalarm('france', 'Météo-France'),

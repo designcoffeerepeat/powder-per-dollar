@@ -28,6 +28,8 @@ async function check() {
   try { next = await api(`/api/alerts/${encodeURIComponent(id)}`); } catch { next = { status: 'unavailable', source: answer?.source }; }
   // A failed refresh keeps the warnings already on the page; their times still take them off when they end.
   if (next.status === 'unavailable' && answer?.status === 'ok' && live(answer).length) next = { ...answer, stale: true };
+  // Weather services are sometimes slow for a moment, so a failed check is tried again sooner.
+  if (next.status === 'unavailable') checked = Date.now() - REFRESH + 45_000;
   answer = next;
   draw();
 }
