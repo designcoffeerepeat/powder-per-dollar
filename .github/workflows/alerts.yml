@@ -1,0 +1,20 @@
+name: Check weather warning sources
+# Asks the live weather services the way the site does. Weekly, and on pull requests that change how they are read.
+on:
+  schedule:
+    - cron: '40 14 * * 1'
+  pull_request:
+    paths: ['src/lib/alerts.ts', 'scripts/check-alerts.ts', '.github/workflows/alerts.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsx scripts/check-alerts.ts

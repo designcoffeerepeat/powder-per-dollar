@@ -86,6 +86,7 @@ The site is also deployed as the Cloudflare Pages project `powder-per-dollar` an
 
 - **Read live, not by a job:** warnings can't be an hour old, and MeteoAlarm's terms cap the delay at 5 minutes on average and 10 at most. Answers are edge cached for 2 minutes, an open page asks again every 4 minutes, and a warning is taken off the page at its end time.
 - **Never "no warnings" by accident:** an empty answer shows nothing. A failed lookup, or a feed that is cut short or over 3 hours old, says "We could not check". Val Gardena, Alta Badia, Val di Fassa and Madonna di Campiglio say we have no reliable source: Italy's feed did not mention Trentino-Alto Adige at all when checked in Dec 2026. A warning for it would still show.
+- **Live check:** `scripts/check-alerts.ts` (the "Check weather warning sources" workflow, weekly and on pull requests that change it) fails if a source stops answering the way we read it.
 - **New European mountain:** add its region code to `REGIONS` (codes are in the country's feed), unless the country sends outlines (Switzerland, Andorra, Sweden, Norway).
 
 ## 30-day forecast
