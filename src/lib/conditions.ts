@@ -1,3 +1,4 @@
+import { ACCUWEATHER } from '../data/accuweather';
 import { AVALANCHE, AVALANCHE_DEFAULT, CONDITION_SOURCES, ROAD_CAMS } from '../data/conditions';
 import { inEurope, isOverseas, stateOf, type Resort } from '../data/resorts';
 
@@ -50,5 +51,7 @@ export function conditionLinks(resort: Resort): ConditionLinks {
   if (src) {
     forecasts.push({ label: 'Snow-Forecast.com', url: `https://www.snow-forecast.com/resorts/${src.snowForecast}/6day/mid`, note: 'Base, mid and summit forecasts' });
   }
+  const accu = ACCUWEATHER[resort.id];
+  if (accu) forecasts.push({ label: 'AccuWeather', url: `https://www.accuweather.com/en/${accu}`, note: 'Hourly and daily forecasts' });
   return { webcams, forecasts };
 }
